@@ -37,6 +37,9 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     );
     mainPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
 
+    auto sceneEditorStep = _renderSteps["scene_pbr"];
+    mainPass->addStep(std::move(sceneEditorStep));
+
     auto gizmoStep = _renderSteps["gizmo"];
     mainPass->addStep(std::move(gizmoStep));
 
@@ -351,4 +354,25 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
     });
 
     _renderSteps["gizmo"] = std::move(gizmoStep);
+
+    auto sceneEditorStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
+    sceneEditorStep->setPipelineName("pbr");
+    sceneEditorStep->setDrawWork([](RenderPass::RunPassInfo& info, DrawContext& context) {
+        info.sceneDrawData->drawRange(
+            context,
+            "scene",
+            scene::SceneUBO::CameraUBOSlot::MAIN_CAMERA,
+            [](const SceneDrawData::DrawRange& range, const SceneDrawData::Handles& handles) {
+                return PBRPushConstants{
+                    .vertices = handles.vertices,
+                    .instances = handles.instances,
+                    .drawData = handles.drawData,
+                    .materials = handles.materials,
+                    .environmentMaps = handles.environmentMaps,
+                    .drawIndexOffset = range.start,
+                };
+            }
+        );
+    });
+    _renderSteps["scene_pbr"] = std::move(sceneEditorStep);
 }

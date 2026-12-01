@@ -46,14 +46,12 @@ class Scene final : public app::InputController::Observer {
         vax::rhi::VulkanEngine& vkEngine,
         editor::WindowController& windowController,
         std::unique_ptr<vax::ecs::World> gizmoWorld,
-        std::unique_ptr<vax::ecs::World> backgroundWorld,
         std::unique_ptr<vax::gfx::SceneComposer> sceneComposer,
         vax::rhi::ResourceManager& resourceManager
     )
         : _vkEngine(vkEngine)
         , _windowController(windowController)
         , _gizmoWorld(std::move(gizmoWorld))
-        , _backgroundWorld(std::move(backgroundWorld))
         , _sceneComposer(std::move(sceneComposer))
         , _resourceManager(resourceManager) {
         _indirectDrawController = std::make_unique<IndirectDrawController>(*_vkEngine.get().device);
@@ -123,7 +121,6 @@ class Scene final : public app::InputController::Observer {
     std::unique_ptr<IndirectDrawController> _indirectDrawController;
     std::unique_ptr<vax::gfx::SceneComposer> _sceneComposer;
     std::unique_ptr<vax::ecs::World> _gizmoWorld;
-    std::unique_ptr<vax::ecs::World> _backgroundWorld;
 
     std::shared_ptr<vax::ecs::World> _world = nullptr;
 

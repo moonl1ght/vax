@@ -17,6 +17,7 @@ struct SceneDrawData final {
         StructuredBufferShaderHandle instances;
         StructuredBufferShaderHandle drawData;
         StructuredBufferShaderHandle materials;
+        StructuredBufferShaderHandle environmentMaps;
     };
 
     struct VkContext final {

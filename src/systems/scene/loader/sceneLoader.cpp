@@ -1,5 +1,6 @@
 #include "sceneLoader.h"
 #include "paths.h"
+#include "physicsComponentAdder.h"
 #include "prefabSpawner.h"
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -71,15 +72,8 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
     );
 
     std::vector<scene::PrefabConfig> prefabConfigs;
-    prefabConfigs.reserve(config.entities.size() + 2);
+    prefabConfigs.reserve(config.entities.size() + 1);
 
-    scene::PrefabConfig backgroundConfig = {
-        .prefabType = scene::PrefabConfig::PrefabType::PRESET,
-        .id = "background",
-        .primitiveDescriptor = scene::PrefabConfig::PrimitiveDescriptor{
-        .primitiveType = scene::PrefabConfig::PrimitiveType::PLANE,
-        },
-    };
     scene::PrefabConfig gizmoConfig = {
         .prefabType = scene::PrefabConfig::PrefabType::ASSET,
         .id = "gizmo",
@@ -88,7 +82,6 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
         },
     };
 
-    prefabConfigs.push_back(backgroundConfig);
     prefabConfigs.push_back(gizmoConfig);
 
     for (const auto& entity : config.entities) {
@@ -103,7 +96,26 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
 
 std::unique_ptr<SimulationScene>
 SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary) {
-    return std::make_unique<SimulationScene>();
+    auto world = std::make_unique<ecs::World>();
+    auto envEntities = config.forEachEntityOfType(scene::EntityConfig::Type::Environment);
+    uint32_t envEntityTypeIndex = 0;
+    physics::PhysicsComponentAdder physicsComponentAdder(*world.get());
+    for (const auto& envEntity : envEntities) {
+        auto prefabConfig = envEntity.prefabConfig;
+        const gfx::Prefab* prefab = assetsLibrary.findPrefab(prefabConfig->id);
+        if (prefab == nullptr) {
+            _logger.warning("Prefab not found: ", prefabConfig->id);
+            continue;
+        }
+        for (uint32_t instanceIndex = 0; instanceIndex < prefabConfig->instanceInfos.size(); ++instanceIndex) {
+            ecs::Entity entity =
+                gfx::PrefabSpawner::spawnPrefab(*world, *prefab, prefabConfig->getTransformForInstance(instanceIndex));
+            world->addCoreComponentFor<ecs::InstanceComponent>(entity, envEntityTypeIndex, instanceIndex);
+            physicsComponentAdder.addPhysicsComponentsForEntity(*prefabConfig, entity);
+        }
+        ++envEntityTypeIndex;
+    }
+    return std::make_unique<SimulationScene>(std::move(world));
 }
 
 std::unique_ptr<EditorScene>

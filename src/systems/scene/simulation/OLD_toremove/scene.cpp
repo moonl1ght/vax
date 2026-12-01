@@ -140,7 +140,7 @@ void Scene::draw(const DrawContext& drawContext, scene::SceneUBO::CameraUBOSlot 
         .instances = _resourceManager.get().ssboManager().instanceBuffer(drawContext.currentFrame).first,
         .drawData = _indirectDrawController->perDrawDataHandle(drawContext.currentFrame),
         .materials = _resourceManager.get().materialManager().materialBuffer().first,
-        .environmentMaps = _resourceManager.get().environmentMap().environmentMapBufferResource().first,
+        .environmentMaps = _resourceManager.get().environmentMap().environmentMapBufferResource()->first,
         .drawIndexOffset = drawRange->start,
     };
     vkCmdPushConstants(

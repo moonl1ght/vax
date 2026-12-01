@@ -80,13 +80,6 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
         *_textureGpuUploader
     );
 
-    scene::PrefabConfig backgroundConfig = {
-        .prefabType = scene::PrefabConfig::PrefabType::PRESET,
-        .id = "background",
-        .primitiveDescriptor = scene::PrefabConfig::PrimitiveDescriptor{
-        .primitiveType = scene::PrefabConfig::PrimitiveType::PLANE,
-        },
-    };
     scene::PrefabConfig gizmoConfig = {
         .prefabType = scene::PrefabConfig::PrefabType::ASSET,
         .id = "gizmo",
@@ -95,11 +88,10 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
         },
     };
     std::vector<scene::PrefabConfig> prefabConfigs;
-    prefabConfigs.reserve(descriptor.entities.size() + 2);
+    prefabConfigs.reserve(descriptor.entities.size() + 1);
     for (const auto& entity : descriptor.entities) {
         prefabConfigs.push_back(*entity.prefabConfig);
     }
-    prefabConfigs.push_back(backgroundConfig);
     prefabConfigs.push_back(gizmoConfig);
 
     assetsLibrary->preload(prefabConfigs);
@@ -186,7 +178,6 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
         _vkEngine.get(),
         _windowController.get(),
         std::move(gizmoWorld),
-        std::move(backgroundWorld),
         std::move(sceneComposer),
         _resourceManager.get()
     );

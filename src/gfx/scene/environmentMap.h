@@ -4,8 +4,8 @@
 #include "logger.h"
 #include "samplerManager.h"
 #include "shaderData.h"
-#include "textureLibrary.h"
 #include "textureGpuUploader.h"
+#include "textureLibrary.h"
 #include "textureLoader.h"
 #include <memory>
 #include <string>
@@ -49,7 +49,7 @@ class EnvironmentMap final {
         vax::rhi::TextureGpuUploader& textureGpuUploader
     ) noexcept;
 
-    const EnvironmentMapBufferResoruce& environmentMapBufferResource() const noexcept { return *_bufferResource; }
+    const EnvironmentMapBufferResoruce* environmentMapBufferResource() const noexcept { return _bufferResource.get(); }
 
   private:
     dev::Logger _logger = dev::Logger("EnvironmentMap");

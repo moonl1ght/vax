@@ -230,11 +230,15 @@ void EditorRenderer::_drawScene(
         .frameUniformStride = _uniformBufferStride,
     };
 
+    auto environmentMapBufferResource = _resourceManager.get().environmentMap().environmentMapBufferResource();
+
     gfx::SceneDrawData::Handles handles{
         .vertices = _resourceManager.get().meshManager().globalVertexBuffer(0).first,
         .instances = _resourceManager.get().ssboManager().instanceBuffer(_currentFrame).first,
         .drawData = _indirectDrawController->perDrawDataHandle(_currentFrame),
         .materials = _resourceManager.get().materialManager().materialBuffer().first,
+        .environmentMaps = environmentMapBufferResource ? environmentMapBufferResource->first
+                                                        : ShaderResourceShaderHandle<StructuredBufferTag>{},
     };
 
     gfx::SceneDrawData sceneDrawData{*_indirectDrawController, handles, vkContext};
