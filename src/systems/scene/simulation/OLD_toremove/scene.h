@@ -4,7 +4,6 @@
 #include "drawContext.h"
 #include "environmentMap.h"
 #include "frameTime.h"
-#include "frameUniformSlot.h"
 #include "indirectDrawController.h"
 #include "inputController.h"
 #include "light.h"
@@ -14,6 +13,7 @@
 #include "resourceManager.h"
 #include "sceneComposer.h"
 #include "sceneConfig.h"
+#include "sceneUBO.h"
 #include "shaderData.h"
 #include "shaderResourceHandle.h"
 #include "state_tracker.h"
@@ -80,7 +80,10 @@ class Scene final : public app::InputController::Observer {
 
     void beginDrawing(vax::rhi::CommandBuffer& commandBuffer, uint32_t frameIndex);
 
-    void draw(const vax::gfx::DrawContext& drawContext, FrameUniformSlot cameraSlot = FrameUniformSlot::MAIN_CAMERA);
+    void draw(
+        const vax::gfx::DrawContext& drawContext,
+        scene::SceneUBO::CameraUBOSlot cameraSlot = scene::SceneUBO::CameraUBOSlot::MAIN_CAMERA
+    );
 
     void drawShadow(const vax::gfx::DrawContext& drawContext);
 
@@ -124,14 +127,10 @@ class Scene final : public app::InputController::Observer {
 
     std::shared_ptr<vax::ecs::World> _world = nullptr;
 
-    std::vector<vax::rhi::AnyBuffer*> _sceneUniformBuffers;
-    std::vector<vax::rhi::AnyBuffer*> _lightsUniformBuffer;
-
-    void _writeUniformDescriptorSets() noexcept;
-
     uint32_t _frameUniformStride() const noexcept;
 
-    void _bindFrameUniformSlot(const vax::gfx::DrawContext& drawContext, FrameUniformSlot slot) const noexcept;
+    void
+    _bindCameraUBOSlot(const vax::gfx::DrawContext& drawContext, scene::SceneUBO::CameraUBOSlot slot) const noexcept;
 
     void _bindIndexBuffer(const vax::gfx::DrawContext& drawContext) const noexcept;
 
@@ -142,9 +141,8 @@ class Scene final : public app::InputController::Observer {
     vax::gfx::Camera _gizmoCamera;
     vax::gfx::Camera _mainCamera;
     vax::gfx::Light _sunLight;
-    UniformBufferObject _ubo;
-    UniformBufferObject _sunLightUbo;
-    UniformBufferObject _agentCameraUbo;
+
+    std::unique_ptr<scene::SceneUBO> _sceneUBO;
 
     vax::gfx::RenderCallContext _renderCallContext;
     vax::gfx::SceneUpdateContext _sceneUpdateContext;

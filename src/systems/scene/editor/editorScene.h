@@ -1,13 +1,21 @@
 #pragma once
 
+#include "camera.h"
 #include "gizmo.h"
+#include "logger.h"
+#include "sceneUBO.h"
+#include "sceneUpdateContext.h"
 
 namespace vax::scene {
 
 class EditorScene final {
   public:
-    explicit EditorScene(std::unique_ptr<Gizmo> gizmo) noexcept
-        : _gizmo(std::move(gizmo)) {}
+    explicit EditorScene(
+        std::unique_ptr<Gizmo> gizmo, std::unique_ptr<scene::SceneUBO> sceneUBO, gfx::Camera mainCamera
+    ) noexcept
+        : _gizmo(std::move(gizmo))
+        , _sceneUBO(std::move(sceneUBO))
+        , _mainCamera(std::move(mainCamera)) {}
 
     ~EditorScene() = default;
 
@@ -18,12 +26,21 @@ class EditorScene final {
 
     void resize() noexcept;
 
-    const Gizmo& gizmo() const noexcept { return *_gizmo; }
+    void update(const scene::SceneUpdateContext& sceneUpdateCtontext) noexcept;
 
-    Gizmo& gizmo() noexcept { return *_gizmo; }
+    void updateMainCamera(const EditorCameraUpdateContext& editorCameraUpdateContext) noexcept;
+
+    const Gizmo& getGizmo() const noexcept { return *_gizmo; }
+
+    Gizmo& getGizmo() noexcept { return *_gizmo; }
 
   private:
+    dev::Logger _logger = dev::Logger("EditorScene");
+
     std::unique_ptr<Gizmo> _gizmo;
+    std::unique_ptr<scene::SceneUBO> _sceneUBO;
+
+    gfx::Camera _mainCamera;
 };
 
 } // namespace vax::scene

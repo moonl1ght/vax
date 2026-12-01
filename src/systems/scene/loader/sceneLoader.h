@@ -18,8 +18,6 @@ namespace vax::scene {
 
 class SceneLoader final {
   public:
-    static constexpr uint32_t MAX_DRAWABLE_INSTANCES = vax::rhi::MAX_DRAWABLE_INSTANCES;
-
     struct LoadingResult final {
         std::unique_ptr<scene::EditorScene> editorScene;
         std::unique_ptr<scene::SimulationScene> simulationScene;
@@ -32,12 +30,16 @@ class SceneLoader final {
         vax::rhi::VulkanEngine& vkEngine,
         vax::rhi::PipelineManager& pipelineManager,
         vax::rhi::ResourceManager& resourceManager,
-        core::ThreadRunner& mainThreadRunner
+        core::ThreadRunner& mainThreadRunner,
+        uint32_t framesInFlight,
+        uint32_t drawableInstances
     )
         : _vkEngine(vkEngine)
         , _pipelineManager(pipelineManager)
         , _resourceManager(resourceManager)
-        , _mainThreadRunner(mainThreadRunner) {
+        , _mainThreadRunner(mainThreadRunner)
+        , _framesInFlight(framesInFlight)
+        , _drawableInstances(drawableInstances) {
         _textureGpuUploader = std::make_unique<vax::rhi::TextureGpuUploader>();
     }
 
@@ -56,6 +58,9 @@ class SceneLoader final {
 
   private:
     dev::Logger _logger = dev::Logger("SceneLoader");
+
+    const uint32_t _framesInFlight;
+    const uint32_t _drawableInstances;
 
     std::reference_wrapper<vax::rhi::VulkanEngine> _vkEngine;
     std::reference_wrapper<vax::rhi::PipelineManager> _pipelineManager;
@@ -77,7 +82,8 @@ class SceneLoader final {
     std::unique_ptr<SimulationScene>
     _buildSimulationScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary);
 
-    std::unique_ptr<EditorScene> _buildEditorScene(const scene::SceneConfig& config);
+    std::unique_ptr<EditorScene>
+    _buildEditorScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary);
 
     void _uploadPendingTextures();
 

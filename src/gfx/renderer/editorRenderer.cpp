@@ -29,6 +29,85 @@ bool EditorRenderer::setup() noexcept {
     return true;
 }
 
+void EditorRenderer::update(scene::EditorScene* scene) noexcept {
+    ZoneScopedN("EditorRenderer::update");
+    if (scene == nullptr) [[unlikely]] {
+        _logger.error("Scene is nullptr!");
+        return;
+    }
+    auto shadowSunRenderDestination = _renderTarget->getRenderDestination("shadow_sun");
+    if (!shadowSunRenderDestination) [[unlikely]] {
+        _logger.error("Shadow sun render destination not found!");
+        return;
+    }
+    scene::SceneUpdateContext sceneUpdateContext{
+        .currentFrame = _currentFrame,
+        .shadowMapIndex = shadowSunRenderDestination->depthTexture()->sampledShaderHandle().index,
+    };
+    scene->update(sceneUpdateContext);
+}
+
+bool EditorRenderer::render(scene::EditorScene* scene) noexcept {
+    ZoneScopedN("Renderer::render");
+    _waitForFence();
+
+    uint32_t imageIndex = 0;
+    VkResult result = vkAcquireNextImageKHR(
+        _vkEngine.get().device->vkDevice(),
+        _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchain,
+        UINT64_MAX,
+        _vkEngine.get().syncObjectsManager->getImageAvailableSemaphores("main")[_currentFrame],
+        VK_NULL_HANDLE,
+        &imageIndex
+    );
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR) [[unlikely]] {
+        _resize(scene);
+        return false;
+    }
+
+    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) [[unlikely]] {
+        _logger.error("Failed to acquire swap chain image!");
+        return false;
+    }
+
+    if (_frameProfiler) {
+        _frameProfiler->beginFrameZone("frame_workload");
+    }
+
+    vkResetFences(
+        _vkEngine.get().device->vkDevice(), 1, &_vkEngine.get().syncObjectsManager->getInFlightFences()[_currentFrame]
+    );
+
+    auto& commandBuffer = _vkEngine.get().commandManager->getCommandBuffer(_currentFrame);
+    commandBuffer.reset();
+
+    auto updateResult = _updateCommandBuffer(commandBuffer, imageIndex, scene);
+    if (!updateResult) {
+        _logger.error("Failed to update command buffer!");
+        return false;
+    }
+
+    auto submitResult = _submit(commandBuffer);
+    if (!submitResult) {
+        _logger.error("Failed to submit command buffer!");
+        return false;
+    }
+
+    auto presentResult = _present(scene, imageIndex);
+    if (!presentResult) {
+        _logger.error("Failed to present image!");
+        return false;
+    }
+
+    _currentFrame = (_currentFrame + 1) % vax::rhi::MAX_FRAMES_IN_FLIGHT;
+
+    if (_frameProfiler) {
+        _frameProfiler->endFrameZone("frame_workload");
+    }
+    return true;
+}
+
 bool EditorRenderer::_buildRenderPassGraph() noexcept {
     _uiRenderPassGraph = _renderPassGraphBuilder->buildUIOnlyGraph(*_renderTarget);
     if (!_uiRenderPassGraph) [[unlikely]] {
@@ -88,67 +167,6 @@ bool EditorRenderer::_buildPipelines() noexcept {
     if (!pipelineManager.prebuildPipelines(pipelineDescriptors)) [[unlikely]] {
         _logger.error("Failed to prebuild pipelines!");
         return false;
-    }
-    return true;
-}
-
-bool EditorRenderer::render(scene::EditorScene* scene, const time::FrameTime& frameTime) {
-    ZoneScopedN("Renderer::render");
-    _waitForFence();
-
-    uint32_t imageIndex = 0;
-    VkResult result = vkAcquireNextImageKHR(
-        _vkEngine.get().device->vkDevice(),
-        _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchain,
-        UINT64_MAX,
-        _vkEngine.get().syncObjectsManager->getImageAvailableSemaphores("main")[_currentFrame],
-        VK_NULL_HANDLE,
-        &imageIndex
-    );
-
-    if (result == VK_ERROR_OUT_OF_DATE_KHR) [[unlikely]] {
-        _resize(scene);
-        return false;
-    }
-
-    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) [[unlikely]] {
-        _logger.error("Failed to acquire swap chain image!");
-        return false;
-    }
-
-    if (_frameProfiler) {
-        _frameProfiler->beginFrameZone("frame_workload");
-    }
-
-    vkResetFences(
-        _vkEngine.get().device->vkDevice(), 1, &_vkEngine.get().syncObjectsManager->getInFlightFences()[_currentFrame]
-    );
-
-    auto& commandBuffer = _vkEngine.get().commandManager->getCommandBuffer(_currentFrame);
-    commandBuffer.reset();
-
-    auto updateResult = _updateCommandBuffer(commandBuffer, imageIndex, scene);
-    if (!updateResult) {
-        _logger.error("Failed to update command buffer!");
-        return false;
-    }
-
-    auto submitResult = _submit(commandBuffer);
-    if (!submitResult) {
-        _logger.error("Failed to submit command buffer!");
-        return false;
-    }
-
-    auto presentResult = _present(scene, imageIndex);
-    if (!presentResult) {
-        _logger.error("Failed to present image!");
-        return false;
-    }
-
-    _currentFrame = (_currentFrame + 1) % vax::rhi::MAX_FRAMES_IN_FLIGHT;
-
-    if (_frameProfiler) {
-        _frameProfiler->endFrameZone("frame_workload");
     }
     return true;
 }
@@ -334,7 +352,7 @@ bool EditorRenderer::_prepareDrawRanges(scene::EditorScene* scene) noexcept {
     _indirectDrawController->prepareForDraw(_currentFrame);
 
     uint32_t instanceCursor = 0;
-    auto& gizmoWorld = scene->gizmo().world();
+    auto& gizmoWorld = scene->getGizmo().getWorld();
     _indirectDrawController->addDrawRange("gizmo", [&]() {
         instanceCursor = _sceneComposer->compose(gizmoWorld, *_indirectDrawController, _currentFrame, instanceCursor);
     });

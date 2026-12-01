@@ -23,7 +23,7 @@ class View {
 
     virtual bool draw(const vax::time::FrameTime& frameTime) {
         if (_editorRenderer_new) {
-            return _editorRenderer_new->render(nullptr, frameTime);
+            return _editorRenderer_new->render(nullptr);
         }
         return _editorRenderer.get().render(nullptr, frameTime);
     }

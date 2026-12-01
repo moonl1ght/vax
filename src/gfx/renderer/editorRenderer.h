@@ -29,7 +29,9 @@ class EditorRenderer final : public gfx::BaseRenderer {
 
     bool setup() noexcept;
 
-    bool render(scene::EditorScene* scene, const time::FrameTime& frameTime);
+    void update(scene::EditorScene* scene) noexcept;
+
+    bool render(scene::EditorScene* scene) noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("EditorRenderer");

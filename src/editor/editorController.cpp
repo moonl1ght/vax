@@ -3,14 +3,27 @@
 using namespace vax;
 using namespace vax::editor;
 
-void EditorController::onMouseMove(const app::MouseMoveValue& value) {}
+void EditorController::onMouseMove(const app::MouseMoveValue& value) {
+    scene::EditorCameraUpdateContext editorCameraUpdateContext{
+        .action = scene::EditorCameraUpdateContext::Action::ROTATE,
+        .rotateBy = value.delta,
+    };
+    _editorScene.get()->updateMainCamera(editorCameraUpdateContext);
+}
 
-void EditorController::onMouseWheel(float delta) {}
+void EditorController::onMouseWheel(float delta) {
+    scene::EditorCameraUpdateContext editorCameraUpdateContext{
+        .action = scene::EditorCameraUpdateContext::Action::ZOOM,
+        .zoomBy = delta,
+    };
+    _editorScene.get()->updateMainCamera(editorCameraUpdateContext);
+}
 
 void EditorController::onKeyEvent(const app::KeyEvent& keyEvent) {}
 
 void EditorController::draw(const time::FrameTime& frameTime) noexcept {
-    auto renderResult = _editorRenderer.get().render(_editorScene.get(), frameTime);
+    _editorRenderer.get().update(_editorScene.get());
+    auto renderResult = _editorRenderer.get().render(_editorScene.get());
     if (!renderResult) [[unlikely]] {
         _logger.error("Failed to render frame!");
     }
@@ -18,7 +31,12 @@ void EditorController::draw(const time::FrameTime& frameTime) noexcept {
 
 void EditorController::load(const std::string& scenePath, std::function<void(bool)> onLoaded) noexcept {
     _sceneLoader = std::make_unique<scene::SceneLoader>(
-        _vkEngine.get(), _pipelineManager.get(), _resourceManager.get(), _mainThreadRunner.get()
+        _vkEngine.get(),
+        _pipelineManager.get(),
+        _resourceManager.get(),
+        _mainThreadRunner.get(),
+        _framesInFlight,
+        _drawableInstances
     );
     _sceneLoader->asyncLoadScene(
         scenePath, [this, onLoaded = std::move(onLoaded)](std::optional<scene::SceneLoader::LoadingResult> result) {
@@ -29,7 +47,7 @@ void EditorController::load(const std::string& scenePath, std::function<void(boo
                 return;
             }
             _editorScene = std::move(result->editorScene);
-            _editorRenderer.get().load(result->assetsLibrary, 10000, 10000);
+            _editorRenderer.get().load(result->assetsLibrary, _maxCommands, _maxInstances);
 
             _simulationEngine = std::make_unique<sim::SimulationEngine>();
             auto simultationSetupResult = _simulationEngine->setup(

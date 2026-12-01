@@ -13,9 +13,14 @@
 namespace vax::gfx {
 class BaseRenderer {
   public:
-    BaseRenderer(rhi::VulkanEngine& vkEngine, vax::rhi::ResourceManager& resourceManager)
+    BaseRenderer(
+        rhi::VulkanEngine& vkEngine,
+        vax::rhi::ResourceManager& resourceManager,
+        uint32_t maxFramesInFlight = vax::rhi::MAX_FRAMES_IN_FLIGHT
+    )
         : _vkEngine(vkEngine)
         , _resourceManager(resourceManager)
+        , _maxFramesInFlight(maxFramesInFlight)
         , _uniformBufferStride(
               static_cast<uint32_t>(vkEngine.device->minUniformBufferOffsetAlignment<UniformBufferObject>())
           ) {
@@ -42,7 +47,8 @@ class BaseRenderer {
   protected:
     dev::Logger _logger = dev::Logger("BaseRenderer");
 
-    const uint32_t _uniformBufferStride = 0;
+    const uint32_t _maxFramesInFlight;
+    const uint32_t _uniformBufferStride;
 
     std::reference_wrapper<rhi::VulkanEngine> _vkEngine;
     std::reference_wrapper<vax::rhi::ResourceManager> _resourceManager;

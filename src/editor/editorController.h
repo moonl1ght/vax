@@ -25,7 +25,11 @@ class EditorController final : public app::InputController::Observer {
         , _mainThreadRunner(mainThreadRunner)
         , _editorRenderer(editorRenderer) {}
 
-    ~EditorController() noexcept = default;
+    ~EditorController() {
+        if (_inputController) {
+            _inputController->removeObserver(this);
+        }
+    }
 
     EditorController(const EditorController& other) = delete;
     EditorController& operator=(const EditorController& other) = delete;
@@ -46,6 +50,11 @@ class EditorController final : public app::InputController::Observer {
 
   private:
     dev::Logger _logger = dev::Logger("EditorController");
+
+    const uint32_t _framesInFlight = vax::rhi::MAX_FRAMES_IN_FLIGHT;
+    const uint32_t _drawableInstances = vax::rhi::MAX_DRAWABLE_INSTANCES;
+    const uint32_t _maxCommands = 10000;
+    const uint32_t _maxInstances = 10000;
 
     std::reference_wrapper<rhi::VulkanEngine> _vkEngine;
     std::reference_wrapper<rhi::PipelineManager> _pipelineManager;

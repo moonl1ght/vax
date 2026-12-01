@@ -1,5 +1,6 @@
 #include "viewBuilder.h"
 #include "editorRenderer.h"
+#include "inputController.h"
 #include "mainView.h"
 #include "paths.h"
 #include "physicsDemoMenu.h"
@@ -36,6 +37,7 @@ std::unique_ptr<editor::EditorView> ViewBuilder::buildPhysicsSphereDemoView() {
         _mainThreadRunner.get(),
         _editorRenderer.get()
     );
+    _inputController.get().addObserver(editorController.get());
     return std::make_unique<editor::EditorView>(
         _editorRenderer_old.get(),
         &renderEngine.editorRenderer(),

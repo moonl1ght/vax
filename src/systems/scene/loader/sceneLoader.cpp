@@ -1,6 +1,9 @@
 #include "sceneLoader.h"
+#include "paths.h"
+#include "prefabSpawner.h"
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <utility>
 
 using namespace vax;
 using namespace vax::scene;
@@ -41,7 +44,7 @@ void SceneLoader::_loadInBackground(const scene::SceneConfig& config, LoadingCal
 
     LoadingResult result;
     result.simulationScene = _buildSimulationScene(config, *assetsLibrary);
-    result.editorScene = _buildEditorScene(config);
+    result.editorScene = _buildEditorScene(config, *assetsLibrary);
     result.assetsLibrary = std::move(assetsLibrary);
 
     _mainThreadRunner.get().runOnThread([this, callback = std::move(callback), result = std::move(result)]() mutable {
@@ -57,18 +60,37 @@ void SceneLoader::_loadInBackground(const scene::SceneConfig& config, LoadingCal
 }
 
 std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene::SceneConfig& config) {
-    _resourceManager.get().load(MAX_DRAWABLE_INSTANCES);
+    _resourceManager.get().load(_drawableInstances);
 
     auto assetsLibrary = std::make_shared<gfx::AssetsLibrary>(
         *_vkEngine.get().device,
-        MAX_DRAWABLE_INSTANCES,
+        _drawableInstances,
         _resourceManager.get(),
         *_textureGpuUploader,
         _pipelineManager.get().descriptorRegistry()
     );
 
     std::vector<scene::PrefabConfig> prefabConfigs;
-    prefabConfigs.reserve(config.entities.size());
+    prefabConfigs.reserve(config.entities.size() + 2);
+
+    scene::PrefabConfig backgroundConfig = {
+        .prefabType = scene::PrefabConfig::PrefabType::PRESET,
+        .id = "background",
+        .primitiveDescriptor = scene::PrefabConfig::PrimitiveDescriptor{
+        .primitiveType = scene::PrefabConfig::PrimitiveType::PLANE,
+        },
+    };
+    scene::PrefabConfig gizmoConfig = {
+        .prefabType = scene::PrefabConfig::PrefabType::ASSET,
+        .id = "gizmo",
+        .assetDescriptor = scene::PrefabConfig::AssetDescriptor{
+        .path = RES_PATH("assets/models/gizmo.glb"),
+        },
+    };
+
+    prefabConfigs.push_back(backgroundConfig);
+    prefabConfigs.push_back(gizmoConfig);
+
     for (const auto& entity : config.entities) {
         if (entity.prefabConfig.has_value()) {
             prefabConfigs.push_back(*entity.prefabConfig);
@@ -84,9 +106,37 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::
     return std::make_unique<SimulationScene>();
 }
 
-std::unique_ptr<EditorScene> SceneLoader::_buildEditorScene(const scene::SceneConfig& config) {
-    auto gizmo = std::make_unique<scene::Gizmo>();
-    return std::make_unique<scene::EditorScene>(std::move(gizmo));
+std::unique_ptr<EditorScene>
+SceneLoader::_buildEditorScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary) {
+    auto cameraPos = glm::vec3(1.0f, 5.0f, -3.0f);
+    auto gizmoCamera = gfx::Camera();
+    gizmoCamera.setViewPortSize(vax::math::SizeUI(256, 256));
+    gizmoCamera.setProjection(gfx::Camera::Projection::orthographic);
+    gizmoCamera.setPosition(cameraPos);
+    gizmoCamera.setViewSize(1.5f);
+
+    auto gizmoWorld = std::make_unique<ecs::World>();
+    ecs::Entity gizmoEntity;
+
+    if (const gfx::Prefab* gizmoPrefab = assetsLibrary.findPrefab("gizmo")) {
+        gizmoEntity = gfx::PrefabSpawner::spawnPrefab(*gizmoWorld, *gizmoPrefab, vax::math::Transform());
+        gizmoWorld->addCoreComponentFor<ecs::GizmoComponent>(gizmoEntity);
+    }
+
+    auto gizmo = std::make_unique<scene::Gizmo>(std::move(gizmoWorld), gizmoEntity, gizmoCamera);
+    auto sceneUBO = std::make_unique<scene::SceneUBO>(*_vkEngine.get().device, _resourceManager.get(), _framesInFlight);
+    if (!sceneUBO->load()) {
+        _logger.error("Failed to load scene UBO!");
+        return nullptr;
+    }
+    for (uint32_t i = 0; i < _framesInFlight; ++i) {
+        sceneUBO->writeIntoUBODescriptorSet(_vkEngine.get().pipelineManager->uboDescriptorSet(i));
+    }
+
+    auto mainCamera = gfx::Camera();
+    mainCamera.setPosition(cameraPos);
+
+    return std::make_unique<scene::EditorScene>(std::move(gizmo), std::move(sceneUBO), mainCamera);
 }
 
 void SceneLoader::_uploadPendingTextures() {

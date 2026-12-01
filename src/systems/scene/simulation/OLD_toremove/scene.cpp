@@ -20,38 +20,20 @@ void Scene::load(const scene::SceneConfig& descriptor) {
         renderPassGraphDescriptor.withSecondaryWindow = false;
     });
 
-    _sceneUniformBuffers.reserve(vax::rhi::MAX_FRAMES_IN_FLIGHT);
-    _lightsUniformBuffer.reserve(vax::rhi::MAX_FRAMES_IN_FLIGHT);
+    _sceneUBO = std::make_unique<scene::SceneUBO>(
+        *_vkEngine.get().device, _resourceManager.get(), vax::rhi::MAX_FRAMES_IN_FLIGHT
+    );
 
-    for (size_t i = 0; i < vax::rhi::MAX_FRAMES_IN_FLIGHT; ++i) {
-        auto& bufferManager = _resourceManager.get().bufferManager();
-        auto allocation = bufferManager
-                              .allocateBuffer(
-                                  "frame_uniform_buffer",
-                                  _frameUniformStride() * static_cast<uint32_t>(FrameUniformSlot::SLOTS_COUNT),
-                                  VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                                  VMA_MEMORY_USAGE_CPU_TO_GPU,
-                                  VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT
-                              )
-                              .value();
-        allocation.second->map();
-        _sceneUniformBuffers.push_back(allocation.second);
-        auto lightAllocation = bufferManager
-                                   .allocateBuffer(
-                                       "light_uniform_buffer",
-                                       sizeof(LightUBO),
-                                       VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                                       VMA_MEMORY_USAGE_CPU_TO_GPU,
-                                       VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT
-                                   )
-                                   .value();
-        lightAllocation.second->map();
-        _lightsUniformBuffer.push_back(lightAllocation.second);
+    if (!_sceneUBO->load()) {
+        _logger.error("Failed to load scene UBO!");
+        return;
+    }
+
+    for (uint32_t i = 0; i < vax::rhi::MAX_FRAMES_IN_FLIGHT; ++i) {
+        _sceneUBO->writeIntoUBODescriptorSet(_vkEngine.get().pipelineManager->uboDescriptorSet(i));
     }
 
     _indirectDrawController->setup(10000, _vkEngine.get().pipelineManager->descriptorRegistry());
-
-    _writeUniformDescriptorSets();
 
     auto sunCamera = Camera();
     sunCamera.setPosition(glm::vec3(1.0f, 5.0f, 3.0f));
@@ -77,38 +59,17 @@ void Scene::load(const scene::SceneConfig& descriptor) {
 void Scene::prepareForDraw(gfx::RenderCallContext renderCallContext) {
     ZoneScopedN("DrawableScene::prepareForDraw");
     _renderCallContext = renderCallContext;
-    if (auto mappedMemory = _sceneUniformBuffers[renderCallContext.currentFrame]->mappedMemory()) {
-        uint8_t* mappedPtr = static_cast<uint8_t*>(mappedMemory.value());
-        auto stride = _frameUniformStride();
-        auto slotOffset = [stride](FrameUniformSlot slot) { return static_cast<uint32_t>(slot) * stride; };
-        memcpy(mappedPtr + slotOffset(FrameUniformSlot::MAIN_CAMERA), &_ubo, sizeof(_ubo));
-        memcpy(mappedPtr + slotOffset(FrameUniformSlot::SUN_LIGHT), &_sunLightUbo, sizeof(_sunLightUbo));
-        memcpy(mappedPtr + slotOffset(FrameUniformSlot::AGENT_CAMERA), &_agentCameraUbo, sizeof(_agentCameraUbo));
-    } else {
-        _logger.error("Failed to get mapped memory!");
-    }
-
-    auto lightMappedMemory = _lightsUniformBuffer[renderCallContext.currentFrame]->mappedMemory();
-    if (lightMappedMemory.has_value()) {
-        auto lightData = static_cast<LightUBO*>(lightMappedMemory.value());
-        lightData->lightCount = 1;
-        auto sunLightUbo = _sunLight.lightUBOIndex();
-        lightData->lights[sunLightUbo].lightSpaceMatrix =
-            _sunLight.camera().projectionMatrix() * _sunLight.camera().viewMatrix();
-        lightData->lights[sunLightUbo].position = glm::vec4(_sunLight.camera().position(), 1.0f);
-        lightData->lights[sunLightUbo].color = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-        lightData->lights[sunLightUbo].shadowMapIndex = renderCallContext.shadowMapIndex;
-        lightData->lights[sunLightUbo].radius = 10.0f;
-        auto pbrSampler =
-            _resourceManager.get().samplerManager().getGlobalSampler(SamplerManager::GlobalSampler::PBRSampler);
-        if (pbrSampler) {
-            lightData->lights[sunLightUbo].shadowMapSamplerIndex = pbrSampler->shaderHandle.index;
-        } else {
-            _logger.error("PBR sampler is missing!");
-        }
-    } else {
-        _logger.error("Failed to get mapped memory!");
-    }
+    scene::SceneUBO::CameraUBOs cameraUBOs{
+        .mainCamera = _mainCamera.getUniformBufferObject(0),
+        .sunLightCamera = _sunLight.camera().getUniformBufferObject(0),
+        .agentCamera = _agentCamera.getUniformBufferObject(0),
+        .gizmoCamera = _gizmoCamera.getUniformBufferObject(0),
+    };
+    scene::SceneUBO::LightsInfo lightsInfo{
+        .lights = {_sunLight},
+        .shadowMapIndex = renderCallContext.shadowMapIndex,
+    };
+    _sceneUBO->update(renderCallContext.currentFrame, cameraUBOs, lightsInfo);
 }
 
 void Scene::update(gfx::SceneUpdateContext sceneUpdateContext) {
@@ -117,14 +78,7 @@ void Scene::update(gfx::SceneUpdateContext sceneUpdateContext) {
         return;
     }
     _sceneUpdateContext = sceneUpdateContext;
-    _ubo = _mainCamera.getUniformBufferObject();
-    _ubo.environmentMapIndex = 0;
     _sceneComposer->updateTransforms(*_world);
-
-    _agentCameraUbo = _agentCamera.getUniformBufferObject();
-    _agentCameraUbo.environmentMapIndex = 0;
-    _sunLightUbo = _sunLight.camera().getUniformBufferObject();
-    _sunLightUbo.environmentMapIndex = 0;
 
     auto viewMatrix = _gizmoCamera.viewMatrix();
     auto projectionMatrix = _gizmoCamera.projectionMatrix();
@@ -144,46 +98,6 @@ void Scene::resize() {
     _sunLight.camera().setViewPortSize(vax::math::SizeUI(swapchainExtent));
 }
 
-void Scene::_writeUniformDescriptorSets() noexcept {
-    auto& pipelineManager = *_vkEngine.get().pipelineManager;
-    for (uint32_t i = 0; i < vax::rhi::MAX_FRAMES_IN_FLIGHT; ++i) {
-        VkDescriptorBufferInfo frameBufferInfo{
-            .buffer = _sceneUniformBuffers[i]->vkBuffer(),
-            .offset = 0,
-            .range = sizeof(UniformBufferObject),
-        };
-        VkDescriptorBufferInfo lightBufferInfo{
-            .buffer = _lightsUniformBuffer[i]->vkBuffer(),
-            .offset = 0,
-            .range = sizeof(LightUBO),
-        };
-        VkDescriptorSet uboDescriptorSet = pipelineManager.uboDescriptorSet(i);
-        std::array<VkWriteDescriptorSet, 2> writes{
-            VkWriteDescriptorSet{
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = uboDescriptorSet,
-            .dstBinding = FRAME_UNIFORM_BUFFER_INDEX,
-            .dstArrayElement = 0,
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
-            .pBufferInfo = &frameBufferInfo,
-            },
-            VkWriteDescriptorSet{
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = uboDescriptorSet,
-            .dstBinding = LIGHT_UNIFORM_BUFFER_INDEX,
-            .dstArrayElement = 0,
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-            .pBufferInfo = &lightBufferInfo,
-            },
-        };
-        vkUpdateDescriptorSets(
-            _vkEngine.get().device->vkDevice(), static_cast<uint32_t>(writes.size()), writes.data(), 0, nullptr
-        );
-    }
-}
-
 uint32_t Scene::_frameUniformStride() const noexcept {
     return static_cast<uint32_t>(_vkEngine.get().device->minUniformBufferOffsetAlignment<UniformBufferObject>());
 }
@@ -197,7 +111,7 @@ void Scene::_bindIndexBuffer(const DrawContext& drawContext) const noexcept {
     );
 }
 
-void Scene::_bindFrameUniformSlot(const DrawContext& drawContext, FrameUniformSlot slot) const noexcept {
+void Scene::_bindCameraUBOSlot(const DrawContext& drawContext, scene::SceneUBO::CameraUBOSlot slot) const noexcept {
     auto& pipelineManager = *_vkEngine.get().pipelineManager;
     VkDescriptorSet uboDescriptorSet = pipelineManager.uboDescriptorSet(drawContext.currentFrame);
     uint32_t dynamicOffset = static_cast<uint32_t>(slot) * _frameUniformStride();
@@ -213,13 +127,13 @@ void Scene::_bindFrameUniformSlot(const DrawContext& drawContext, FrameUniformSl
     );
 }
 
-void Scene::draw(const DrawContext& drawContext, FrameUniformSlot cameraSlot) {
+void Scene::draw(const DrawContext& drawContext, scene::SceneUBO::CameraUBOSlot cameraSlot) {
     auto drawRange = _indirectDrawController->getDrawRange("scene");
     if (!drawRange) {
         return;
     }
     _bindIndexBuffer(drawContext);
-    _bindFrameUniformSlot(drawContext, cameraSlot);
+    _bindCameraUBOSlot(drawContext, cameraSlot);
 
     PBRPushConstants pushConstants{
         .vertices = _resourceManager.get().meshManager().globalVertexBuffer(0).first,
@@ -246,7 +160,7 @@ void Scene::drawShadow(const DrawContext& drawContext) {
         return;
     }
     _bindIndexBuffer(drawContext);
-    _bindFrameUniformSlot(drawContext, FrameUniformSlot::SUN_LIGHT);
+    _bindCameraUBOSlot(drawContext, scene::SceneUBO::CameraUBOSlot::SUN_LIGHT_CAMERA);
 
     BasePushConstants pushConstants{
         .vertices = _resourceManager.get().meshManager().globalVertexBuffer(0).first,

@@ -37,6 +37,9 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     );
     mainPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
 
+    auto gizmoStep = _renderSteps["gizmo"];
+    mainPass->addStep(std::move(gizmoStep));
+
     auto finalblendPass = std::make_unique<RenderPass>(
         "finalblend_pass",
         _device.get(),
@@ -49,7 +52,9 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     auto finalblendStep = _renderSteps["finalblend"];
     finalblendPass->addStep(finalblendStep);
 
-    return std::make_unique<RenderPassGraph>(std::move(finalblendPass));
+    mainPass->next = std::move(finalblendPass);
+
+    return std::make_unique<RenderPassGraph>(std::move(mainPass));
 }
 
 std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildUIOnlyGraph(
@@ -119,7 +124,7 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildSceneGraph(
     auto mainStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     mainStep->setPipelineName("pbr");
     mainStep->setDrawWork([](RenderPass::RunPassInfo& runPassInfo, DrawContext& drawContext) {
-        runPassInfo.scene->draw(drawContext, FrameUniformSlot::MAIN_CAMERA);
+        runPassInfo.scene->draw(drawContext, scene::SceneUBO::CameraUBOSlot::MAIN_CAMERA);
     });
     mainPass->addStep(std::move(mainStep));
 
@@ -215,7 +220,7 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildSceneGraph(
         auto agentCameraMainStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
         agentCameraMainStep->setPipelineName("pbr");
         agentCameraMainStep->setDrawWork([](RenderPass::RunPassInfo& runPassInfo, DrawContext& drawContext) {
-            runPassInfo.scene->draw(drawContext, FrameUniformSlot::AGENT_CAMERA);
+            runPassInfo.scene->draw(drawContext, scene::SceneUBO::CameraUBOSlot::AGENT_CAMERA);
         });
         agentCameraMainPass->addStep(std::move(agentCameraMainStep));
         auto agentCameraFBPass = std::make_unique<RenderPass>(
@@ -278,11 +283,11 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
 
     _renderSteps["ui"] = std::move(uiStep);
 
-    auto finalBlendStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
-    finalBlendStep->setPipelineName("finalblend");
-    finalBlendStep->setDrawWork([&pipelineManager = _pipelineManager.get(),
-                                 &resourceManager =
-                                     _resourceManager.get()](RenderPass::RunPassInfo& info, DrawContext& ctx) {
+    auto finalblendStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
+    finalblendStep->setPipelineName("finalblend");
+    finalblendStep->setDrawWork([&pipelineManager = _pipelineManager.get(),
+                                 &resourceManager = _resourceManager.get(),
+                                 &uiEngine = _uiEngine.get()](RenderPass::RunPassInfo& info, DrawContext& ctx) {
         const auto& sampler =
             resourceManager.samplerManager().getGlobalSampler(SamplerManager::GlobalSampler::PBRSampler);
         if (!sampler) {
@@ -298,9 +303,10 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
         };
         pushConstants(info.commandBuffer, pipelineManager, push);
         vkCmdDraw(info.commandBuffer.vkCommandBuffer, 3, 1, 0, 0);
+        uiEngine.render(info.commandBuffer.vkCommandBuffer);
     });
 
-    _renderSteps["finalblend"] = std::move(finalBlendStep);
+    _renderSteps["finalblend"] = std::move(finalblendStep);
 
     auto gizmoStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     gizmoStep->setPipelineName("simple");
@@ -331,7 +337,7 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
         info.sceneDrawData->drawRange(
             ctx,
             "gizmo",
-            FrameUniformSlot::GIZMO,
+            scene::SceneUBO::CameraUBOSlot::GIZMO_CAMERA,
             [](const SceneDrawData::DrawRange& range, const SceneDrawData::Handles& handles) {
                 return SimplePushConstants{
                     .vertices = handles.vertices,

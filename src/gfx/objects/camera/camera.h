@@ -67,7 +67,7 @@ class Camera final {
 
     void setRotationSpeed(float rotationSpeed);
 
-    UniformBufferObject getUniformBufferObject();
+    UniformBufferObject getUniformBufferObject(uint32_t environmentMapIndex) noexcept;
 
     void rotateBy(glm::vec2 delta);
 

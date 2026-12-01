@@ -8,7 +8,11 @@ namespace vax::scene {
 
 class Gizmo final {
   public:
-    explicit Gizmo() noexcept {};
+    explicit Gizmo(std::unique_ptr<ecs::World> world, ecs::Entity entity, gfx::Camera camera) noexcept
+        : _world(std::move(world))
+        , _entity(entity)
+        , _camera(camera) {};
+
     ~Gizmo() = default;
 
     Gizmo(const Gizmo&) = delete;
@@ -16,18 +20,18 @@ class Gizmo final {
     Gizmo& operator=(const Gizmo&) = delete;
     Gizmo& operator=(Gizmo&&) noexcept = delete;
 
-    void setCamera(const gfx::Camera& camera) { _camera = camera; }
+    gfx::Camera& getCamera() noexcept { return _camera; }
 
-    void setEntity(const ecs::Entity& entity) { _entity = entity; }
+    const gfx::Camera& getCamera() const noexcept { return _camera; }
 
-    const ecs::World& world() const noexcept { return _world; }
-
-    ecs::World& world() noexcept { return _world; }
+    ecs::World& getWorld() noexcept { return *_world; }
+  
+    const ecs::World& getWorld() const noexcept { return *_world; }
 
   private:
     ecs::Entity _entity;
-    gfx::Camera _camera;
-    ecs::World _world = ecs::World();
+    gfx::Camera _camera = gfx::Camera();
+    std::unique_ptr<ecs::World> _world = nullptr;
 };
 
 } // namespace vax::scene

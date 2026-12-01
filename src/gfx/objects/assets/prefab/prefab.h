@@ -7,6 +7,7 @@
 #include <vector>
 
 namespace vax::gfx {
+
 struct PrefabNode final {
     std::string name;
     vax::math::Transform localTransform;
@@ -18,4 +19,5 @@ struct Prefab final {
     std::string id;
     std::vector<PrefabNode> nodes;
 };
+
 } // namespace vax::gfx

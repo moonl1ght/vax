@@ -153,12 +153,12 @@ void Camera::_updateProjectionMatrix() {
     }
 }
 
-UniformBufferObject Camera::getUniformBufferObject() {
+UniformBufferObject Camera::getUniformBufferObject(uint32_t environmentMapIndex) noexcept {
     return {
         .view = viewMatrix(),
         .proj = projectionMatrix(),
         .cameraPosition = glm::vec4(_position, 1.0f),
-        .environmentMapIndex = NO_ENVIRONMENT_MAP_INDEX,
+        .environmentMapIndex = environmentMapIndex,
     };
 }
 void Camera::setRotationSpeed(float rotationSpeed) { _rotationSpeed = rotationSpeed; }

@@ -1,9 +1,8 @@
 #pragma once
 
 #include "drawContext.h"
-#include "editorScene.h"
-#include "frameUniformSlot.h"
 #include "indirectDrawController.h"
+#include "sceneUBO.h"
 #include "shaderResourceHandle.h"
 #include <optional>
 #include <string>
@@ -36,7 +35,7 @@ struct SceneDrawData final {
     void drawRange(
         const DrawContext& drawContext,
         const std::string& name,
-        std::optional<FrameUniformSlot> slot,
+        std::optional<scene::SceneUBO::CameraUBOSlot> slot,
         MakePushConstants&& makePushConstants
     ) const noexcept {
         auto range = _indirectDrawController.getDrawRange(name);
@@ -44,9 +43,7 @@ struct SceneDrawData final {
             return;
         }
         _bindIndexBuffer(drawContext);
-        if (slot) {
-            _bindFrameUniformSlot(drawContext, *slot);
-        }
+        _bindCameraUBOSlot(drawContext, slot.value_or(scene::SceneUBO::CameraUBOSlot::MAIN_CAMERA));
         const auto pushConstants = makePushConstants(*range, _handles);
         _pushConstants(drawContext, &pushConstants, sizeof(pushConstants));
         _indirectDrawController.drawRange(drawContext.commandBuffer, drawContext.currentFrame, name);
@@ -61,7 +58,7 @@ struct SceneDrawData final {
 
     void _bindIndexBuffer(const DrawContext& drawContext) const noexcept;
 
-    void _bindFrameUniformSlot(const DrawContext& drawContext, FrameUniformSlot slot) const noexcept;
+    void _bindCameraUBOSlot(const DrawContext& drawContext, scene::SceneUBO::CameraUBOSlot slot) const noexcept;
 
     void _pushConstants(const DrawContext& drawContext, const void* data, uint32_t size) const noexcept;
 };
