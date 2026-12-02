@@ -78,7 +78,7 @@ void Scene::update(gfx::SceneUpdateContext sceneUpdateContext) {
         return;
     }
     _sceneUpdateContext = sceneUpdateContext;
-    _sceneComposer->updateTransforms(*_world);
+    _drawAssembler->updateTransforms(*_world);
 
     auto viewMatrix = _gizmoCamera.viewMatrix();
     auto projectionMatrix = _gizmoCamera.projectionMatrix();
@@ -228,13 +228,13 @@ void Scene::beginDrawing(CommandBuffer& commandBuffer, uint32_t frameIndex) {
 
     uint32_t instanceCursor = 0;
     _indirectDrawController->addDrawRange("scene", [&]() {
-        instanceCursor = _sceneComposer->compose(*_world, *_indirectDrawController, frameIndex, instanceCursor);
+        instanceCursor = _drawAssembler->assemble(*_world, *_indirectDrawController, frameIndex, instanceCursor);
     });
 
     if (_descriptor->shouldDrawGizmo) {
         _indirectDrawController->addDrawRange("gizmo", [&]() {
             instanceCursor =
-                _sceneComposer->compose(*_gizmoWorld, *_indirectDrawController, frameIndex, instanceCursor);
+                _drawAssembler->assemble(*_gizmoWorld, *_indirectDrawController, frameIndex, instanceCursor);
         });
     }
 

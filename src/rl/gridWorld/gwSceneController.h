@@ -86,7 +86,7 @@ class GWSceneController final : public vax::gfx::SceneController<GWSceneControll
             return;
         }
         update(transform->transform);
-        _world->addCoreComponentFor<vax::ecs::TransformDirtyComponent>(_agent);
+        _world->addComponentFor<vax::ecs::TransformDirtyComponent>(_agent);
     }
 
     template <typename F> void _forEachInSubtree(vax::ecs::Entity root, F&& visit) {

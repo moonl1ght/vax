@@ -24,8 +24,15 @@ class WorldSnapshot final {
 
     std::span<RenderEntitySnapshot> getEntities() noexcept { return _entities; }
 
+    const std::vector<uint32_t>& getDrawableModelsInstanceCounts() const noexcept {
+        return _drawableModelsInstanceCounts;
+    }
+
+    std::vector<uint32_t>& getDrawableModelsInstanceCounts() noexcept { return _drawableModelsInstanceCounts; }
+
   private:
     std::vector<RenderEntitySnapshot> _entities;
+    std::vector<uint32_t> _drawableModelsInstanceCounts;
 };
 
 } // namespace vax::ecs

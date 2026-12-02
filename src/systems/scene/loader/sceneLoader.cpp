@@ -97,6 +97,7 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
 std::unique_ptr<SimulationScene>
 SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary) {
     auto world = std::make_unique<ecs::World>();
+    world->updateDrawableModelsSize(assetsLibrary.drawableModelCount());
     auto envEntities = config.forEachEntityOfType(scene::EntityConfig::Type::Environment);
     uint32_t envEntityTypeIndex = 0;
     physics::PhysicsComponentAdder physicsComponentAdder(*world.get());
@@ -107,10 +108,13 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::
             _logger.warning("Prefab not found: ", prefabConfig->id);
             continue;
         }
-        for (uint32_t instanceIndex = 0; instanceIndex < prefabConfig->instanceInfos.size(); ++instanceIndex) {
-            ecs::Entity entity =
-                gfx::PrefabSpawner::spawnPrefab(*world, *prefab, prefabConfig->getTransformForInstance(instanceIndex));
-            world->addCoreComponentFor<ecs::InstanceComponent>(entity, envEntityTypeIndex, instanceIndex);
+        auto numberOfInstances = prefabConfig->instanceInfos.size();
+        for (uint32_t instanceIndex = 0; instanceIndex < numberOfInstances; ++instanceIndex) {
+            gfx::PrefabSpawner::PrefabSpawnInfo spawnInfo = {
+                .rootTransform = prefabConfig->getTransformForInstance(instanceIndex),
+                .instanceIndex = instanceIndex,
+            };
+            ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(*world, *prefab, spawnInfo);
             physicsComponentAdder.addPhysicsComponentsForEntity(*prefabConfig, entity);
         }
         ++envEntityTypeIndex;
@@ -128,11 +132,12 @@ SceneLoader::_buildEditorScene(const scene::SceneConfig& config, const gfx::Asse
     gizmoCamera.setViewSize(1.5f);
 
     auto gizmoWorld = std::make_unique<ecs::World>();
+    gizmoWorld->updateDrawableModelsSize(assetsLibrary.drawableModelCount());
     ecs::Entity gizmoEntity;
 
     if (const gfx::Prefab* gizmoPrefab = assetsLibrary.findPrefab("gizmo")) {
-        gizmoEntity = gfx::PrefabSpawner::spawnPrefab(*gizmoWorld, *gizmoPrefab, vax::math::Transform());
-        gizmoWorld->addCoreComponentFor<ecs::GizmoComponent>(gizmoEntity);
+        gizmoEntity = gfx::PrefabSpawner::spawnPrefab(*gizmoWorld, *gizmoPrefab, {});
+        gizmoWorld->addComponentFor<ecs::GizmoComponent>(gizmoEntity);
     }
 
     auto gizmo = std::make_unique<scene::Gizmo>(std::move(gizmoWorld), gizmoEntity, gizmoCamera);

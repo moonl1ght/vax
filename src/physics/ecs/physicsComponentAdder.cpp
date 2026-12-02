@@ -13,17 +13,17 @@ bool PhysicsComponentAdder::addPhysicsComponentsForEntity(
     if (prefabConfig.physicsDescriptor->isStatic) {
         ecs::StaticRigidBodyComponent staticRigidBodyComponent =
             prefabConfig.physicsDescriptor->getStaticRigidBodyComponent();
-        _world.get().addCoreComponentFor<ecs::StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
+        _world.get().addComponentFor<ecs::StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
     } else {
         ecs::RigidBodyComponent rigidBodyComponent = prefabConfig.physicsDescriptor->getRigidBodyComponent();
-        _world.get().addCoreComponentFor<ecs::RigidBodyComponent>(entity, rigidBodyComponent);
+        _world.get().addComponentFor<ecs::RigidBodyComponent>(entity, rigidBodyComponent);
     }
     switch (prefabConfig.physicsDescriptor->colliderType) {
     case scene::PhysicsObjectConfig::ColliderType::SPHERE: {
         if (prefabConfig.physicsDescriptor->sphereColliderDescriptor.has_value()) {
             ecs::SphereColliderComponent sphereColliderComponent =
                 prefabConfig.physicsDescriptor->sphereColliderDescriptor->getSphereColliderComponent();
-            _world.get().addCoreComponentFor<ecs::SphereColliderComponent>(entity, sphereColliderComponent);
+            _world.get().addComponentFor<ecs::SphereColliderComponent>(entity, sphereColliderComponent);
         } else {
             _logger.error("Sphere collider descriptor is not set for entity: ", prefabConfig.id);
             return false;
@@ -34,7 +34,7 @@ bool PhysicsComponentAdder::addPhysicsComponentsForEntity(
         if (prefabConfig.physicsDescriptor->planeColliderDescriptor.has_value()) {
             ecs::PlaneColliderComponent planeColliderComponent =
                 prefabConfig.physicsDescriptor->planeColliderDescriptor->getPlaneColliderComponent();
-            _world.get().addCoreComponentFor<ecs::PlaneColliderComponent>(entity, planeColliderComponent);
+            _world.get().addComponentFor<ecs::PlaneColliderComponent>(entity, planeColliderComponent);
         } else {
             _logger.error("Plane collider descriptor is not set for entity: ", prefabConfig.id);
             return false;

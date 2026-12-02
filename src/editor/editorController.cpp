@@ -1,4 +1,5 @@
 #include "editorController.h"
+#include "simulationConfig.h"
 
 using namespace vax;
 using namespace vax::editor;
@@ -22,6 +23,8 @@ void EditorController::onMouseWheel(float delta) {
 void EditorController::onKeyEvent(const app::KeyEvent& keyEvent) {}
 
 void EditorController::draw(const time::FrameTime& frameTime) noexcept {
+    auto& sceneSnapshot = _simulationEngine->acquireSceneSnapshot();
+    _editorScene.get()->setSimulationSceneSnapshot(&sceneSnapshot);
     _editorRenderer.get().update(_editorScene.get());
     auto renderResult = _editorRenderer.get().render(_editorScene.get());
     if (!renderResult) [[unlikely]] {

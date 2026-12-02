@@ -3,6 +3,7 @@
 #include "camera.h"
 #include "gizmo.h"
 #include "logger.h"
+#include "sceneSnapshot.h"
 #include "sceneUBO.h"
 #include "sceneUpdateContext.h"
 
@@ -34,11 +35,19 @@ class EditorScene final {
 
     Gizmo& getGizmo() noexcept { return *_gizmo; }
 
+    void setSimulationSceneSnapshot(const scene::SceneSnapshot* simulationSceneSnapshot) noexcept {
+        _simulationSceneSnapshot = simulationSceneSnapshot;
+    }
+
+    const scene::SceneSnapshot* getSimulationSceneSnapshot() const noexcept { return _simulationSceneSnapshot; }
+
   private:
     dev::Logger _logger = dev::Logger("EditorScene");
 
     std::unique_ptr<Gizmo> _gizmo;
     std::unique_ptr<scene::SceneUBO> _sceneUBO;
+
+    const scene::SceneSnapshot* _simulationSceneSnapshot;
 
     gfx::Camera _mainCamera;
 };

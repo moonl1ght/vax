@@ -13,4 +13,10 @@ void WorldSnapshot::capture(const World& world) noexcept {
             });
         }
     );
+    _drawableModelsInstanceCounts.resize(world.getDrawableModelsInstanceCounts().size());
+    std::copy(
+        world.getDrawableModelsInstanceCounts().begin(),
+        world.getDrawableModelsInstanceCounts().end(),
+        _drawableModelsInstanceCounts.begin()
+    );
 }

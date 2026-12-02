@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+#include <cstdint>
 #include <memory>
 
 #include "assetsLibrary.h"
@@ -29,9 +31,7 @@ class SimulationEngine {
 
     explicit SimulationEngine() noexcept {};
 
-    ~SimulationEngine() {
-      _stop();
-    }
+    ~SimulationEngine() { _stop(); }
 
     SimulationEngine(const SimulationEngine& other) = delete;
     SimulationEngine& operator=(const SimulationEngine& other) = delete;
@@ -51,6 +51,8 @@ class SimulationEngine {
     void pause() noexcept;
 
     void resume() noexcept;
+
+    const scene::SceneSnapshot& acquireSceneSnapshot() noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("SimulationEngine");

@@ -1,14 +1,15 @@
-#include "sceneComposer.h"
+#include "drawAssembler.h"
 #include "profiler.h"
 #include "shaderData.h"
 #include "transform.h"
 #include <algorithm>
 #include <numeric>
 
+using namespace vax;
 using namespace vax::gfx;
 using namespace vax::ecs;
 
-void SceneComposer::updateTransforms(World& world) {
+void DrawAssembler::updateTransforms(vax::ecs::World& world) {
     ZoneScopedN("SceneComposer::updateTransforms");
     _transformEntries.clear();
     world.eachCoreComponentEntity<TransformComponent, WorldTransformComponent, HierarchyComponent, NameComponent>(
@@ -23,7 +24,7 @@ void SceneComposer::updateTransforms(World& world) {
             _transformEntries.push_back({
                 .depth = hierarchy.depth,
                 .entity = debugEntity,
-                .parent = parentEntity,  
+                .parent = parentEntity,
                 .transform = &transform,
                 .world = &worldTransform,
             });
@@ -66,27 +67,22 @@ void SceneComposer::updateTransforms(World& world) {
         _dirtyEntities.push_back(entity);
     });
     for (Entity entity : _dirtyEntities) {
-        world.removeCoreComponentFor<TransformDirtyComponent>(entity);
+        world.removeComponentFor<TransformDirtyComponent>(entity);
     }
 }
 
-uint32_t SceneComposer::compose(
-    World& world, IndirectDrawController& indirectDrawController, uint32_t frameIndex, uint32_t baseInstance
-) {
-    ZoneScopedN("SceneComposer::compose");
+uint32_t DrawAssembler::assemble(
+    vax::ecs::World& world,
+    vax::gfx::IndirectDrawController& indirectDrawController,
+    uint32_t frameIndex,
+    uint32_t baseInstance
+) noexcept {
+    ZoneScopedN("DrawAssembler::assemble");
+    const auto& modelInstanceCounts = world.getDrawableModelsInstanceCounts();
     const size_t modelCount = _assetsLibrary->drawableModelCount();
 
-    _modelInstanceCounts.assign(modelCount, 0);
-    world.eachCoreComponentEntity<WorldTransformComponent, DrawableModelComponent>(
-        [&](Entity, WorldTransformComponent&, DrawableModelComponent& drawableModel) {
-            if (drawableModel.model < modelCount) {
-                ++_modelInstanceCounts[drawableModel.model];
-            }
-        }
-    );
-
     const uint32_t totalInstances =
-        std::accumulate(_modelInstanceCounts.begin(), _modelInstanceCounts.end(), baseInstance);
+        std::accumulate(modelInstanceCounts.begin(), modelInstanceCounts.end(), baseInstance);
     if (totalInstances > _maxInstances) {
         _logger.error("Instance buffer overflow: ", totalInstances, " > ", _maxInstances);
         return baseInstance;
@@ -94,7 +90,7 @@ uint32_t SceneComposer::compose(
 
     _modelInstanceOffsets.resize(modelCount);
     std::exclusive_scan(
-        _modelInstanceCounts.begin(), _modelInstanceCounts.end(), _modelInstanceOffsets.begin(), baseInstance
+        modelInstanceCounts.begin(), modelInstanceCounts.end(), _modelInstanceOffsets.begin(), baseInstance
     );
     _modelInstanceCursors = _modelInstanceOffsets;
 
@@ -120,7 +116,7 @@ uint32_t SceneComposer::compose(
     );
 
     for (uint32_t modelId = 0; modelId < modelCount; ++modelId) {
-        if (_modelInstanceCounts[modelId] == 0) {
+        if (modelInstanceCounts[modelId] == 0) {
             continue;
         }
         _assetsLibrary->drawableModel(modelId).prepareDrawing(
@@ -128,7 +124,59 @@ uint32_t SceneComposer::compose(
             frameIndex,
             DrawableModel::DrawSettings{
             .instanceOffset = _modelInstanceOffsets[modelId],
-            .instancesCount = _modelInstanceCounts[modelId],
+            .instancesCount = modelInstanceCounts[modelId],
+            }
+        );
+    }
+    return totalInstances;
+}
+
+uint32_t DrawAssembler::assemble(
+    const scene::SceneSnapshot& sceneSnapshot,
+    vax::gfx::IndirectDrawController& indirectDrawController,
+    uint32_t frameIndex,
+    uint32_t baseInstance
+) noexcept {
+    ZoneScopedN("DrawAssembler::assemble");
+    const auto& modelInstanceCounts = sceneSnapshot.getWorldSnapshot().getDrawableModelsInstanceCounts();
+    const size_t modelCount = _assetsLibrary->drawableModelCount();
+
+    const uint32_t totalInstances =
+        std::accumulate(modelInstanceCounts.begin(), modelInstanceCounts.end(), baseInstance);
+    if (totalInstances > _maxInstances) {
+        _logger.error("Instance buffer overflow: ", totalInstances, " > ", _maxInstances);
+        return baseInstance;
+    }
+
+    _modelInstanceOffsets.resize(modelCount);
+    std::exclusive_scan(
+        modelInstanceCounts.begin(), modelInstanceCounts.end(), _modelInstanceOffsets.begin(), baseInstance
+    );
+    _modelInstanceCursors = _modelInstanceOffsets;
+
+    for (auto& entity : sceneSnapshot.getWorldSnapshot().getEntities()) {
+        if (entity.drawableModel.model >= modelCount) {
+            continue;
+        }
+        InstanceData instanceData{
+            .model = entity.worldTransform.modelMatrix,
+            .normalMatrix = entity.worldTransform.normalMatrix,
+        };
+        _ssboManager.get().updateInstance(
+            frameIndex, _modelInstanceCursors[entity.drawableModel.model]++, instanceData
+        );
+    }
+
+    for (uint32_t modelId = 0; modelId < modelCount; ++modelId) {
+        if (modelInstanceCounts[modelId] == 0) {
+            continue;
+        }
+        _assetsLibrary->drawableModel(modelId).prepareDrawing(
+            &indirectDrawController,
+            frameIndex,
+            DrawableModel::DrawSettings{
+            .instanceOffset = _modelInstanceOffsets[modelId],
+            .instancesCount = modelInstanceCounts[modelId],
             }
         );
     }

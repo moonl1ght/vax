@@ -356,9 +356,15 @@ bool EditorRenderer::_prepareDrawRanges(scene::EditorScene* scene) noexcept {
     _indirectDrawController->prepareForDraw(_currentFrame);
 
     uint32_t instanceCursor = 0;
+    const auto simulationSceneSnapshot = scene->getSimulationSceneSnapshot();
+    _indirectDrawController->addDrawRange("scene", [&]() {
+        instanceCursor =
+            _drawAssembler->assemble(*simulationSceneSnapshot, *_indirectDrawController, _currentFrame, instanceCursor);
+    });
+
     auto& gizmoWorld = scene->getGizmo().getWorld();
     _indirectDrawController->addDrawRange("gizmo", [&]() {
-        instanceCursor = _sceneComposer->compose(gizmoWorld, *_indirectDrawController, _currentFrame, instanceCursor);
+        instanceCursor = _drawAssembler->assemble(gizmoWorld, *_indirectDrawController, _currentFrame, instanceCursor);
     });
 
     _indirectDrawController->submitCommands(_currentFrame);

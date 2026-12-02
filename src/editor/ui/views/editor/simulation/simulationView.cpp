@@ -66,6 +66,9 @@ void SimulationView::_showTime() {
     case sim::SimulationEngine::State::NOT_STARTED:
         ImGui::TextDisabled("%s", "Not started");
         break;
+    case sim::SimulationEngine::State::STOPPED:
+        ImGui::TextDisabled("%s", "Stopped");
+        break;
     }
     ImGui::SameLine();
     ImGui::Text(ICON_FA_CLOCK " %02lld:%02lld.%03lld", minutes, seconds, millis);

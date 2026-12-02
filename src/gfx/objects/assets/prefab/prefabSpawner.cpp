@@ -5,7 +5,7 @@ using namespace vax::gfx;
 using namespace vax;
 
 Entity
-PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const vax::math::Transform& rootTransform) {
+PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const PrefabSpawnInfo& spawnInfo) noexcept {
     const size_t count = prefab.nodes.size();
     if (count == 0) {
         return NullEntity;
@@ -37,15 +37,16 @@ PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const v
     for (size_t i = 0; i < count; ++i) {
         const auto& node = prefab.nodes[i];
         Entity entity = entities[i];
-        world.addCoreComponentFor<NameComponent>(entity, node.name);
-        world.addCoreComponentFor<TransformComponent>(
-            entity, node.parentIndex < 0 ? rootTransform : node.localTransform
+        world.addComponentFor<NameComponent>(entity, node.name);
+        world.addComponentFor<TransformComponent>(
+            entity, node.parentIndex < 0 ? spawnInfo.rootTransform : node.localTransform
         );
-        world.addCoreComponentFor<WorldTransformComponent>(entity);
-        world.addCoreComponentFor<TransformDirtyComponent>(entity);
-        world.addCoreComponentFor<HierarchyComponent>(entity, hierarchies[i]);
+        world.addComponentFor<WorldTransformComponent>(entity);
+        world.addComponentFor<TransformDirtyComponent>(entity);
+        world.addComponentFor<HierarchyComponent>(entity, hierarchies[i]);
+        world.addComponentFor<InstanceComponent>(entity, spawnInfo.instanceIndex);
         if (node.model.has_value()) {
-            world.addCoreComponentFor<DrawableModelComponent>(entity, *node.model);
+            world.addComponentFor<DrawableModelComponent>(entity, *node.model);
         }
     }
     return entities[0];

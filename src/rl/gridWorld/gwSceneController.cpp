@@ -67,7 +67,7 @@ bool GWSceneController::_loadAgent() {
     std::vector<ecs::Entity> agentEntities;
     _forEachInSubtree(_agent, [&](ecs::Entity entity) { agentEntities.push_back(entity); });
     for (ecs::Entity entity : agentEntities) {
-        _world->addCoreComponentFor<vax::ecs::HighlightComponent>(entity, packRGBA(ColorPalette::Clear));
+        _world->addComponentFor<vax::ecs::HighlightComponent>(entity, packRGBA(ColorPalette::Clear));
     }
 
     _wheels.clear();
@@ -107,8 +107,8 @@ void GWSceneController::_spinWheels(const time::FrameTime& frameTime) {
         ecs::TransformComponent transform{
             .transform = Transform(wheel.jointOrigin.getModelMatrix() * spin.getModelMatrix())
         };
-        _world->addCoreComponentFor<vax::ecs::TransformComponent>(wheel.entity, transform);
-        _world->addCoreComponentFor<vax::ecs::TransformDirtyComponent>(wheel.entity);
+        _world->addComponentFor<vax::ecs::TransformComponent>(wheel.entity, transform);
+        _world->addComponentFor<vax::ecs::TransformDirtyComponent>(wheel.entity);
     }
 }
 
@@ -226,7 +226,7 @@ void GWSceneController::resetInstancesHighlight(std::string instanceId) {
         return;
     }
     for (ecs::Entity entity : it->second) {
-        _world->removeCoreComponentFor<vax::ecs::HighlightComponent>(entity);
+        _world->removeComponentFor<vax::ecs::HighlightComponent>(entity);
     }
 }
 
@@ -236,7 +236,7 @@ void GWSceneController::highlightInstance(std::string instanceId, uint32_t insta
         _logger.warning("No env instance ", instanceId, "[", instanceIndex, "]");
         return;
     }
-    _world->addCoreComponentFor<vax::ecs::HighlightComponent>(it->second[instanceIndex], packRGBA(color));
+    _world->addComponentFor<vax::ecs::HighlightComponent>(it->second[instanceIndex], packRGBA(color));
 }
 
 void GWSceneController::setOnAllAnimationsCompleted(std::function<void()> onAllAnimationsCompleted) {

@@ -1,16 +1,16 @@
 #pragma once
 
+#include <cassert>
+#include <cstdint>
+#include <tuple>
+#include <vector>
+
 #include "componentPool.h"
 #include "entity.h"
 #include "logger.h"
-#include <cassert>
-#include <cstdint>
-#include <functional>
-#include <tuple>
-#include <type_traits>
-#include <vector>
 
 namespace vax::ecs {
+
 class World final {
   public:
     template <typename... ComponentTypes> struct Include {};
@@ -28,24 +28,35 @@ class World final {
 
     bool isEntityAlive(Entity entity) const;
 
-    template <typename ComponentType, typename... Args>
-    ComponentType* addCoreComponentFor(Entity entity, Args&&... args) {
-        if (!isEntityAlive(entity)) [[unlikely]] {
+    template <typename ComponentType, typename... Args> ComponentType* addComponentFor(Entity entity, Args&&... args) {
+        if (!isEntityAlive(entity) || hasCoreComponent<ComponentType>(entity)) [[unlikely]] {
             return nullptr;
         }
-        return &_findCoreComponentPool<ComponentType>().emplace(entity.index, std::forward<Args>(args)...);
+        auto* component = &_findComponentPool<ComponentType>().emplace(entity.index, std::forward<Args>(args)...);
+        if constexpr (std::is_same_v<ComponentType, DrawableModelComponent>) {
+            if (component->model < _drawableModelsInstanceCounts.size()) {
+                ++_drawableModelsInstanceCounts[component->model];
+            }
+        }
+        return component;
     }
 
-    template <typename ComponentType> void removeCoreComponentFor(Entity entity) {
-        if (!isEntityAlive(entity)) {
+    template <typename ComponentType> void removeComponentFor(Entity entity) {
+        if (!isEntityAlive(entity) || !hasCoreComponent<ComponentType>(entity)) {
             return;
         }
-        auto& pool = _findCoreComponentPool<ComponentType>();
+        auto& pool = _findComponentPool<ComponentType>();
+        if constexpr (std::is_same_v<ComponentType, DrawableModelComponent>) {
+            auto component = pool.get(entity.index);
+            if (component->model < _drawableModelsInstanceCounts.size()) {
+                --_drawableModelsInstanceCounts[component->model];
+            }
+        }
         pool.remove(entity.index);
     }
 
     template <typename ComponentType> bool hasCoreComponent(Entity entity) const {
-        const auto& pool = _findCoreComponentPool<ComponentType>();
+        const auto& pool = _findComponentPool<ComponentType>();
         return isEntityAlive(entity) && pool.contains(entity.index);
     }
 
@@ -53,7 +64,7 @@ class World final {
         if (!isEntityAlive(entity)) {
             return nullptr;
         }
-        auto& pool = _findCoreComponentPool<ComponentType>();
+        auto& pool = _findComponentPool<ComponentType>();
         return pool.get(entity.index);
     }
 
@@ -61,7 +72,7 @@ class World final {
         if (!isEntityAlive(entity)) {
             return nullptr;
         }
-        const auto& pool = _findCoreComponentPool<ComponentType>();
+        const auto& pool = _findComponentPool<ComponentType>();
         return pool.get(entity.index);
     }
 
@@ -75,8 +86,8 @@ class World final {
         this auto&& self, Include<ComponentTypes...>, Exclude<ExcludedTypes...>, Function&& function
     ) {
         static_assert(sizeof...(ComponentTypes) > 0, "eachCoreComponent requires at least one component type");
-        auto pools = std::make_tuple(&self.template _findCoreComponentPool<ComponentTypes>()...);
-        auto excludedPools = std::make_tuple(&self.template _findCoreComponentPool<ExcludedTypes>()...);
+        auto pools = std::make_tuple(&self.template _findComponentPool<ComponentTypes>()...);
+        auto excludedPools = std::make_tuple(&self.template _findComponentPool<ExcludedTypes>()...);
         const IComponentPool* smallestPool = std::apply(
             [](auto*... pool) {
                 const IComponentPool* smallest = nullptr;
@@ -104,6 +115,10 @@ class World final {
         }
     }
 
+    void updateDrawableModelsSize(size_t size) noexcept { _drawableModelsInstanceCounts.resize(size); }
+
+    std::span<const uint32_t> getDrawableModelsInstanceCounts() const noexcept { return _drawableModelsInstanceCounts; }
+
   private:
     dev::Logger _logger = dev::Logger("ECS_World");
 
@@ -111,13 +126,15 @@ class World final {
     std::vector<uint32_t> _freeIndices;
 
     CoreComponentPools _pools;
+    std::vector<uint32_t> _drawableModelsInstanceCounts;
 
-    template <typename ComponentType> ComponentPool<ComponentType>& _findCoreComponentPool() {
+    template <typename ComponentType> ComponentPool<ComponentType>& _findComponentPool() {
         return std::get<ComponentPool<ComponentType>>(_pools);
     }
 
-    template <typename ComponentType> const ComponentPool<ComponentType>& _findCoreComponentPool() const {
+    template <typename ComponentType> const ComponentPool<ComponentType>& _findComponentPool() const {
         return std::get<ComponentPool<ComponentType>>(_pools);
     }
 };
+
 } // namespace vax::ecs

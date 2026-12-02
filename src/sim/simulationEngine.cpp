@@ -1,6 +1,7 @@
 #include "simulationEngine.h"
 #include "physicalCore.h"
 
+using namespace vax;
 using namespace vax::sim;
 
 bool SimulationEngine::setup(
@@ -88,4 +89,8 @@ void SimulationEngine::resume() noexcept {
 void SimulationEngine::_stop() noexcept {
     _state.store(State::STOPPED, std::memory_order_release);
     _state.notify_one();
+}
+
+const scene::SceneSnapshot& SimulationEngine::acquireSceneSnapshot() noexcept {
+    return _sceneSnapshotTripleBuffer->read();
 }

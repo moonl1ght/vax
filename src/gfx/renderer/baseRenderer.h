@@ -6,7 +6,7 @@
 #include "logger.h"
 #include "renderPassGraphBuilder.h"
 #include "renderTarget.h"
-#include "sceneComposer.h"
+#include "drawAssembler.h"
 #include "vkEngine.h"
 #include <cstdint>
 
@@ -56,7 +56,7 @@ class BaseRenderer {
     std::unique_ptr<IndirectDrawController> _indirectDrawController;
     std::unique_ptr<RenderTarget> _renderTarget;
     std::unique_ptr<RenderPassGraphBuilder> _renderPassGraphBuilder;
-    std::unique_ptr<SceneComposer> _sceneComposer;
+    std::unique_ptr<DrawAssembler> _drawAssembler;
 
     dev::FrameProfiler* _frameProfiler = nullptr;
 

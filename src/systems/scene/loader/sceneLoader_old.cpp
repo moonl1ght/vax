@@ -53,7 +53,6 @@ std::optional<scene::SceneConfig> SceneLoader::_loadSceneConfig(const std::strin
 
 std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::SceneConfig& descriptor) {
     std::unique_ptr<ecs::World> gizmoWorld = std::make_unique<ecs::World>();
-    std::unique_ptr<ecs::World> backgroundWorld = std::make_unique<ecs::World>();
     auto maxDrawableInstances = vax::rhi::MAX_DRAWABLE_INSTANCES;
     _resourceManager.get().load(maxDrawableInstances);
     auto assetsLibrary = std::make_unique<AssetsLibrary>(
@@ -96,12 +95,17 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
 
     assetsLibrary->preload(prefabConfigs);
 
+    world.updateDrawableModelsSize(assetsLibrary->drawableModelCount());
+    gizmoWorld->updateDrawableModelsSize(assetsLibrary->drawableModelCount());
+
     auto agentEntities = descriptor.forEachEntityOfType(scene::EntityConfig::Type::Agent);
     for (const auto& agentEntity : agentEntities) {
         if (const Prefab* agentPrefab = assetsLibrary->findPrefab(agentEntity.prefabConfig->id)) {
-            auto agentTransform = agentEntity.prefabConfig->getTransformForInstance(0);
-            Entity agent = PrefabSpawner::spawnPrefab(world, *agentPrefab, agentTransform);
-            world.addCoreComponentFor<AgentComponent>(agent);
+            PrefabSpawner::PrefabSpawnInfo spawnInfo = {
+                .rootTransform = agentEntity.prefabConfig->getTransformForInstance(0),
+            };
+            Entity agent = PrefabSpawner::spawnPrefab(world, *agentPrefab, spawnInfo);
+            world.addComponentFor<AgentComponent>(agent);
         }
     }
 
@@ -113,25 +117,28 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
         if (prefab == nullptr) {
             continue;
         }
-        for (uint32_t instanceIndex = 0; instanceIndex < prefabConfig->instanceInfos.size(); ++instanceIndex) {
-            Entity entity =
-                PrefabSpawner::spawnPrefab(world, *prefab, prefabConfig->getTransformForInstance(instanceIndex));
-            world.addCoreComponentFor<InstanceComponent>(entity, envEntityTypeIndex, instanceIndex);
+        auto numberOfInstances = prefabConfig->instanceInfos.size();
+        for (uint32_t instanceIndex = 0; instanceIndex < numberOfInstances; ++instanceIndex) {
+            PrefabSpawner::PrefabSpawnInfo spawnInfo = {
+                .rootTransform = prefabConfig->getTransformForInstance(instanceIndex),
+                .instanceIndex = instanceIndex,
+            };
+            Entity entity = PrefabSpawner::spawnPrefab(world, *prefab, spawnInfo);
             if (prefabConfig->physicsDescriptor.has_value()) {
                 if (prefabConfig->physicsDescriptor->isStatic) {
                     StaticRigidBodyComponent staticRigidBodyComponent =
                         prefabConfig->physicsDescriptor->getStaticRigidBodyComponent();
-                    world.addCoreComponentFor<StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
+                    world.addComponentFor<StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
                 } else {
                     RigidBodyComponent rigidBodyComponent = prefabConfig->physicsDescriptor->getRigidBodyComponent();
-                    world.addCoreComponentFor<RigidBodyComponent>(entity, rigidBodyComponent);
+                    world.addComponentFor<RigidBodyComponent>(entity, rigidBodyComponent);
                 }
                 switch (prefabConfig->physicsDescriptor->colliderType) {
                 case scene::PhysicsObjectConfig::ColliderType::SPHERE: {
                     if (prefabConfig->physicsDescriptor->sphereColliderDescriptor.has_value()) {
                         SphereColliderComponent sphereColliderComponent =
                             prefabConfig->physicsDescriptor->sphereColliderDescriptor->getSphereColliderComponent();
-                        world.addCoreComponentFor<SphereColliderComponent>(entity, sphereColliderComponent);
+                        world.addComponentFor<SphereColliderComponent>(entity, sphereColliderComponent);
                     } else {
                         _logger.error("Sphere collider descriptor is not set for entity: ", prefabConfig->id);
                         continue;
@@ -142,7 +149,7 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
                     if (prefabConfig->physicsDescriptor->planeColliderDescriptor.has_value()) {
                         PlaneColliderComponent planeColliderComponent =
                             prefabConfig->physicsDescriptor->planeColliderDescriptor->getPlaneColliderComponent();
-                        world.addCoreComponentFor<PlaneColliderComponent>(entity, planeColliderComponent);
+                        world.addComponentFor<PlaneColliderComponent>(entity, planeColliderComponent);
                     } else {
                         _logger.error("Plane collider descriptor is not set for entity: ", prefabConfig->id);
                         continue;
@@ -161,11 +168,11 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
                 assetsLibrary->drawableModel(*node.model).settings().precomputedMVP = true;
             }
         }
-        Entity gizmo = PrefabSpawner::spawnPrefab(*gizmoWorld, *gizmoPrefab, vax::math::Transform());
-        gizmoWorld->addCoreComponentFor<GizmoComponent>(gizmo);
+        Entity gizmo = PrefabSpawner::spawnPrefab(*gizmoWorld, *gizmoPrefab, PrefabSpawner::PrefabSpawnInfo());
+        gizmoWorld->addComponentFor<GizmoComponent>(gizmo);
     }
 
-    auto sceneComposer = std::make_unique<SceneComposer>(
+    auto drawAssembler = std::make_unique<DrawAssembler>(
         std::move(assetsLibrary), _resourceManager.get().ssboManager(), maxDrawableInstances
     );
 
@@ -173,7 +180,7 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
         _vkEngine.get(),
         _windowController.get(),
         std::move(gizmoWorld),
-        std::move(sceneComposer),
+        std::move(drawAssembler),
         _resourceManager.get()
     );
 }

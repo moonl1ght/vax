@@ -22,4 +22,9 @@ void WorldSnapshotWriter::write(WorldSnapshot& snapshot, uint32_t slotIndex, con
             _entityPendingUpdateMasks[i] &= ~slotMask;
         }
     }
+    const auto& modelInstanceCounts = world.getDrawableModelsInstanceCounts();
+    snapshot.getDrawableModelsInstanceCounts().resize(modelInstanceCounts.size());
+    std::copy(
+        modelInstanceCounts.begin(), modelInstanceCounts.end(), snapshot.getDrawableModelsInstanceCounts().begin()
+    );
 }

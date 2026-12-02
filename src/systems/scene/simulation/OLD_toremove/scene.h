@@ -11,7 +11,6 @@
 #include "renderContext.h"
 #include "renderPassGraphDescriptor.h"
 #include "resourceManager.h"
-#include "sceneComposer.h"
 #include "sceneConfig.h"
 #include "sceneUBO.h"
 #include "shaderData.h"
@@ -24,6 +23,7 @@
 #include <optional>
 #include <utility>
 #include <vector>
+#include "drawAssembler.h"
 
 namespace vax::rl {
 struct GridWorldDrawableDescriptor;
@@ -46,13 +46,13 @@ class Scene final : public app::InputController::Observer {
         vax::rhi::VulkanEngine& vkEngine,
         editor::WindowController& windowController,
         std::unique_ptr<vax::ecs::World> gizmoWorld,
-        std::unique_ptr<vax::gfx::SceneComposer> sceneComposer,
+        std::unique_ptr<vax::gfx::DrawAssembler> drawAssembler,
         vax::rhi::ResourceManager& resourceManager
     )
         : _vkEngine(vkEngine)
         , _windowController(windowController)
         , _gizmoWorld(std::move(gizmoWorld))
-        , _sceneComposer(std::move(sceneComposer))
+        , _drawAssembler(std::move(drawAssembler))
         , _resourceManager(resourceManager) {
         _indirectDrawController = std::make_unique<IndirectDrawController>(*_vkEngine.get().device);
     };
@@ -119,7 +119,7 @@ class Scene final : public app::InputController::Observer {
     std::reference_wrapper<editor::WindowController> _windowController;
 
     std::unique_ptr<IndirectDrawController> _indirectDrawController;
-    std::unique_ptr<vax::gfx::SceneComposer> _sceneComposer;
+    std::unique_ptr<vax::gfx::DrawAssembler> _drawAssembler;
     std::unique_ptr<vax::ecs::World> _gizmoWorld;
 
     std::shared_ptr<vax::ecs::World> _world = nullptr;
