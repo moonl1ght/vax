@@ -105,7 +105,6 @@ typedef ComponentPool<NameComponent> NamePool;
 typedef ComponentPool<HighlightComponent> HighlightPool;
 typedef ComponentPool<InstanceComponent> InstancePool;
 typedef ComponentPool<AgentComponent> AgentPool;
-typedef ComponentPool<BackgroundComponent> BackgroundPool;
 typedef ComponentPool<GizmoComponent> GizmoPool;
 typedef ComponentPool<RigidBodyComponent> RigidBodyPool;
 typedef ComponentPool<StaticRigidBodyComponent> StaticRigidBodyPool;
@@ -122,7 +121,34 @@ typedef std::tuple<
     HighlightPool,
     InstancePool,
     AgentPool,
-    BackgroundPool,
+    GizmoPool>
+    EditorComponentPools;
+
+typedef std::tuple<
+    TransformPool,
+    WorldTransformPool,
+    TransformDirtyPool,
+    HierarchyPool,
+    DrawableModelPool,
+    NamePool,
+    InstancePool,
+    AgentPool,
+    RigidBodyPool,
+    StaticRigidBodyPool,
+    SphereColliderPool,
+    PlaneColliderPool>
+    SimulationComponentPools;
+
+typedef std::tuple<
+    TransformPool,
+    WorldTransformPool,
+    TransformDirtyPool,
+    HierarchyPool,
+    DrawableModelPool,
+    NamePool,
+    HighlightPool,
+    InstancePool,
+    AgentPool,
     GizmoPool,
     RigidBodyPool,
     StaticRigidBodyPool,

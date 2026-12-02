@@ -13,16 +13,6 @@ Entity World::createEntity() {
     return Entity{.index = index, .generation = 0};
 }
 
-void World::destroyEntity(Entity entity) {
-    if (!isEntityAlive(entity)) {
-        _logger.warning("destroy called on dead entity, index=", entity.index, " generation=", entity.generation);
-        return;
-    }
-    forEachCoreComponentPool([&](auto& pool) { pool.remove(entity.index); });
-    ++_generations[entity.index];
-    _freeIndices.push_back(entity.index);
-}
-
 bool World::isEntityAlive(Entity entity) const {
     return !entity.isNull() && entity.index < _generations.size() && _generations[entity.index] == entity.generation;
 }

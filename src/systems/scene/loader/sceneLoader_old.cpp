@@ -155,11 +155,6 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
         ++envEntityTypeIndex;
     }
 
-    if (const Prefab* backgroundPrefab = assetsLibrary->findPrefab("background")) {
-        Entity background = PrefabSpawner::spawnPrefab(*backgroundWorld, *backgroundPrefab, vax::math::Transform());
-        backgroundWorld->addCoreComponentFor<BackgroundComponent>(background);
-    }
-
     if (const Prefab* gizmoPrefab = assetsLibrary->findPrefab("gizmo")) {
         for (const auto& node : gizmoPrefab->nodes) {
             if (node.model.has_value()) {

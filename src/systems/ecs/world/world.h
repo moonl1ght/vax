@@ -5,14 +5,14 @@
 #include "logger.h"
 #include <cassert>
 #include <cstdint>
+#include <functional>
 #include <tuple>
+#include <type_traits>
 #include <vector>
 
 namespace vax::ecs {
 class World final {
   public:
-    using ComponentTypeId = uint32_t;
-
     template <typename... ComponentTypes> struct Include {};
     template <typename... ComponentTypes> struct Exclude {};
 
@@ -26,16 +26,14 @@ class World final {
 
     Entity createEntity();
 
-    void destroyEntity(Entity entity);
-
     bool isEntityAlive(Entity entity) const;
 
-    size_t aliveEntityCount() const { return _generations.size() - _freeIndices.size(); }
-
     template <typename ComponentType, typename... Args>
-    ComponentType& addCoreComponentFor(Entity entity, Args&&... args) {
-        assert(isEntityAlive(entity));
-        return _findCoreComponentPool<ComponentType>().emplace(entity.index, std::forward<Args>(args)...);
+    ComponentType* addCoreComponentFor(Entity entity, Args&&... args) {
+        if (!isEntityAlive(entity)) [[unlikely]] {
+            return nullptr;
+        }
+        return &_findCoreComponentPool<ComponentType>().emplace(entity.index, std::forward<Args>(args)...);
     }
 
     template <typename ComponentType> void removeCoreComponentFor(Entity entity) {
@@ -67,24 +65,18 @@ class World final {
         return pool.get(entity.index);
     }
 
-    template <typename Func> void forEachCoreComponentPool(Func&& func) {
-        std::apply(
-            [&func](auto&... pool) {
-                (..., func(pool));
-            },
-            _pools
-        );
-    }
-
-    template <typename... ComponentTypes, typename Function> void eachCoreComponentEntity(Function&& function) {
-        eachCoreComponentEntity(Include<ComponentTypes...>{}, Exclude<>{}, std::forward<Function>(function));
+    template <typename... ComponentTypes, typename Function>
+    void eachCoreComponentEntity(this auto&& self, Function&& function) {
+        self.eachCoreComponentEntity(Include<ComponentTypes...>{}, Exclude<>{}, std::forward<Function>(function));
     }
 
     template <typename... ComponentTypes, typename... ExcludedTypes, typename Function>
-    void eachCoreComponentEntity(Include<ComponentTypes...>, Exclude<ExcludedTypes...>, Function&& function) {
+    void eachCoreComponentEntity(
+        this auto&& self, Include<ComponentTypes...>, Exclude<ExcludedTypes...>, Function&& function
+    ) {
         static_assert(sizeof...(ComponentTypes) > 0, "eachCoreComponent requires at least one component type");
-        auto pools = std::make_tuple(&_findCoreComponentPool<ComponentTypes>()...);
-        auto excludedPools = std::make_tuple(&_findCoreComponentPool<ExcludedTypes>()...);
+        auto pools = std::make_tuple(&self.template _findCoreComponentPool<ComponentTypes>()...);
+        auto excludedPools = std::make_tuple(&self.template _findCoreComponentPool<ExcludedTypes>()...);
         const IComponentPool* smallestPool = std::apply(
             [](auto*... pool) {
                 const IComponentPool* smallest = nullptr;
@@ -102,13 +94,12 @@ class World final {
             if (!hasAllComponents) {
                 continue;
             }
-            bool hasExcludedComponent = std::apply(
-                [&](auto*... pool) { return (pool->contains(index) || ...); }, excludedPools
-            );
+            bool hasExcludedComponent =
+                std::apply([&](auto*... pool) { return (pool->contains(index) || ...); }, excludedPools);
             if (hasExcludedComponent) {
                 continue;
             }
-            Entity entity{.index = index, .generation = _generations[index]};
+            Entity entity{.index = index, .generation = self._generations[index]};
             std::apply([&](auto*... pool) { function(entity, *pool->get(index)...); }, pools);
         }
     }

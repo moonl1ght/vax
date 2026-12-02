@@ -1,12 +1,15 @@
 #pragma once
 
+#include <memory>
+
 #include "assetsLibrary.h"
 #include "logger.h"
 #include "physicsEngine.h"
+#include "sceneSnapshot.h"
+#include "sceneSnapshotWriter.h"
 #include "simulationConfig.h"
 #include "simulationScene.h"
 #include "thread.h"
-#include <memory>
 
 namespace vax::sim {
 
@@ -44,6 +47,10 @@ class SimulationEngine {
     std::unique_ptr<physics::PhysicsEngine> _physicsEngine;
 
     std::unique_ptr<scene::SimulationScene> _simulationScene;
+
+    std::unique_ptr<scene::SceneSnapshotTripleBuffer> _sceneSnapshotTripleBuffer;
+
+    std::unique_ptr<scene::SceneSnapshotWriter> _sceneSnapshotWriter;
 };
 
 } // namespace vax::sim
