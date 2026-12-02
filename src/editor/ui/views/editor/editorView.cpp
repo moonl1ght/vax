@@ -10,6 +10,9 @@ void EditorView::updateUI(const vax::time::FrameTime& frameTime) {
         return;
     }
     MenuView::updateUI(frameTime);
+    if (_simulationView) {
+        _simulationView->updateUI(frameTime);
+    }
     _loadingView->updateUI(frameTime);
 }
 
@@ -31,6 +34,12 @@ void EditorView::viewWillShow() {
         if (!success) {
             _logger.error("Failed to load scene: ", _scenePath);
         }
+        _simulationView = std::make_unique<SimulationView>(
+            _editorRenderer.get(), _editorRenderer_new, *_editorController->getSimulationEngine()
+        );
+        _menuItems.push_back({"Simulation", true, [this]() {
+                                  _simulationView->setShown(!_simulationView->isShown());
+                              }});
     });
 }
 

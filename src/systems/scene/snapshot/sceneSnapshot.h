@@ -9,12 +9,8 @@ namespace vax::scene {
 class SceneSnapshot final {
   public:
     explicit SceneSnapshot() noexcept {};
-    ~SceneSnapshot() = default;
 
-    SceneSnapshot(const SceneSnapshot&) = delete;
-    SceneSnapshot(SceneSnapshot&&) noexcept = default;
-    SceneSnapshot& operator=(const SceneSnapshot&) = delete;
-    SceneSnapshot& operator=(SceneSnapshot&&) noexcept = default;
+    ~SceneSnapshot() = default;
 
     void capture(const scene::SimulationScene& simulationScene) noexcept;
 

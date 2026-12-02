@@ -15,14 +15,23 @@ namespace vax::sim {
 
 class SimulationEngine {
   public:
-    enum class State {
-        RUNNING,
-        PAUSED,
+    enum class Mode {
+        CONTROLLABLE,
+        INFINITE,
+    };
+
+    enum class State : uint8_t {
+        RUNNING = 0,
+        PAUSED = 1,
+        NOT_STARTED = 2,
+        STOPPED = 3,
     };
 
     explicit SimulationEngine() noexcept {};
 
-    ~SimulationEngine() = default;
+    ~SimulationEngine() {
+      _stop();
+    }
 
     SimulationEngine(const SimulationEngine& other) = delete;
     SimulationEngine& operator=(const SimulationEngine& other) = delete;
@@ -35,12 +44,18 @@ class SimulationEngine {
         std::unique_ptr<scene::SimulationScene> simulationScene
     ) noexcept;
 
-    void run() noexcept;
+    State getCurrentState() const noexcept;
+
+    void run(Mode mode) noexcept;
+
+    void pause() noexcept;
+
+    void resume() noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("SimulationEngine");
 
-    std::unique_ptr<core::Thread> _thread;
+    std::atomic<State> _state{State::NOT_STARTED};
 
     std::shared_ptr<gfx::AssetsLibrary> _assetsLibrary;
 
@@ -51,6 +66,10 @@ class SimulationEngine {
     std::unique_ptr<scene::SceneSnapshotTripleBuffer> _sceneSnapshotTripleBuffer;
 
     std::unique_ptr<scene::SceneSnapshotWriter> _sceneSnapshotWriter;
+
+    std::unique_ptr<core::Thread> _thread;
+
+    void _stop() noexcept;
 };
 
 } // namespace vax::sim

@@ -1,8 +1,9 @@
 #pragma once
 
-#include "menuView.h"
 #include "editorController.h"
 #include "loadingView.h"
+#include "menuView.h"
+#include "simulationView.h"
 #include <string>
 
 namespace vax::editor {
@@ -36,14 +37,14 @@ class EditorView final : public MenuView {
   protected:
     bool _isMenuLocked() const override { return !_isLoaded; }
 
-    bool _hasSimulationView() const override { return true; }
-
     bool _isCloseEnabled() const override { return !_isCancelling; }
 
     void _onClose() override;
 
   private:
     dev::Logger _logger = dev::Logger("EditorView");
+
+    std::unique_ptr<SimulationView> _simulationView;
 
     std::unique_ptr<EditorController> _editorController;
     std::string _scenePath;

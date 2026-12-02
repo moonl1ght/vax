@@ -48,6 +48,10 @@ class EditorController final : public app::InputController::Observer {
 
     void cancelLoading() noexcept;
 
+    sim::SimulationEngine* getSimulationEngine() noexcept { return _simulationEngine.get(); }
+
+    const sim::SimulationEngine* getSimulationEngine() const noexcept { return _simulationEngine.get(); }
+
   private:
     dev::Logger _logger = dev::Logger("EditorController");
 

@@ -59,11 +59,11 @@ class Thread final {
   private:
     dev::Logger _logger = dev::Logger("Thread");
 
-    std::jthread _jthread;
-
     std::optional<PhysicalCore> _pinnedCore;
 
     Priority _priority = Priority::Normal;
+
+    std::jthread _jthread;
 
     bool _pinToCore(unsigned int logical_core_id) noexcept {
 #ifdef _WIN32

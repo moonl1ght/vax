@@ -144,8 +144,7 @@ void GridWorldView::_showStatus() {
         return;
     }
     const ImGuiViewport* mainViewport = ImGui::GetMainViewport();
-    const float simulationHeight = _simulationView->height();
-    const float topOffset = simulationHeight > 0.0f ? simulationHeight + 10.0f : 0.0f;
+    const float topOffset = 10.0f;
     ImGui::SetNextWindowPos(ImVec2(mainViewport->WorkPos.x + 10.0f, mainViewport->WorkPos.y + 10.0f + topOffset));
     ImGui::SetNextWindowBgAlpha(0.35f);
     constexpr ImGuiWindowFlags overlayFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |

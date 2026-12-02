@@ -6,7 +6,6 @@
 #include "settingsView.h"
 #include "simSettingsView.h"
 #include "simStatsView.h"
-#include "simulationView.h"
 #include "statsView.h"
 #include "view.h"
 #include <algorithm>
@@ -16,11 +15,16 @@
 namespace vax::editor {
 class MenuView : public View {
   public:
+    struct MenuItem final {
+        std::string name;
+        bool isShown;
+        std::function<void()> onToggle;
+    };
+
     MenuView(vax::gfx::EditorRenderer_old& editorRenderer, vax::gfx::EditorRenderer* editorRenderer_new)
         : View(editorRenderer, editorRenderer_new) {
         _statsView = std::make_unique<StatsView>(editorRenderer, editorRenderer_new);
         _settingsView = std::make_unique<SettingsView>(editorRenderer, editorRenderer_new);
-        _simulationView = std::make_unique<SimulationView>(editorRenderer, editorRenderer_new);
         _frameProfiler = std::make_unique<dev::FrameProfiler>();
         _statsView->linkFrameProfiler(_frameProfiler.get());
     }
@@ -38,9 +42,6 @@ class MenuView : public View {
         if (_isMenuLocked()) {
             return;
         }
-        if (_hasSimulationView()) {
-            _simulationView->updateUI(frameTime);
-        }
         _statsView->updateUI(frameTime);
         _settingsView->updateUI(frameTime);
     }
@@ -56,16 +57,15 @@ class MenuView : public View {
   protected:
     std::unique_ptr<StatsView> _statsView;
     std::unique_ptr<SettingsView> _settingsView;
-    std::unique_ptr<SimulationView> _simulationView;
     std::unique_ptr<dev::FrameProfiler> _frameProfiler;
+
+    std::vector<MenuItem> _menuItems;
 
     virtual void _showMenuBarItems() {}
 
     virtual bool _isClosable() const { return true; }
 
     virtual bool _isMenuLocked() const { return false; }
-
-    virtual bool _hasSimulationView() const { return false; }
 
     virtual bool _isCloseEnabled() const { return true; }
 
@@ -100,9 +100,9 @@ class MenuView : public View {
         const bool isLocked = _isMenuLocked();
 
         if (!isLocked) {
-            if (_hasSimulationView()) {
-                if (ImGui::MenuItem("Simulation", nullptr, _simulationView->isShown())) {
-                    _simulationView->setShown(!_simulationView->isShown());
+            for (const auto& item : _menuItems) {
+                if (ImGui::MenuItem(item.name.c_str(), nullptr, item.isShown)) {
+                    item.onToggle();
                 }
                 ImGui::Separator();
             }

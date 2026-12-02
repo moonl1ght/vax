@@ -14,13 +14,9 @@ class WorldSnapshot final {
         ecs::DrawableModelComponent drawableModel;
     };
 
-    WorldSnapshot() = default;
-    ~WorldSnapshot() = default;
+    explicit WorldSnapshot() noexcept = default;
 
-    WorldSnapshot(const WorldSnapshot&) = delete;
-    WorldSnapshot& operator=(const WorldSnapshot&) = delete;
-    WorldSnapshot(WorldSnapshot&&) noexcept = default;
-    WorldSnapshot& operator=(WorldSnapshot&&) noexcept = default;
+    ~WorldSnapshot() = default;
 
     void capture(const World& world) noexcept;
 

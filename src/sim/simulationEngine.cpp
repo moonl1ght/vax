@@ -8,6 +8,10 @@ bool SimulationEngine::setup(
     std::shared_ptr<gfx::AssetsLibrary> assetsLibrary,
     std::unique_ptr<scene::SimulationScene> simulationScene
 ) noexcept {
+    auto sceneSnapshot = scene::SceneSnapshot();
+    sceneSnapshot.capture(*simulationScene);
+    _sceneSnapshotTripleBuffer = std::make_unique<scene::SceneSnapshotTripleBuffer>(sceneSnapshot);
+    _sceneSnapshotWriter = std::make_unique<scene::SceneSnapshotWriter>(*_sceneSnapshotTripleBuffer);
     _assetsLibrary = std::move(assetsLibrary);
     _simulationScene = std::move(simulationScene);
     _thread = std::make_unique<core::Thread>();
@@ -33,10 +37,55 @@ bool SimulationEngine::setup(
     return true;
 }
 
-void SimulationEngine::run() noexcept {
-    _thread->start([this]() {
-        while (true) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-        }
-    });
+void SimulationEngine::run(Mode mode) noexcept {
+    if (mode == Mode::CONTROLLABLE) {
+        _thread->start([this]() {
+            _state.store(State::RUNNING, std::memory_order_release);
+            while (true) {
+                auto state = _state.load(std::memory_order_acquire);
+                if (state == State::STOPPED) [[unlikely]] {
+                    break;
+                }
+                if (state == State::PAUSED) {
+                    _state.wait(State::PAUSED, std::memory_order_acquire);
+                    continue;
+                }
+                std::cout << "SimulationEngine::run" << std::endl;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            }
+        });
+    } else if (mode == Mode::INFINITE) {
+        _thread->start([this]() {
+            _state.store(State::RUNNING, std::memory_order_release);
+            while (true) {
+                auto state = _state.load(std::memory_order_acquire);
+                if (state == State::STOPPED) [[unlikely]] {
+                    break;
+                }
+                std::cout << "SimulationEngine::run" << std::endl;
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        });
+    }
+}
+
+SimulationEngine::State SimulationEngine::getCurrentState() const noexcept {
+    return _state.load(std::memory_order_acquire);
+}
+
+void SimulationEngine::pause() noexcept {
+    auto expected = State::RUNNING;
+    _state.compare_exchange_strong(expected, State::PAUSED, std::memory_order_release);
+}
+
+void SimulationEngine::resume() noexcept {
+    auto expected = State::PAUSED;
+    if (_state.compare_exchange_strong(expected, State::RUNNING, std::memory_order_release)) {
+        _state.notify_one();
+    }
+}
+
+void SimulationEngine::_stop() noexcept {
+    _state.store(State::STOPPED, std::memory_order_release);
+    _state.notify_one();
 }

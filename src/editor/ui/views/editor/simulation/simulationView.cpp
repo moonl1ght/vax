@@ -9,6 +9,10 @@ void SimulationView::updateUI(const vax::time::FrameTime& frameTime) {
     _simSettingsView->updateUI(frameTime);
     _simStatsView->updateUI(frameTime);
 
+    if (_simulationEngine.get().getCurrentState() == sim::SimulationEngine::State::RUNNING) {
+        _elapsedTime += frameTime.deltaTimePrecise;
+    }
+
     if (!_isShown) {
         return;
     }
@@ -45,25 +49,45 @@ void SimulationView::updateUI(const vax::time::FrameTime& frameTime) {
     ImGui::End();
 }
 
-void SimulationView::_showTime() const {
-    const long long minutes = 0;
-    const long long seconds = 0;
-    const long long millis = 0;
+void SimulationView::_showTime() {
+    const long long totalMillis = std::chrono::duration_cast<std::chrono::milliseconds>(_elapsedTime).count();
+    const long long minutes = totalMillis / 60'000;
+    const long long seconds = (totalMillis / 1'000) % 60;
+    const long long millis = totalMillis % 1'000;
 
-    ImGui::Text(ICON_FA_CLOCK " %02lld:%02lld.%03lld", minutes, seconds, millis);
+    _simulationState = _simulationEngine.get().getCurrentState();
+    switch (_simulationState) {
+    case sim::SimulationEngine::State::RUNNING:
+        ImGui::TextDisabled("%s", "Running");
+        break;
+    case sim::SimulationEngine::State::PAUSED:
+        ImGui::TextDisabled("%s", "Paused");
+        break;
+    case sim::SimulationEngine::State::NOT_STARTED:
+        ImGui::TextDisabled("%s", "Not started");
+        break;
+    }
     ImGui::SameLine();
-    ImGui::TextDisabled("%s", "Stopped");
+    ImGui::Text(ICON_FA_CLOCK " %02lld:%02lld.%03lld", minutes, seconds, millis);
 }
 
 void SimulationView::_showControls() {
     const ImGuiStyle& style = ImGui::GetStyle();
     const float buttonWidth = (ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2.0f) / 3.0f;
 
-    if (ImGui::Button(ICON_FA_PLAY "##start", ImVec2(buttonWidth, 0.0f))) {
-    }
-
-    ImGui::SameLine();
-    if (ImGui::Button(ICON_FA_PAUSE "##pause", ImVec2(buttonWidth, 0.0f))) {
+    if (_simulationState == sim::SimulationEngine::State::STOPPED ||
+        _simulationState == sim::SimulationEngine::State::NOT_STARTED) {
+        if (ImGui::Button(ICON_FA_PLAY "##start", ImVec2(buttonWidth, 0.0f))) {
+            _simulationEngine.get().run(sim::SimulationEngine::Mode::CONTROLLABLE);
+        }
+    } else if (_simulationState == sim::SimulationEngine::State::RUNNING) {
+        if (ImGui::Button(ICON_FA_PAUSE "##pause", ImVec2(buttonWidth, 0.0f))) {
+            _simulationEngine.get().pause();
+        }
+    } else if (_simulationState == sim::SimulationEngine::State::PAUSED) {
+        if (ImGui::Button(ICON_FA_PLAY "##start", ImVec2(buttonWidth, 0.0f))) {
+            _simulationEngine.get().resume();
+        }
     }
 
     // ImGui::SameLine();
