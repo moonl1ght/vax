@@ -59,8 +59,14 @@ class IndirectDrawController final {
         return _perDrawDataBufferHandles[frameIndex]->first;
     }
 
+    rhi::BufferStats getStats() const noexcept;
+
+    void cleanup() noexcept;
+
   private:
     dev::Logger _logger = dev::Logger("IndirectDrawController");
+
+    rhi::DescriptorRegistry* _descriptorRegistry = nullptr;
 
     std::reference_wrapper<const rhi::Device> _device;
 

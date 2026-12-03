@@ -8,7 +8,7 @@ void MaterialManager::cleanup() {
     _materials.clear();
     if (_buffer) {
         _descriptorRegistry.get().releaseStorageBuffer(_buffer->first);
-        _buffer->second.cleanup();
+        _buffer = nullptr;
     }
 }
 
@@ -93,4 +93,12 @@ void MaterialManager::deleteMaterial(MaterialId id) {
         return;
     _materialsToDelete.push_back(id);
     return;
+}
+
+BufferStats MaterialManager::getStats() const noexcept {
+    BufferStats stats;
+    if (_buffer) {
+        stats.add(*_buffer);
+    }
+    return stats;
 }

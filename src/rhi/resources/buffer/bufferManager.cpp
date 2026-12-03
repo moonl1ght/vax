@@ -2,7 +2,7 @@
 
 using namespace vax::rhi;
 
-void BufferManager::fullCleanup() { _pool.clear(); }
+void BufferManager::cleanup() noexcept { _pool.clear(); }
 
 std::optional<BufferManager::BufferResource> BufferManager::allocateBuffer(
     std::string name,
@@ -38,4 +38,13 @@ bool BufferManager::deleteBuffer(BufferHandle handle) {
     it->second._destroy();
     _pool.erase(it);
     return true;
+}
+
+BufferStats BufferManager::getStats() const noexcept {
+    BufferStats stats;
+    stats.buffers = _pool.size();
+    for (const auto& buffer : _pool) {
+        stats.add(buffer.second);
+    }
+    return stats;
 }

@@ -9,6 +9,7 @@ void EditorController::_cleanup() noexcept {
         _inputController->removeObserver(this);
     }
     _resourceManager.get().cleanupEditorSceneResources();
+    _editorRenderer.get().getIndirectDrawController().cleanup();
 }
 
 void EditorController::onMouseMove(const app::MouseMoveValue& value) {

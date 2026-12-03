@@ -4,7 +4,20 @@ using namespace vax::gfx;
 using namespace vax::rhi;
 using namespace vax;
 
+void IndirectDrawController::cleanup() noexcept {
+    for (auto& perDrawDataBufferHandle : _perDrawDataBufferHandles) {
+        if (_descriptorRegistry) {
+            _descriptorRegistry->releaseStorageBuffer(perDrawDataBufferHandle->first);
+        }
+    }
+    _commandBuffers.clear();
+    _perDrawDataBufferHandles.clear();
+    _drawRanges.clear();
+    _submitted.clear();
+}
+
 void IndirectDrawController::setup(uint32_t maxCommands, rhi::DescriptorRegistry& descriptorRegistry) noexcept {
+    _descriptorRegistry = &descriptorRegistry;
     _maxCommands = maxCommands;
     _commands.reserve(maxCommands);
     for (uint32_t i = 0; i < vax::rhi::MAX_FRAMES_IN_FLIGHT; i++) {
@@ -86,4 +99,15 @@ void IndirectDrawController::prepareForDraw(uint32_t frameIndex) noexcept {
     _commands.clear();
     _perDrawData.clear();
     _submitted[frameIndex] = false;
+}
+
+vax::rhi::BufferStats IndirectDrawController::getStats() const noexcept {
+    rhi::BufferStats stats;
+    for (const auto& commandBuffer : _commandBuffers) {
+        stats.add(*commandBuffer);
+    }
+    for (const auto& perDrawDataBufferHandle : _perDrawDataBufferHandles) {
+        stats.add(*perDrawDataBufferHandle);
+    }
+    return stats;
 }

@@ -18,14 +18,14 @@ class BufferManager final {
     explicit BufferManager(const Device& device)
         : _device(device) {};
 
-    ~BufferManager() { fullCleanup(); }
+    ~BufferManager() { cleanup(); }
 
     BufferManager(const BufferManager& other) = delete;
     BufferManager(BufferManager&& other) noexcept = delete;
     BufferManager& operator=(const BufferManager& other) = delete;
     BufferManager& operator=(BufferManager&& other) noexcept = delete;
 
-    void fullCleanup();
+    void cleanup() noexcept;
 
     std::optional<BufferResource> allocateBuffer(
         std::string name,
@@ -38,6 +38,8 @@ class BufferManager final {
     std::optional<BufferResource> find(BufferHandle handle);
 
     bool deleteBuffer(BufferHandle handle);
+
+    BufferStats getStats() const noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("BufferManager");

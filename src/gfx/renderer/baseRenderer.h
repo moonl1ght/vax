@@ -1,12 +1,12 @@
 #pragma once
 
 #include "commandBuffer.h"
+#include "drawAssembler.h"
 #include "frameProfiler.h"
 #include "indirectDrawController.h"
 #include "logger.h"
 #include "renderPassGraphBuilder.h"
 #include "renderTarget.h"
-#include "drawAssembler.h"
 #include "vkEngine.h"
 #include <cstdint>
 
@@ -43,6 +43,10 @@ class BaseRenderer {
     }
 
     bool load(std::shared_ptr<AssetsLibrary> assetsLibrary, uint32_t maxCommands, uint32_t maxInstances) noexcept;
+
+    const IndirectDrawController& getIndirectDrawController() const noexcept { return *_indirectDrawController; }
+
+    IndirectDrawController& getIndirectDrawController() noexcept { return *_indirectDrawController; }
 
   protected:
     dev::Logger _logger = dev::Logger("BaseRenderer");

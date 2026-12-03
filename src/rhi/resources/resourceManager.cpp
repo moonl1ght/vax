@@ -3,7 +3,7 @@
 using namespace vax::rhi;
 
 void ResourceManager::_cleanup() {
-    _bufferManager.fullCleanup();
+    _bufferManager.cleanup();
     _meshManager.cleanup();
     _materialManager.cleanup();
     _ssboManager.cleanup();
@@ -31,4 +31,6 @@ void ResourceManager::cleanupEditorSceneResources() noexcept {
     _environmentMap.cleanup();
     _materialManager.cleanup();
     _ssboManager.cleanup();
+    _textureLibrary.cleanup();
+    _bufferManager.cleanup();
 }

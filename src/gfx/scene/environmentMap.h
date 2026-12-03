@@ -51,6 +51,8 @@ class EnvironmentMap final {
 
     const EnvironmentMapBufferResoruce* environmentMapBufferResource() const noexcept { return _bufferResource.get(); }
 
+    rhi::BufferStats getStats() const noexcept;
+
   private:
     dev::Logger _logger = dev::Logger("EnvironmentMap");
 

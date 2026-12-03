@@ -20,12 +20,16 @@ TextureLibrary::Stats TextureLibrary::getStats() const noexcept {
     Stats stats;
     stats.textures = _textures.size();
     for (const auto& texture : _textures) {
-    Stats::TextureInfo textureInfo {
-        .id = texture.first,
-        .size = texture.second->size(),
-        .sizeInBytes = texture.second->getSizeInBytes(),
-    };
-    stats.textureInfos.push_back(textureInfo);
+        Stats::TextureInfo textureInfo{
+            .id = texture.first,
+            .name = texture.second->name(),
+            .format = texture.second->format(),
+            .size = texture.second->size(),
+            .sizeInBytes = texture.second->getSizeInBytes(),
+        };
+        stats.textureInfos.push_back(textureInfo);
     }
     return stats;
 }
+
+void TextureLibrary::cleanup() noexcept { _textures.clear(); }

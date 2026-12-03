@@ -11,10 +11,10 @@ bool SceneUBO::load() noexcept {
     bool hasError = false;
 
     for (size_t i = 0; i < _framesInFlight; ++i) {
-        auto& bufferManager = _resourceManager.get().bufferManager();
+        auto& bufferManager = _resourceManager.get().getBufferManager();
         auto allocation = bufferManager
                               .allocateBuffer(
-                                  "camera_uniform_buffer",
+                                  "camera_uniform_buffer_frame_" + std::to_string(i),
                                   _uniformBufferStride * static_cast<uint32_t>(SceneUBO::CameraUBOSlot::SLOTS_COUNT),
                                   VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
                                   VMA_MEMORY_USAGE_CPU_TO_GPU,
@@ -30,7 +30,7 @@ bool SceneUBO::load() noexcept {
         _cameraUBOs.push_back(allocation.second);
         auto lightAllocation = bufferManager
                                    .allocateBuffer(
-                                       "scene_light_uniform_buffer",
+                                       "scene_light_uniform_buffer_frame_" + std::to_string(i),
                                        sizeof(LightUBO),
                                        VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
                                        VMA_MEMORY_USAGE_CPU_TO_GPU,

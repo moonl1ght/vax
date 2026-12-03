@@ -50,6 +50,8 @@ class MeshManager final {
     // TODO: implement mesh deletion with freeing memory
     // bool deleteMesh(MeshHandle handle);
 
+    BufferStats getStats() const noexcept;
+
   private:
     struct ChunkInfo {
         uint32_t offset;

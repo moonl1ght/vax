@@ -19,6 +19,8 @@ class TextureLibrary final {
     struct Stats final {
         struct TextureInfo final {
             std::string id;
+            std::string name;
+            VkFormat format;
             math::SizeUI size;
             long sizeInBytes;
         };
@@ -41,6 +43,8 @@ class TextureLibrary final {
     void removeTexture(const std::string& id) noexcept;
 
     Stats getStats() const noexcept;
+
+    void cleanup() noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("TextureLibrary");

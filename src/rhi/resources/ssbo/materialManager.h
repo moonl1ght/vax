@@ -41,6 +41,8 @@ class MaterialManager final {
 
     const MaterialBufferResource& materialBuffer() const { return *_buffer; }
 
+    BufferStats getStats() const noexcept;
+
   private:
     dev::Logger _logger = dev::Logger("MaterialManager");
     std::reference_wrapper<const Device> _device;

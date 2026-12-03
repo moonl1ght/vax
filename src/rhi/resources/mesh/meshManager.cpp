@@ -180,3 +180,14 @@ void MeshManager::_commitMemory(
 
 template std::optional<MeshManager::BindMemoryResult>
 MeshManager::_tryToBindMemory<Vertex>(const MeshObject<Vertex>&, bool);
+
+BufferStats MeshManager::getStats() const noexcept {
+    BufferStats stats;
+    for (const auto& vertexBuffer : _globalVertexBuffers) {
+        stats.add(*vertexBuffer);
+    }
+    for (const auto& indexBuffer : _globalIndexBuffers) {
+        stats.add(*indexBuffer);
+    }
+    return stats;
+}

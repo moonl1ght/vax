@@ -43,7 +43,9 @@ class ResourceManager final {
 
     const TextureLibrary& textureLibrary() const { return _textureLibrary; }
 
-    BufferManager& bufferManager() { return _bufferManager; }
+    BufferManager& getBufferManager() noexcept { return _bufferManager; }
+
+    const BufferManager& getBufferManager() const noexcept { return _bufferManager; }
 
     MeshManager& meshManager() { return _meshManager; }
 

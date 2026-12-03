@@ -17,7 +17,7 @@ bool SSBOManager::setup(uint32_t maxInstances) {
     for (uint32_t i = 0; i < vax::rhi::MAX_FRAMES_IN_FLIGHT; ++i) {
         auto allocation = InstanceBuffer::allocate(
             _device.get(),
-            "ssbo_instance_buffer",
+            "ssbo_instance_buffer_frame_" + std::to_string(i),
             sizeof(InstanceData) * maxInstances,
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
             VMA_MEMORY_USAGE_CPU_TO_GPU,
@@ -46,4 +46,14 @@ bool SSBOManager::updateInstance(uint32_t frameIndex, uint32_t index, const Inst
     InstanceData* instancePtr = mappedMemory.value();
     instancePtr[index] = instance;
     return true;
+}
+
+BufferStats SSBOManager::getStats() const noexcept {
+    BufferStats stats;
+    for (const auto& buffer : _buffers) {
+        if (buffer) {
+            stats.add(*buffer);
+        }
+    }
+    return stats;
 }

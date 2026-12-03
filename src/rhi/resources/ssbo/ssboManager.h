@@ -37,6 +37,8 @@ class SSBOManager final {
 
     const InstanceBufferResource& instanceBuffer(uint32_t frameIndex) const { return *_buffers[frameIndex]; }
 
+    BufferStats getStats() const noexcept;
+
   private:
     dev::Logger _logger = dev::Logger("SSBOManager");
     std::reference_wrapper<const Device> _device;

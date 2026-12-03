@@ -79,3 +79,11 @@ bool EnvironmentMap::load(
     _bufferResource = std::make_unique<EnvironmentMapBufferResoruce>(*handle, std::move(*allocation));
     return true;
 }
+
+vax::rhi::BufferStats EnvironmentMap::getStats() const noexcept {
+    rhi::BufferStats stats;
+    if (_bufferResource) {
+        stats.add(*_bufferResource);
+    }
+    return stats;
+}

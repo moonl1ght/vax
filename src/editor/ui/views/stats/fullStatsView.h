@@ -1,7 +1,12 @@
 #pragma once
 
+#include "buffer.h"
+#include "debouncer.h"
 #include "editorRenderer_old.h"
+#include "systemInfo.h"
 #include "view.h"
+#include <chrono>
+#include <vector>
 
 namespace vax::gfx {
 class RenderEngine;
@@ -30,13 +35,30 @@ class FullStatsView final : public View {
     void linkRenderEngine(gfx::RenderEngine* renderEngine) noexcept { _renderEngine = renderEngine; }
 
   private:
+    struct BufferOwnerStats final {
+        const char* owner;
+        rhi::BufferStats stats;
+    };
+
     bool _isShown = false;
+
+    dev::SystemInfo _systemInfo;
+    core::Debouncer _gpuStatsDebouncer = core::Debouncer(std::chrono::milliseconds(500));
+    dev::SystemInfo::GPUStats _gpuStats;
 
     gfx::RenderEngine* _renderEngine = nullptr;
 
     void _showContents();
 
     void _showResourcesTab();
+
+    void _showTexturesTab();
+
+    void _showBuffersTab();
+
+    std::vector<BufferOwnerStats> _collectBufferStats();
+
+    static const char* _bufferKindName(rhi::BufferStats::Kind kind) noexcept;
 };
 
 } // namespace vax::editor

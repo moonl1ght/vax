@@ -6,6 +6,8 @@
 #include "shaderResourceHandle.h"
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace vax::rhi {
 class CommandBuffer;
@@ -51,6 +53,7 @@ template <typename T> class Buffer final {
         , _vkBuffer(other._vkBuffer)
         , _allocation(other._allocation)
         , _size(other._size)
+        , _name(other._name)
         , _id(other._id)
         , _mappedMemory(other._mappedMemory)
         , _isMapped(other._isMapped)
@@ -61,17 +64,19 @@ template <typename T> class Buffer final {
         other._isMapped = false;
         other._isPersistentlyMapped = false;
         other._size = 0;
+        other._name = "";
         other._id = NullId;
     }
 
     Buffer& operator=(Buffer&& other) noexcept {
         if (this != &other) {
             cleanup();
+            _name = other._name;
+            _id = other._id;
             _device = other._device;
             _vkBuffer = other._vkBuffer;
             _allocation = other._allocation;
             _size = other._size;
-            _id = other._id;
             _mappedMemory = other._mappedMemory;
             _isMapped = other._isMapped;
             _isPersistentlyMapped = other._isPersistentlyMapped;
@@ -80,6 +85,7 @@ template <typename T> class Buffer final {
             other._mappedMemory = nullptr;
             other._isMapped = false;
             other._size = 0;
+            other._name = "";
             other._id = NullId;
         }
         return *this;
@@ -129,6 +135,8 @@ template <typename T> class Buffer final {
 
     const std::string& name() const { return _name; }
 
+    long sizeInBytes() const { return static_cast<long>(_size); }
+
   private:
     dev::Logger _logger = dev::Logger("Buffer");
     std::reference_wrapper<const vax::rhi::Device> _device;
@@ -148,6 +156,46 @@ template <typename T> class Buffer final {
 };
 
 using AnyBuffer = Buffer<void>;
+
+struct BufferStats final {
+    enum class Kind : uint8_t {
+        Unregistered,
+        Structured,
+        Constant,
+    };
+
+    struct BufferInfo final {
+        std::string name;
+        long sizeInBytes;
+        Kind kind = Kind::Unregistered;
+        std::optional<ShaderResourceIndex> registryIndex = std::nullopt;
+    };
+
+    uint32_t buffers = 0;
+    std::vector<BufferInfo> bufferInfos;
+
+    template <typename T> void add(const Buffer<T>& buffer) {
+        ++buffers;
+        bufferInfos.push_back({.name = buffer.name(), .sizeInBytes = buffer.sizeInBytes()});
+    }
+
+    template <typename T> void add(const std::pair<StructuredBufferShaderHandle, Buffer<T>>& registeredBuffer) {
+        _addRegistered(registeredBuffer.second, registeredBuffer.first.index, Kind::Structured);
+    }
+
+    template <typename T> void add(const std::pair<ConstantBufferShaderHandle, Buffer<T>>& registeredBuffer) {
+        _addRegistered(registeredBuffer.second, registeredBuffer.first.index, Kind::Constant);
+    }
+
+  private:
+    template <typename T> void _addRegistered(const Buffer<T>& buffer, ShaderResourceIndex index, Kind kind) {
+        add(buffer);
+        if (index != NullShaderResourceIndex) {
+            bufferInfos.back().kind = kind;
+            bufferInfos.back().registryIndex = index;
+        }
+    }
+};
 
 template <typename T> using ShaderBufferHandle = std::pair<StructuredBufferShaderHandle, Buffer<T>>;
 
