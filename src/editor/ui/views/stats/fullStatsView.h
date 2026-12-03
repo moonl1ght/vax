@@ -3,7 +3,12 @@
 #include "editorRenderer_old.h"
 #include "view.h"
 
+namespace vax::gfx {
+class RenderEngine;
+} // namespace vax::gfx
+
 namespace vax::editor {
+
 class FullStatsView final : public View {
   public:
     FullStatsView(vax::gfx::EditorRenderer_old& editorRenderer, vax::gfx::EditorRenderer* editorRenderer_new)
@@ -22,9 +27,16 @@ class FullStatsView final : public View {
 
     void setShown(bool isShown) noexcept { _isShown = isShown; }
 
+    void linkRenderEngine(gfx::RenderEngine* renderEngine) noexcept { _renderEngine = renderEngine; }
+
   private:
     bool _isShown = false;
 
+    gfx::RenderEngine* _renderEngine = nullptr;
+
     void _showContents();
+
+    void _showResourcesTab();
 };
+
 } // namespace vax::editor

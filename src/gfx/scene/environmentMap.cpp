@@ -4,8 +4,10 @@ using namespace vax::gfx;
 using namespace vax;
 
 void EnvironmentMap::cleanup() noexcept {
-    _descriptorRegistry.get().releaseStorageBuffer(_bufferResource->first);
-    _bufferResource = nullptr;
+    if (_bufferResource) {
+        _descriptorRegistry.get().releaseStorageBuffer(_bufferResource->first);
+        _bufferResource = nullptr;
+    }
 }
 
 bool EnvironmentMap::load(

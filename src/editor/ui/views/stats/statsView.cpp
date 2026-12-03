@@ -41,7 +41,7 @@ void StatsView::updateUI(const vax::time::FrameTime& frameTime) {
 
     CloseButton::topCorner(_isShown);
 
-    if (ImGui::SmallButton(ICON_FA_CHART_LINE " Full stats")) {
+    if (ImGui::SmallButton(ICON_FA_CHART_LINE)) {
         _fullStatsView->setShown(!_fullStatsView->isShown());
     }
     ImGui::Spacing();
@@ -55,18 +55,12 @@ void StatsView::updateUI(const vax::time::FrameTime& frameTime) {
     // ImGui::Spacing();
     // ImGui::Separator();
     // ImGui::Spacing();
-    _showFrameResourcesInfo();
     ImGui::End();
 }
 
 void StatsView::_showSystemInfo() const {
     ImGui::Text("RAM usage: %.2f%% (%dMB / %dMB)", _memoryStats.usagePercentage, _memoryStats.used, _memoryStats.total);
-
-    ImGui::Spacing();
     ImGui::Separator();
-    ImGui::Spacing();
-
-    ImGui::Text("GPU Info:");
     ImGui::Text("%s", _gpuStats.name.c_str());
     ImGui::Text(
         "Usage: %.2f%% (%dMB / %dMB)",
@@ -93,18 +87,6 @@ void StatsView::_showFrameInfo() const {
     //         ImGui::Text("Used FT: %.2fms / %.2fms", workloadDuration, duration);
     //     }
     // }
-}
-
-void StatsView::_showFrameResourcesInfo() const noexcept {
-    // auto& descriptorRegistry = _renderEngine.get().vkEngine().pipelineManager->descriptorRegistry();
-
-    // ImGui::Text("Pipeline state:");
-
-    // ImGui::Text("Descriptor registry state:");
-    // ImGui::Text("Storage textures: %d", descriptorRegistry.stats().storageTextures);
-    // ImGui::Text("Sampled textures: %d", descriptorRegistry.stats().sampledTextures);
-    // ImGui::Text("Storage buffers: %d", descriptorRegistry.stats().storageBuffers);
-    // ImGui::Text("Samplers: %d", descriptorRegistry.stats().samplers);
 }
 
 void StatsView::_updateStats() {

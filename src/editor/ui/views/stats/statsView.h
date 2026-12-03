@@ -1,9 +1,9 @@
 #pragma once
 
 #include "debouncer.h"
+#include "editorRenderer_old.h"
 #include "frameProfiler.h"
 #include "fullStatsView.h"
-#include "editorRenderer_old.h"
 #include "systemInfo.h"
 #include "view.h"
 
@@ -27,8 +27,10 @@ class StatsView final : public View {
 
     void setShown(bool isShown) noexcept { _isShown = isShown; }
 
+    void linkRenderEngine(gfx::RenderEngine* renderEngine) noexcept { _fullStatsView->linkRenderEngine(renderEngine); }
+
   private:
-    static constexpr ImVec2 SIZE = ImVec2(600.0f, 300.0f);
+    static constexpr ImVec2 SIZE = ImVec2(600.0f, 250.0f);
 
     bool _isShown = false;
     std::unique_ptr<FullStatsView> _fullStatsView;

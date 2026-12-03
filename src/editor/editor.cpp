@@ -24,7 +24,7 @@ void Editor::loadMainView(gfx::RenderEngine& renderEngine) noexcept {
         *_windowController,
         _inputController,
         renderEngine.editorRenderer_old(),
-        renderEngine.editorRenderer(),
+        renderEngine.getEditorRenderer(),
         renderEngine,
         *_mainThreadRunner
     );

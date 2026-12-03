@@ -16,6 +16,17 @@ class TextureLibrary final {
         Texture* texture;
     };
 
+    struct Stats final {
+        struct TextureInfo final {
+            std::string id;
+            math::SizeUI size;
+            long sizeInBytes;
+        };
+
+        uint32_t textures = 0;
+        std::vector<TextureInfo> textureInfos;
+    };
+
     explicit TextureLibrary() noexcept {};
 
     ~TextureLibrary() = default;
@@ -28,6 +39,8 @@ class TextureLibrary final {
     std::optional<TextureHandle> addTexture(std::unique_ptr<Texture> texture) noexcept;
 
     void removeTexture(const std::string& id) noexcept;
+
+    Stats getStats() const noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("TextureLibrary");

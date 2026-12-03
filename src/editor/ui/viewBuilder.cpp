@@ -19,30 +19,28 @@ std::unique_ptr<GridWorldView> ViewBuilder::buildGridWorldView() {
 }
 
 std::unique_ptr<PhysicsDemoMenuView> ViewBuilder::buildPhysicsDemoMenuView() {
-    return std::make_unique<PhysicsDemoMenuView>(_editorRenderer_old.get());
-}
-
-std::unique_ptr<PhysicsDemoView> ViewBuilder::buildPhysicsDemoView() {
-    return std::make_unique<PhysicsDemoView>(
-        _editorRenderer_old.get(), _renderEngine.get(), _windowController.get(), _inputController.get()
-    );
+    auto physicsDemoMenuView = std::make_unique<PhysicsDemoMenuView>(_editorRenderer_old.get());
+    physicsDemoMenuView->linkRenderEngine(&_renderEngine.get());
+    return physicsDemoMenuView;
 }
 
 std::unique_ptr<editor::EditorView> ViewBuilder::buildPhysicsSphereDemoView() {
     auto& renderEngine = _renderEngine.get();
     auto editorController = std::make_unique<EditorController>(
         _windowController.get(),
-        renderEngine.vkEngine(),
-        *renderEngine.vkEngine().pipelineManager,
-        renderEngine.resourceManager(),
+        renderEngine.getVkEngine(),
+        *renderEngine.getVkEngine().pipelineManager,
+        renderEngine.getResourceManager(),
         _mainThreadRunner.get(),
         _editorRenderer.get()
     );
     _inputController.get().addObserver(editorController.get());
-    return std::make_unique<editor::EditorView>(
+    auto editorView = std::make_unique<editor::EditorView>(
         _editorRenderer_old.get(),
-        &renderEngine.editorRenderer(),
+        &renderEngine.getEditorRenderer(),
         std::move(editorController),
         RES_PATH("scenes/physics_demo_scene.json")
     );
+    editorView->linkRenderEngine(&_renderEngine.get());
+    return editorView;
 }

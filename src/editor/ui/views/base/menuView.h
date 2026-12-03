@@ -54,6 +54,8 @@ class MenuView : public View {
         View::viewWillShow();
     }
 
+    void linkRenderEngine(gfx::RenderEngine* renderEngine) noexcept { _statsView->linkRenderEngine(renderEngine); }
+
   protected:
     std::unique_ptr<StatsView> _statsView;
     std::unique_ptr<SettingsView> _settingsView;

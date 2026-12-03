@@ -15,3 +15,17 @@ std::optional<TextureLibrary::TextureHandle> TextureLibrary::addTexture(std::uni
 }
 
 void TextureLibrary::removeTexture(const std::string& id) noexcept { _textures.erase(id); }
+
+TextureLibrary::Stats TextureLibrary::getStats() const noexcept {
+    Stats stats;
+    stats.textures = _textures.size();
+    for (const auto& texture : _textures) {
+    Stats::TextureInfo textureInfo {
+        .id = texture.first,
+        .size = texture.second->size(),
+        .sizeInBytes = texture.second->getSizeInBytes(),
+    };
+    stats.textureInfos.push_back(textureInfo);
+    }
+    return stats;
+}

@@ -1,6 +1,9 @@
-#include "fullStatsView.h"
 #include <imgui.h>
 
+#include "fullStatsView.h"
+#include "renderEngine.h"
+
+using namespace vax;
 using namespace vax::editor;
 
 void FullStatsView::updateUI(const vax::time::FrameTime& frameTime) {
@@ -24,4 +27,25 @@ void FullStatsView::updateUI(const vax::time::FrameTime& frameTime) {
     ImGui::End();
 }
 
-void FullStatsView::_showContents() { ImGui::TextDisabled("No detailed stats yet"); }
+void FullStatsView::_showContents() {
+    if (ImGui::BeginTabBar("FullStatsTabs")) {
+        if (ImGui::BeginTabItem("Resources")) {
+            _showResourcesTab();
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+}
+
+void FullStatsView::_showResourcesTab() {
+    if (_renderEngine) {
+        const auto& descriptorRegistry = _renderEngine->getVkEngine().pipelineManager->descriptorRegistry();
+        ImGui::Text("Descriptor registry state:");
+        ImGui::Text("Storage textures: %u", descriptorRegistry.stats().storageTextures);
+        ImGui::Text("Sampled textures: %d", descriptorRegistry.stats().sampledTextures);
+        ImGui::Text("Storage buffers: %d", descriptorRegistry.stats().storageBuffers);
+        ImGui::Text("Samplers: %d", descriptorRegistry.stats().samplers);
+        ImGui::Separator();
+        ImGui::Text("Textures: %u", _renderEngine->getResourceManager().textureLibrary().getStats().textures);
+    }
+}

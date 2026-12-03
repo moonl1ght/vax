@@ -4,6 +4,13 @@
 using namespace vax;
 using namespace vax::editor;
 
+void EditorController::_cleanup() noexcept {
+    if (_inputController) {
+        _inputController->removeObserver(this);
+    }
+    _resourceManager.get().cleanupEditorSceneResources();
+}
+
 void EditorController::onMouseMove(const app::MouseMoveValue& value) {
     scene::EditorCameraUpdateContext editorCameraUpdateContext{
         .action = scene::EditorCameraUpdateContext::Action::ROTATE,
@@ -38,7 +45,7 @@ void EditorController::load(const std::string& scenePath, std::function<void(boo
         _pipelineManager.get(),
         _resourceManager.get(),
         _mainThreadRunner.get(),
-        _framesInFlight,
+        _framesInFlight,  
         _drawableInstances
     );
     _sceneLoader->asyncLoadScene(

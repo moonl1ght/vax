@@ -4,7 +4,6 @@
 #include "gridWorldView.h"
 #include "inputController.h"
 #include "mainView.h"
-#include "physicsDemoView.h"
 #include "uiEngine.h"
 #include "windowController.h"
 
@@ -41,8 +40,6 @@ class ViewBuilder {
     std::unique_ptr<GridWorldView> buildGridWorldView();
 
     std::unique_ptr<PhysicsDemoMenuView> buildPhysicsDemoMenuView();
-
-    std::unique_ptr<PhysicsDemoView> buildPhysicsDemoView();
 
     std::unique_ptr<editor::EditorView> buildPhysicsSphereDemoView();
 

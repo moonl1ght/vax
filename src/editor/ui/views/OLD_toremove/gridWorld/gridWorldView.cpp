@@ -82,9 +82,9 @@ bool GridWorldView::_load() {
     _gridWorld->createRandomGrid();
 
     auto sceneLoader = vax::gfx::SceneLoader(
-        _rendererEngine.get().vkEngine(),
-        *_rendererEngine.get().vkEngine().pipelineManager,
-        _rendererEngine.get().resourceManager(),
+        _rendererEngine.get().getVkEngine(),
+        *_rendererEngine.get().getVkEngine().pipelineManager,
+        _rendererEngine.get().getResourceManager(),
         _windowController.get()
     );
     auto gridWorldSceneConfig = GridWorldSceneBuilder().buildScene(

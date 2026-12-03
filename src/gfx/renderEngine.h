@@ -27,15 +27,24 @@ class RenderEngine final {
 
     void cleanup() noexcept;
 
-    rhi::VulkanEngine& vkEngine() noexcept { return *_vkEngine; }
+    rhi::VulkanEngine& getVkEngine() noexcept { return *_vkEngine; }
 
-    rhi::ResourceManager& resourceManager() noexcept { return *_resourceManager; }
+    const rhi::VulkanEngine& getVkEngine() const noexcept { return *_vkEngine; }
 
+    rhi::ResourceManager& getResourceManager() noexcept { return *_resourceManager; }
+
+    const rhi::ResourceManager& getResourceManager() const noexcept { return *_resourceManager; }
+
+    // TODO: Remove
     gfx::EditorRenderer_old& editorRenderer_old() noexcept { return *_editorRenderer_old; }
 
-    gfx::EditorRenderer& editorRenderer() noexcept { return *_editorRenderer; }
+    gfx::EditorRenderer& getEditorRenderer() noexcept { return *_editorRenderer; }
 
-    gfx::SimulationRenderer& simulationRenderer() noexcept { return *_simulationRenderer; }
+    const gfx::EditorRenderer& getEditorRenderer() const noexcept { return *_editorRenderer; }
+
+    gfx::SimulationRenderer& getSimulationRenderer() noexcept { return *_simulationRenderer; }
+
+    const gfx::SimulationRenderer& getSimulationRenderer() const noexcept { return *_simulationRenderer; }
 
   private:
     dev::Logger _logger = dev::Logger("RenderEngine");

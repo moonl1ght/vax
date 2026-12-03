@@ -28,9 +28,7 @@ class EditorController final : public app::InputController::Observer {
         , _editorRenderer(editorRenderer) {}
 
     ~EditorController() {
-        if (_inputController) {
-            _inputController->removeObserver(this);
-        }
+        _cleanup();
     }
 
     EditorController(const EditorController& other) = delete;
@@ -74,5 +72,7 @@ class EditorController final : public app::InputController::Observer {
     std::unique_ptr<scene::EditorScene> _editorScene;
 
     std::unique_ptr<sim::SimulationEngine> _simulationEngine;
+
+    void _cleanup() noexcept;
 };
 } // namespace vax::editor

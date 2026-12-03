@@ -112,6 +112,12 @@ class Texture final {
 
     StorageImageShaderHandle storageShaderHandle() const noexcept { return _storageShaderHandle; }
 
+    long getSizeInBytes() const {
+        VkMemoryRequirements memReqs{};
+        vkGetImageMemoryRequirements(_device.get().vkDevice(), _image, &memReqs);
+        return memReqs.size;
+    }
+
   private:
     dev::Logger _logger = dev::Logger("Texture");
 
