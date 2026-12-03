@@ -23,7 +23,7 @@ void EditorController::onMouseMove(const app::MouseMoveValue& value) {
 void EditorController::onMouseWheel(float delta) {
     scene::EditorCameraUpdateContext editorCameraUpdateContext{
         .action = scene::EditorCameraUpdateContext::Action::ZOOM,
-        .zoomBy = delta,
+        .zoomBy = 0.05f * delta,
     };
     _editorScene.get()->updateMainCamera(editorCameraUpdateContext);
 }
@@ -46,7 +46,7 @@ void EditorController::load(const std::string& scenePath, std::function<void(boo
         _pipelineManager.get(),
         _resourceManager.get(),
         _mainThreadRunner.get(),
-        _framesInFlight,  
+        _framesInFlight,
         _drawableInstances
     );
     _sceneLoader->asyncLoadScene(

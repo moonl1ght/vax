@@ -43,6 +43,22 @@ void SceneLoader::_loadInBackground(const scene::SceneConfig& config, LoadingCal
 
     auto assetsLibrary = _loadAssetsLibrary(config);
 
+    auto textureLoader = rhi::TextureLoader(*_vkEngine.get().device, _pipelineManager.get().descriptorRegistry());
+    _resourceManager.get().environmentMap().load(
+        {
+        .textures =
+            {
+            {gfx::EnvironmentMap::TextureType::BRDFLUT, RES_PATH("brdf/brdfLUT.ktx")},
+            {gfx::EnvironmentMap::TextureType::EnvMapIrradiance, RES_PATH("brdf/irradiance.ktx")},
+            {gfx::EnvironmentMap::TextureType::EnvMap, RES_PATH("brdf/prefilter.ktx")},
+            },
+        },
+        _resourceManager.get().samplerManager(),
+        _resourceManager.get().textureLibrary(),
+        textureLoader,
+        *_textureGpuUploader
+    );
+
     LoadingResult result;
     result.simulationScene = _buildSimulationScene(config, *assetsLibrary);
     result.editorScene = _buildEditorScene(config, *assetsLibrary);

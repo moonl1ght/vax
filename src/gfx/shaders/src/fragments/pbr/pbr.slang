@@ -101,19 +101,24 @@ FragmentOutput fragment_main(uniform PBRPushConstants pushConstants, FragmentInp
     );
     float3 ambientColor = diffuseColor + specularColor;
 
-    LightData sunLight = lightUniformBuffer.lights[0];
+    float3 color;
+    if (lightUniformBuffer.lightCount > 0) {
+        LightData sunLight = lightUniformBuffer.lights[0];
 
-    float3 lightDirection = normalize(-sunLight.position.xyz);
+        float3 lightDirection = normalize(-sunLight.position.xyz);
 
-    float shadowFactor = calculateSunShadow(input.worldPosition, finalNormal, lightDirection, sunLight);
+        float shadowFactor = calculateSunShadow(input.worldPosition, finalNormal, lightDirection, sunLight);
 
-    float3 directLight = calculatePBRLightContribution(
-        pbrProperties, normalize(sunLight.position.xyz - input.worldPosition), sunLight.color.rgb
-    );
+        float3 directLight = calculatePBRLightContribution(
+            pbrProperties, normalize(sunLight.position.xyz - input.worldPosition), sunLight.color.rgb
+        );
 
-    float ambientShadow = lerp(0.6f, 0.9f, shadowFactor);
-    float directShadow = lerp(0.2f, 0.3f, shadowFactor);
-    float3 color = ambientColor * ambientShadow + directLight * directShadow;
+        float ambientShadow = lerp(0.6f, 0.9f, shadowFactor);
+        float directShadow = lerp(0.2f, 0.3f, shadowFactor);
+        color = ambientColor * ambientShadow + directLight * directShadow;
+    } else {
+        color = ambientColor;
+    }
 
     color = color * (ao.r < 0.01f ? 1.0f : ao.r);
     color = emissive.rgb + color;
@@ -132,7 +137,7 @@ FragmentOutput fragment_main(uniform PBRPushConstants pushConstants, FragmentInp
     uint isNoId = instance.instanceId == NO_ID;
     uint hasMaskId = isInstanceSelected * (1u - isNoId);
     uint finalId = instanceIndex * hasMaskId + NO_ID * (1u - hasMaskId);
-    float4 shadowColor = float4(0, shadowFactor, shadowFactor, 1.0f);
+    // float4 shadowColor = float4(0, shadowFactor, shadowFactor, 1.0f);
     return FragmentOutput(finalColor, finalId);
 }
 

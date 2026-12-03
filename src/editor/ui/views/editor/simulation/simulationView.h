@@ -18,7 +18,7 @@ class SimulationView final : public View {
         : View(editorRenderer, editorRenderer_new)
         , _simulationEngine(simulationEngine) {
         _simSettingsView = std::make_unique<SimSettingsView>(editorRenderer, editorRenderer_new);
-        _simStatsView = std::make_unique<SimStatsView>(editorRenderer, editorRenderer_new);
+        _simStatsView = std::make_unique<SimStatsView>(editorRenderer, editorRenderer_new, simulationEngine);
     }
 
     ~SimulationView() override = default;

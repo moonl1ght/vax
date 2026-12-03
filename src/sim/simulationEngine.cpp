@@ -11,6 +11,7 @@ bool SimulationEngine::setup(
 ) noexcept {
     auto sceneSnapshot = scene::SceneSnapshot();
     sceneSnapshot.capture(*simulationScene);
+    _simProfiler = std::make_unique<sim::SimProfiler>();
     _sceneSnapshotTripleBuffer = std::make_unique<scene::SceneSnapshotTripleBuffer>(sceneSnapshot);
     _sceneSnapshotWriter = std::make_unique<scene::SceneSnapshotWriter>(*_sceneSnapshotTripleBuffer);
     _assetsLibrary = std::move(assetsLibrary);
@@ -38,8 +39,8 @@ bool SimulationEngine::setup(
     return true;
 }
 
-void SimulationEngine::run(Mode mode) noexcept {
-    if (mode == Mode::CONTROLLABLE) {
+void SimulationEngine::run(LoopMode mode) noexcept {
+    if (mode == LoopMode::CONTROLLABLE) {
         _thread->start([this]() {
             _state.store(State::RUNNING, std::memory_order_release);
             while (true) {
@@ -51,11 +52,10 @@ void SimulationEngine::run(Mode mode) noexcept {
                     _state.wait(State::PAUSED, std::memory_order_acquire);
                     continue;
                 }
-                std::cout << "SimulationEngine::run" << std::endl;
-                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                _simulation();
             }
         });
-    } else if (mode == Mode::INFINITE) {
+    } else if (mode == LoopMode::INFINITE) {
         _thread->start([this]() {
             _state.store(State::RUNNING, std::memory_order_release);
             while (true) {
@@ -63,8 +63,7 @@ void SimulationEngine::run(Mode mode) noexcept {
                 if (state == State::STOPPED) [[unlikely]] {
                     break;
                 }
-                std::cout << "SimulationEngine::run" << std::endl;
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                _simulation();
             }
         });
     }
@@ -93,4 +92,15 @@ void SimulationEngine::_stop() noexcept {
 
 const scene::SceneSnapshot& SimulationEngine::acquireSceneSnapshot() noexcept {
     return _sceneSnapshotTripleBuffer->read();
+}
+
+const sim::SimulationStats& SimulationEngine::acquireSimulationStats() noexcept {
+    return _simProfiler->acquireSimulationStats();
+}
+
+void SimulationEngine::_simulation() noexcept {
+    ZoneScopedN("SimulationEngine::_simulation");
+    _simProfiler->beginFrame("simulation");
+    auto simulationFrameInfo = _simProfiler->endFrame("simulation");
+    _simProfiler->writeSimulationStats({.simulationFrameInfo = simulationFrameInfo});
 }

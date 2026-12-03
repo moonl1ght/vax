@@ -10,3 +10,9 @@ std::chrono::high_resolution_clock::duration Profiler::end(const std::string& na
     _durations[name] = duration;
     return duration;
 }
+
+Profiler::TimePoint Profiler::begin() const noexcept { return std::chrono::steady_clock::now(); }
+
+Profiler::Duration Profiler::end(const TimePoint& startTime) const noexcept {
+    return std::chrono::steady_clock::now() - startTime;
+}

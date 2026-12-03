@@ -7,6 +7,9 @@
 namespace vax::dev {
 class Profiler {
   public:
+    using TimePoint = std::chrono::steady_clock::time_point;
+    using Duration = std::chrono::steady_clock::duration;
+
     Profiler() = default;
     virtual ~Profiler() = default;
 
@@ -17,10 +20,14 @@ class Profiler {
 
     void begin(const std::string& name);
 
-    std::chrono::steady_clock::duration end(const std::string& name);
+    Duration end(const std::string& name);
+
+    TimePoint begin() const noexcept;
+
+    Duration end(const TimePoint& startTime) const noexcept;
 
   protected:
-    std::unordered_map<std::string, std::chrono::steady_clock::time_point> _startTimes;
-    std::unordered_map<std::string, std::chrono::steady_clock::duration> _durations;
+    std::unordered_map<std::string, TimePoint> _startTimes;
+    std::unordered_map<std::string, Duration> _durations;
 };
 } // namespace vax::dev

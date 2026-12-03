@@ -81,7 +81,7 @@ void SimulationView::_showControls() {
     if (_simulationState == sim::SimulationEngine::State::STOPPED ||
         _simulationState == sim::SimulationEngine::State::NOT_STARTED) {
         if (ImGui::Button(ICON_FA_PLAY "##start", ImVec2(buttonWidth, 0.0f))) {
-            _simulationEngine.get().run(sim::SimulationEngine::Mode::CONTROLLABLE);
+            _simulationEngine.get().run(sim::SimulationEngine::LoopMode::CONTROLLABLE);
         }
     } else if (_simulationState == sim::SimulationEngine::State::RUNNING) {
         if (ImGui::Button(ICON_FA_PAUSE "##pause", ImVec2(buttonWidth, 0.0f))) {

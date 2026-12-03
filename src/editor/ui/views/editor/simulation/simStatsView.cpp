@@ -1,4 +1,5 @@
 #include "simStatsView.h"
+#include <chrono>
 #include <imgui.h>
 
 using namespace vax::editor;
@@ -24,4 +25,18 @@ void SimStatsView::updateUI(const vax::time::FrameTime& frameTime) {
     ImGui::End();
 }
 
-void SimStatsView::_showContents() { ImGui::TextDisabled("No simulation stats yet"); }
+void SimStatsView::_showContents() {
+    using float_milliseconds = std::chrono::duration<float, std::milli>;
+
+    const auto& simulationStats = _simulationEngine.get().acquireSimulationStats();
+    const auto& frameInfo = simulationStats.simulationFrameInfo;
+    const float durationMs = float_milliseconds(frameInfo.duration).count();
+
+    if (ImGui::BeginTabBar("SimStatsTabs")) {
+        if (ImGui::BeginTabItem("Frame")) {
+            ImGui::Text("Simulation frame: %.3f ms, FPS: %d", durationMs, frameInfo.fps);
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+}

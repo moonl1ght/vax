@@ -21,6 +21,10 @@ class FrameProfiler final : public Profiler {
 
     std::optional<FrameInfo> getFrameZoneInfo(const std::string& name) const;
 
+    void beginFrame(const std::string& name) noexcept;
+
+    FrameInfo endFrame(const std::string& name) noexcept;
+
   private:
     std::unordered_map<std::string, FrameInfo> _frameZoneInfos;
 };
