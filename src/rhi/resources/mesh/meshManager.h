@@ -15,6 +15,21 @@ class MeshManager final {
     using IndexBuffer = Buffer<uint32_t>;
     using MeshResource = std::pair<MeshHandle, Mesh*>;
 
+    struct GeometryStats final {
+        struct GeometryBufferUsage final {
+            uint32_t usedElements;
+            uint32_t maxElements;
+            uint32_t elementSize;
+            uint32_t usedChunks;
+            uint32_t freeChunks;
+            uint32_t largestFreeChunk;
+        };
+
+        uint32_t meshes = 0;
+        std::vector<GeometryBufferUsage> vertexBuffers;
+        std::vector<GeometryBufferUsage> indexBuffers;
+    };
+
     template <typename VertexType> friend class MeshObject;
 
     explicit MeshManager(const Device& device, rhi::DescriptorRegistry& descriptorRegistry)
@@ -51,6 +66,8 @@ class MeshManager final {
     // bool deleteMesh(MeshHandle handle);
 
     BufferStats getStats() const noexcept;
+
+    GeometryStats getGeometryStats() const;
 
   private:
     struct ChunkInfo {

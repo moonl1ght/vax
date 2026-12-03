@@ -29,6 +29,10 @@ class StatsView final : public View {
 
     void linkRenderEngine(gfx::RenderEngine* renderEngine) noexcept { _fullStatsView->linkRenderEngine(renderEngine); }
 
+    void linkAssetsLibrary(gfx::AssetsLibrary* assetsLibrary) noexcept {
+        _fullStatsView->linkAssetsLibrary(assetsLibrary);
+    }
+
   private:
     static constexpr ImVec2 SIZE = ImVec2(600.0f, 250.0f);
 

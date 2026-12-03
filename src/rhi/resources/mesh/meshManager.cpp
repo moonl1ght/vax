@@ -1,5 +1,6 @@
 #include "meshManager.h"
 #include "vulkanCommon.h"
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -188,6 +189,32 @@ BufferStats MeshManager::getStats() const noexcept {
     }
     for (const auto& indexBuffer : _globalIndexBuffers) {
         stats.add(*indexBuffer);
+    }
+    return stats;
+}
+
+MeshManager::GeometryStats MeshManager::getGeometryStats() const {
+    auto toGeometryBufferUsage = [](const BufferDescriptor& descriptor, uint32_t elementSize) {
+        uint32_t largestFreeChunk = 0;
+        for (const auto& chunk : descriptor.freeMemoryChunks) {
+            largestFreeChunk = std::max(largestFreeChunk, chunk.count);
+        }
+        return GeometryStats::GeometryBufferUsage{
+            .usedElements = descriptor.usedElements,
+            .maxElements = descriptor.maxNumberOfElements,
+            .elementSize = elementSize,
+            .usedChunks = static_cast<uint32_t>(descriptor.usedMemoryChunks.size()),
+            .freeChunks = static_cast<uint32_t>(descriptor.freeMemoryChunks.size()),
+            .largestFreeChunk = largestFreeChunk,
+        };
+    };
+    GeometryStats stats;
+    stats.meshes = static_cast<uint32_t>(_pool.size());
+    for (const auto& descriptor : _vertexBufferDescriptors) {
+        stats.vertexBuffers.push_back(toGeometryBufferUsage(descriptor, sizeof(Vertex)));
+    }
+    for (const auto& descriptor : _indexBufferDescriptors) {
+        stats.indexBuffers.push_back(toGeometryBufferUsage(descriptor, sizeof(uint32_t)));
     }
     return stats;
 }

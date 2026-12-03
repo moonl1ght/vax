@@ -27,9 +27,7 @@ class EditorController final : public app::InputController::Observer {
         , _mainThreadRunner(mainThreadRunner)
         , _editorRenderer(editorRenderer) {}
 
-    ~EditorController() {
-        _cleanup();
-    }
+    ~EditorController() { _cleanup(); }
 
     EditorController(const EditorController& other) = delete;
     EditorController& operator=(const EditorController& other) = delete;
@@ -52,6 +50,10 @@ class EditorController final : public app::InputController::Observer {
 
     const sim::SimulationEngine* getSimulationEngine() const noexcept { return _simulationEngine.get(); }
 
+    gfx::AssetsLibrary* getAssetsLibrary() noexcept { return _assetsLibrary.get(); }
+
+    const gfx::AssetsLibrary* getAssetsLibrary() const noexcept { return _assetsLibrary.get(); }
+
   private:
     dev::Logger _logger = dev::Logger("EditorController");
 
@@ -72,6 +74,8 @@ class EditorController final : public app::InputController::Observer {
     std::unique_ptr<scene::EditorScene> _editorScene;
 
     std::unique_ptr<sim::SimulationEngine> _simulationEngine;
+
+    std::shared_ptr<gfx::AssetsLibrary> _assetsLibrary;
 
     void _cleanup() noexcept;
 };

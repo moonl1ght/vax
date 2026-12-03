@@ -34,6 +34,7 @@ void EditorView::viewWillShow() {
         if (!success) {
             _logger.error("Failed to load scene: ", _scenePath);
         }
+        _statsView->linkAssetsLibrary(_editorController->getAssetsLibrary());
         _simulationView = std::make_unique<SimulationView>(
             _editorRenderer.get(), _editorRenderer_new, *_editorController->getSimulationEngine()
         );

@@ -9,6 +9,7 @@
 #include <vector>
 
 namespace vax::gfx {
+class AssetsLibrary;
 class RenderEngine;
 } // namespace vax::gfx
 
@@ -34,6 +35,8 @@ class FullStatsView final : public View {
 
     void linkRenderEngine(gfx::RenderEngine* renderEngine) noexcept { _renderEngine = renderEngine; }
 
+    void linkAssetsLibrary(gfx::AssetsLibrary* assetsLibrary) noexcept { _assetsLibrary = assetsLibrary; }
+
   private:
     struct BufferOwnerStats final {
         const char* owner;
@@ -48,6 +51,8 @@ class FullStatsView final : public View {
 
     gfx::RenderEngine* _renderEngine = nullptr;
 
+    gfx::AssetsLibrary* _assetsLibrary = nullptr;
+
     void _showContents();
 
     void _showResourcesTab();
@@ -55,6 +60,8 @@ class FullStatsView final : public View {
     void _showTexturesTab();
 
     void _showBuffersTab();
+
+    void _showAssetsTab();
 
     std::vector<BufferOwnerStats> _collectBufferStats();
 

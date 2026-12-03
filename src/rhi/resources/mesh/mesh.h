@@ -89,6 +89,8 @@ template <typename VertexType> class MeshObject final {
 
     void setName(const std::string& name) { _name = name; }
 
+    const std::string& name() const { return _name; }
+
     bool bindBuffers();
 
     void lock();

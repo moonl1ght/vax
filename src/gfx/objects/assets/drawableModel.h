@@ -60,6 +60,10 @@ class DrawableModel final {
 
     size_t submeshCount() const { return _submeshes.size(); }
 
+    rhi::Mesh& getMesh() { return *_mesh; }
+
+    const rhi::Mesh& getMesh() const { return *_mesh; }
+
   private:
     dev::Logger _logger = dev::Logger("DrawableModel");
 

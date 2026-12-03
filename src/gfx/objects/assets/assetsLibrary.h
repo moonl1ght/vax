@@ -44,7 +44,11 @@ class AssetsLibrary {
 
     DrawableModel& drawableModel(vax::ecs::DrawableModelId id) { return _drawableModels[id]; }
 
+    const DrawableModel& drawableModel(vax::ecs::DrawableModelId id) const { return _drawableModels[id]; }
+
     size_t drawableModelCount() const { return _drawableModels.size(); }
+
+    const std::unordered_map<std::string, vax::gfx::Prefab>& getPrefabs() const { return _prefabs; }
 
   private:
     dev::Logger _logger = dev::Logger("AssetsLibrary");

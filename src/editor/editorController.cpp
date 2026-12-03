@@ -57,6 +57,7 @@ void EditorController::load(const std::string& scenePath, std::function<void(boo
                 onLoaded(false);
                 return;
             }
+            _assetsLibrary = result->assetsLibrary;
             _editorScene = std::move(result->editorScene);
             _editorScene.get()->resize(
                 math::SizeUI(_windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent)
