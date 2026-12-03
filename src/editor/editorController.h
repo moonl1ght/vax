@@ -13,13 +13,15 @@ namespace vax::editor {
 class EditorController final : public app::InputController::Observer {
   public:
     EditorController(
+        editor::WindowController& windowController,
         rhi::VulkanEngine& vkEngine,
         rhi::PipelineManager& pipelineManager,
         rhi::ResourceManager& resourceManager,
         core::ThreadRunner& mainThreadRunner,
         gfx::EditorRenderer& editorRenderer
     ) noexcept
-        : _vkEngine(vkEngine)
+        : _windowController(windowController)
+        , _vkEngine(vkEngine)
         , _pipelineManager(pipelineManager)
         , _resourceManager(resourceManager)
         , _mainThreadRunner(mainThreadRunner)
@@ -60,6 +62,7 @@ class EditorController final : public app::InputController::Observer {
     const uint32_t _maxCommands = 10000;
     const uint32_t _maxInstances = 10000;
 
+    std::reference_wrapper<editor::WindowController> _windowController;
     std::reference_wrapper<rhi::VulkanEngine> _vkEngine;
     std::reference_wrapper<rhi::PipelineManager> _pipelineManager;
     std::reference_wrapper<rhi::ResourceManager> _resourceManager;

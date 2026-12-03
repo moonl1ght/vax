@@ -34,15 +34,24 @@ PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const P
         hierarchies[parent].firstChild = entities[i];
     }
 
+    std::vector<glm::mat4> worldMatrices(count);
     for (size_t i = 0; i < count; ++i) {
         const auto& node = prefab.nodes[i];
         Entity entity = entities[i];
+        const auto& localTransform = node.parentIndex < 0 ? spawnInfo.rootTransform : node.localTransform;
+        worldMatrices[i] = node.parentIndex < 0 ? localTransform.getModelMatrix()
+                                                : worldMatrices[node.parentIndex] * localTransform.getModelMatrix();
+        math::TransformMatrixHandle matrixHandle(worldMatrices[i]);
+
         world.addComponentFor<NameComponent>(entity, node.name);
-        world.addComponentFor<TransformComponent>(
-            entity, node.parentIndex < 0 ? spawnInfo.rootTransform : node.localTransform
+        world.addComponentFor<TransformComponent>(entity, localTransform);
+        world.addComponentFor<WorldTransformComponent>(
+            entity,
+            WorldTransformComponent{
+            .modelMatrix = matrixHandle.getModelMatrix(),
+            .normalMatrix = matrixHandle.getNormalMatrix(),
+            }
         );
-        world.addComponentFor<WorldTransformComponent>(entity);
-        world.addComponentFor<TransformDirtyComponent>(entity);
         world.addComponentFor<HierarchyComponent>(entity, hierarchies[i]);
         world.addComponentFor<InstanceComponent>(entity, spawnInfo.instanceIndex);
         if (node.model.has_value()) {

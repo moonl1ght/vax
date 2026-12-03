@@ -261,7 +261,8 @@ void EditorRenderer::_resize(scene::EditorScene* scene) noexcept {
     _vkEngine.get().device->waitIdle();
     _windowController.get().getWindow(0)->vkWindow()->swapchain()->recreate();
     if (scene != nullptr) {
-        scene->resize();
+        auto swapchainExtent = _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent;
+        scene->resize(math::SizeUI(swapchainExtent));
     }
     if (!_buildRenderTarget()) [[unlikely]] {
         _logger.error("Failed to build render target!");

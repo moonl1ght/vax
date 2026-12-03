@@ -78,7 +78,7 @@ void Scene::update(gfx::SceneUpdateContext sceneUpdateContext) {
         return;
     }
     _sceneUpdateContext = sceneUpdateContext;
-    _drawAssembler->updateTransforms(*_world);
+    _worldUpdater->updateTransforms(*_world);
 
     auto viewMatrix = _gizmoCamera.viewMatrix();
     auto projectionMatrix = _gizmoCamera.projectionMatrix();

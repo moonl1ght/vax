@@ -2,7 +2,9 @@
 
 using namespace vax::scene;
 
-void EditorScene::resize() noexcept {}
+void EditorScene::resize(const math::SizeUI& swapchainExtent) noexcept {
+    _mainCamera.setViewPortSize(swapchainExtent);
+}
 
 void EditorScene::update(const scene::SceneUpdateContext& sceneUpdateContext) noexcept {
     ZoneScopedN("EditorScene::update");

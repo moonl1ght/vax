@@ -5,6 +5,7 @@
 #include "kinematicsSystem.h"
 #include "logger.h"
 #include "physicsConfig.h"
+#include "physicsWorldUpdater.h"
 #include "world.h"
 #include "worldUpdater.h"
 #include "xpbdSolver.h"
@@ -47,7 +48,7 @@ class PhysicsEngine {
 
     KinematicsSystem kinematicsSystem;
     CollisionDetector collisionDetector;
-    WorldUpdater worldUpdater;
+    PhysicsWorldUpdater physicsWorldUpdater;
     XPBDSolver xpbdSolver;
 
     std::vector<vax::ecs::Entity> _entities;

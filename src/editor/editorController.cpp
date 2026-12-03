@@ -50,6 +50,9 @@ void EditorController::load(const std::string& scenePath, std::function<void(boo
                 return;
             }
             _editorScene = std::move(result->editorScene);
+            _editorScene.get()->resize(
+                math::SizeUI(_windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent)
+            );
             _editorRenderer.get().load(result->assetsLibrary, _maxCommands, _maxInstances);
 
             _simulationEngine = std::make_unique<sim::SimulationEngine>();

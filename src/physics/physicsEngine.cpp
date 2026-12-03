@@ -128,5 +128,5 @@ void PhysicsEngine::step(const vax::time::FrameTime& frameTime) noexcept {
 
     float alpha = static_cast<float>(_accumulatedTime.count()) / FIXED_STEP.count();
 
-    worldUpdater.update(*_world, _bodyStorage);
+    physicsWorldUpdater.update(*_world, _bodyStorage);
 }

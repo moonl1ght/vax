@@ -5,10 +5,10 @@
 
 namespace vax::physics {
 
-class WorldUpdater final {
+class PhysicsWorldUpdater final {
   public:
-    WorldUpdater() = default;
-    ~WorldUpdater() = default;
+    PhysicsWorldUpdater() = default;
+    ~PhysicsWorldUpdater() = default;
 
     void update(vax::ecs::World& world, const BodyStorage& bodyStorage) noexcept;
 };

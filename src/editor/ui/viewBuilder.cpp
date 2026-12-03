@@ -31,6 +31,7 @@ std::unique_ptr<PhysicsDemoView> ViewBuilder::buildPhysicsDemoView() {
 std::unique_ptr<editor::EditorView> ViewBuilder::buildPhysicsSphereDemoView() {
     auto& renderEngine = _renderEngine.get();
     auto editorController = std::make_unique<EditorController>(
+        _windowController.get(),
         renderEngine.vkEngine(),
         *renderEngine.vkEngine().pipelineManager,
         renderEngine.resourceManager(),

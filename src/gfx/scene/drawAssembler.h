@@ -32,9 +32,6 @@ class DrawAssembler final {
     DrawAssembler(DrawAssembler&& other) noexcept = delete;
     DrawAssembler& operator=(DrawAssembler&& other) noexcept = delete;
 
-    // TODO: remove from here
-    void updateTransforms(vax::ecs::World& world);
-
     uint32_t assemble(
         vax::ecs::World& world,
         vax::gfx::IndirectDrawController& indirectDrawController,
@@ -50,19 +47,6 @@ class DrawAssembler final {
     ) noexcept;
 
   private:
-    struct DebugEntity final {
-        vax::ecs::Entity entity;
-        std::string name;
-    };
-
-    struct TransformEntry final {
-        uint32_t depth;
-        DebugEntity entity;
-        DebugEntity parent;
-        vax::ecs::TransformComponent* transform;
-        vax::ecs::WorldTransformComponent* world;
-    };
-
     dev::Logger _logger = dev::Logger("DrawAssembler");
 
     std::shared_ptr<vax::gfx::AssetsLibrary> _assetsLibrary;
@@ -71,13 +55,12 @@ class DrawAssembler final {
 
     uint32_t _maxInstances;
 
-    std::vector<TransformEntry> _transformEntries;
-    std::vector<int32_t> _entryIndexByEntity;
-    std::vector<uint8_t> _isEntryUpdated;
-    std::vector<vax::ecs::Entity> _dirtyEntities;
-
     std::vector<uint32_t> _modelInstanceOffsets;
     std::vector<uint32_t> _modelInstanceCursors;
+
+    bool _hasDirtyParent(const vax::ecs::World& world, vax::ecs::Entity entity) const noexcept;
+
+    void _updateSubtreeTransforms(vax::ecs::World& world, vax::ecs::Entity root) noexcept;
 };
 
 } // namespace vax::gfx

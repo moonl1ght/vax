@@ -25,7 +25,7 @@ class EditorScene final {
     EditorScene& operator=(const EditorScene&) = delete;
     EditorScene& operator=(EditorScene&&) noexcept = delete;
 
-    void resize() noexcept;
+    void resize(const math::SizeUI& swapchainExtent) noexcept;
 
     void update(const scene::SceneUpdateContext& sceneUpdateCtontext) noexcept;
 
