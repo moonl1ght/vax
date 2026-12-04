@@ -19,8 +19,8 @@ void UIEngine::setup(VkRenderPass renderPass) {
     VkDescriptorPoolCreateInfo pool_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
         .flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
-        .maxSets = 1,
-        .poolSizeCount = 1,
+        .maxSets = IMGUI_IMPL_VULKAN_MINIMUM_IMAGE_SAMPLER_POOL_SIZE,
+        .poolSizeCount = IMGUI_IMPL_VULKAN_MINIMUM_IMAGE_SAMPLER_POOL_SIZE,
         .pPoolSizes = &pool_size,
     };
     vkCreateDescriptorPool(_vkEngine.get().device->vkDevice(), &pool_info, nullptr, &_imguiDescriptorPool);
@@ -34,6 +34,11 @@ void UIEngine::setup(VkRenderPass renderPass) {
     init_info.QueueFamily = _vkEngine.get().device->queueFamilyIndices().graphicsFamily.value();
     init_info.Queue = _vkEngine.get().queueManager->getMainGraphicsQueue().vkQueue();
     init_info.DescriptorPool = _imguiDescriptorPool;
+    init_info.CheckVkResultFn = [](VkResult err) {
+        if (err != VK_SUCCESS) {
+            dev::Logger("ImGuiVulkan").error("VkResult = ", static_cast<int>(err));
+        }
+    };
     init_info.RenderPass = renderPass;
     init_info.MinImageCount = 2;
     init_info.ImageCount = static_cast<uint32_t>(_window.get().vkWindow()->swapchain()->swapchainImages.size());
