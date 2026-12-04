@@ -264,8 +264,9 @@ void EditorRenderer::_resize(scene::EditorScene* scene) noexcept {
     _windowController.get().resize();
     _vkEngine.get().device->waitIdle();
     _windowController.get().getWindow(0)->vkWindow()->swapchain()->recreate();
+    auto swapchainExtent = _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent;
+    _renderPassGraphBuilder->updateSwapchainExtent(swapchainExtent);
     if (scene != nullptr) {
-        auto swapchainExtent = _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent;
         scene->resize(math::SizeUI(swapchainExtent));
     }
     if (!_buildRenderTarget()) [[unlikely]] {

@@ -277,7 +277,7 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildSceneGraph(
 }
 
 void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
-    auto swapchain = _windowController.get().getWindow(0)->vkWindow()->swapchain();
+    _swapchainExtent = _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent;
 
     auto uiStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     uiStep->setDrawWork([&uiEngine = _uiEngine.get()](RenderPass::RunPassInfo& runPassInfo, DrawContext& drawContext) {
@@ -313,14 +313,14 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
 
     auto gizmoStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     gizmoStep->setPipelineName("simple");
-    gizmoStep->setDrawWork([extent = swapchain->swapchainExtent](RenderPass::RunPassInfo& info, DrawContext& ctx) {
+    gizmoStep->setDrawWork([&](RenderPass::RunPassInfo& info, DrawContext& ctx) {
         constexpr uint32_t gizmoSize = 256;
-        const auto x = static_cast<int32_t>(extent.width - gizmoSize);
+        const auto x = static_cast<int32_t>(_swapchainExtent.width - gizmoSize);
         auto cmd = info.commandBuffer.vkCommandBuffer;
 
         VkViewport viewport{
             .x = static_cast<float>(x),
-            .y = static_cast<float>(gizmoSize),
+            .y = static_cast<float>(gizmoSize) + 50,
             .width = static_cast<float>(gizmoSize),
             .height = -static_cast<float>(gizmoSize),
             .minDepth = 0.0f,

@@ -33,6 +33,8 @@ class RenderPassGraphBuilder final {
 
     void prebuild(const gfx::RenderTarget& renderTarget);
 
+    void updateSwapchainExtent(const VkExtent2D& swapchainExtent) { _swapchainExtent = swapchainExtent; }
+
     std::unique_ptr<RenderPassGraph> buildUIOnlyGraph(const gfx::RenderTarget& renderTarget);
 
     std::unique_ptr<RenderPassGraph> buildEditorSceneGraph(const gfx::RenderTarget& renderTarget);
@@ -56,5 +58,7 @@ class RenderPassGraphBuilder final {
     std::reference_wrapper<vax::rhi::ResourceManager> _resourceManager;
 
     std::unordered_map<std::string, std::shared_ptr<RenderStep>> _renderSteps;
+
+    VkExtent2D _swapchainExtent;
 };
 } // namespace vax::gfx
