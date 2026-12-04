@@ -21,7 +21,10 @@ class StatsView final : public View {
 
     void updateUI(const vax::time::FrameTime& frameTime) override;
 
-    void linkFrameProfiler(dev::FrameProfiler* frameProfiler) noexcept { _frameProfiler = frameProfiler; }
+    void linkFrameProfiler(dev::FrameProfiler* frameProfiler) noexcept {
+        _frameProfiler = frameProfiler;
+        _fullStatsView->linkFrameProfiler(frameProfiler);
+    }
 
     bool isShown() const noexcept { return _isShown; }
 
@@ -43,14 +46,8 @@ class StatsView final : public View {
     vax::core::Debouncer _debouncer;
     dev::SystemInfo::MemoryStats _memoryStats = dev::SystemInfo::MemoryStats();
     dev::SystemInfo::GPUStats _gpuStats = dev::SystemInfo::GPUStats();
-    dev::FrameProfiler::FrameZoneInfo _frameInfo = dev::FrameProfiler::FrameZoneInfo();
-    dev::FrameProfiler::FrameZoneInfo _frameWorkloadInfo = dev::FrameProfiler::FrameZoneInfo();
 
     void _showSystemInfo() const;
-
-    void _showFrameInfo() const;
-
-    void _showFrameResourcesInfo() const noexcept;
 
     void _updateStats();
 };

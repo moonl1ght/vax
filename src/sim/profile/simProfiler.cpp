@@ -16,19 +16,19 @@ const sim::SimulationStats& SimProfiler::acquireSimulationStats() noexcept {
     return _simulationStatsTripleBuffer->read();
 }
 
-void SimProfiler::beginFrameZone(const std::string& name) noexcept {
-    _simulationFrameProfiler->beginFrameZone(name);
+void SimProfiler::beginFrameZone(const std::string& name, int depth) noexcept {
+    _simulationFrameProfiler->beginFrameZone(name, depth);
     if (_frameZoneInfosIndex.find(name) == _frameZoneInfosIndex.end()) {
         _frameZoneInfosIndex[name] = _simulationStats.frameZoneInfos.size();
-        _simulationStats.frameZoneInfos.push_back(std::make_pair(name, dev::FrameProfiler::FrameZoneInfo{}));
+        _simulationStats.frameZoneInfos.emplace_back(dev::FrameProfiler::FrameZoneInfo{});
     } else {
-        _simulationStats.frameZoneInfos[_frameZoneInfosIndex[name]].second = dev::FrameProfiler::FrameZoneInfo{};
+        _simulationStats.frameZoneInfos[_frameZoneInfosIndex[name]].name = name;
     }
 }
 
 void SimProfiler::endFrameZone(const std::string& name) noexcept {
     auto frameZoneInfo = _simulationFrameProfiler->endFrameZone(name);
-    _simulationStats.frameZoneInfos[_frameZoneInfosIndex[name]].second = frameZoneInfo;
+    _simulationStats.frameZoneInfos[_frameZoneInfosIndex[name]] = frameZoneInfo;
 }
 
 void SimProfiler::setLoopMode(SimulationConfig::Mode loopMode) noexcept { _simulationStats.loopMode = loopMode; }

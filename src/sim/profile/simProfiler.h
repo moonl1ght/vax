@@ -25,7 +25,7 @@ class SimProfiler final {
 
     void endFrame() noexcept;
 
-    void beginFrameZone(const std::string& name) noexcept;
+    void beginFrameZone(const std::string& name, int depth = 0) noexcept;
 
     void endFrameZone(const std::string& name) noexcept;
 

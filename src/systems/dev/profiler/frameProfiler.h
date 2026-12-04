@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <optional>
@@ -23,8 +24,11 @@ class FrameProfiler final : public Profiler {
     };
 
     struct FrameZoneInfo final {
+        std::string name;
+        std::chrono::steady_clock::time_point start;
         std::chrono::steady_clock::duration duration = std::chrono::steady_clock::duration::zero();
         DurationRange durationRange;
+        int depth = 0;
     };
 
     struct FrameInfo {
@@ -42,6 +46,10 @@ class FrameProfiler final : public Profiler {
         Range p99FpsRange;
     };
 
+    static constexpr std::size_t MAX_ZONE_DEPTH = 10;
+
+    using FrameZoneLevels = std::array<std::unordered_map<std::string, FrameZoneInfo>, MAX_ZONE_DEPTH>;
+
     FrameProfiler()
         : Profiler() {
         _windowFrameDurations.reserve(MAX_WINDOW_FRAMES);
@@ -49,11 +57,13 @@ class FrameProfiler final : public Profiler {
 
     ~FrameProfiler() = default;
 
-    void beginFrameZone(const std::string& name);
+    void beginFrameZone(const std::string& name, int depth = 0) noexcept;
 
-    FrameZoneInfo endFrameZone(const std::string& name);
+    FrameZoneInfo endFrameZone(const std::string& name) noexcept;
 
-    std::optional<FrameZoneInfo> getFrameZoneInfo(const std::string& name) const;
+    std::optional<FrameZoneInfo> getFrameZoneInfo(const std::string& name) const noexcept;
+
+    const FrameZoneLevels& getFrameZoneInfos() const noexcept { return _frameZoneInfos; }
 
     Profiler::TimePoint beginFrame() const noexcept;
 
@@ -67,7 +77,7 @@ class FrameProfiler final : public Profiler {
     static constexpr std::chrono::seconds WINDOW_DURATION{1};
     static constexpr std::size_t MAX_WINDOW_FRAMES = 4096;
 
-    std::unordered_map<std::string, FrameZoneInfo> _frameZoneInfos;
+    FrameZoneLevels _frameZoneInfos;
 
     std::vector<Profiler::Duration> _windowFrameDurations;
     Profiler::Duration _windowTime = Profiler::Duration::zero();
@@ -82,5 +92,9 @@ class FrameProfiler final : public Profiler {
     bool _addFrameToWindow(Profiler::Duration duration) noexcept;
 
     void _addWindowToAllTime() noexcept;
+
+    FrameZoneInfo* _findFrameZone(const std::string& name) noexcept;
+
+    const FrameZoneInfo* _findFrameZone(const std::string& name) const noexcept;
 };
 } // namespace vax::dev

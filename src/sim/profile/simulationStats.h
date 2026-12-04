@@ -6,11 +6,11 @@
 namespace vax::sim {
 
 struct SimulationStats final {
-    dev::FrameProfiler::FrameInfo simulationFrameInfo;
-    std::vector<std::pair<std::string, dev::FrameProfiler::FrameZoneInfo>> frameZoneInfos;
-    SimulationConfig::Mode loopMode;
-    float fixedFps;
-    float realTimeFactor;
+    dev::FrameProfiler::FrameInfo simulationFrameInfo = {};
+    std::vector<dev::FrameProfiler::FrameZoneInfo> frameZoneInfos;
+    SimulationConfig::Mode loopMode = SimulationConfig::Mode::UNCAPPED;
+    float fixedFps = 0.0f;
+    float realTimeFactor = 0.0f;
 };
 
 } // namespace vax::sim

@@ -3,6 +3,7 @@
 #include "buffer.h"
 #include "debouncer.h"
 #include "editorRenderer_old.h"
+#include "frameProfiler.h"
 #include "systemInfo.h"
 #include "view.h"
 #include <chrono>
@@ -37,6 +38,8 @@ class FullStatsView final : public View {
 
     void linkAssetsLibrary(gfx::AssetsLibrary* assetsLibrary) noexcept { _assetsLibrary = assetsLibrary; }
 
+    void linkFrameProfiler(dev::FrameProfiler* frameProfiler) noexcept { _frameProfiler = frameProfiler; }
+
   private:
     struct BufferOwnerStats final {
         const char* owner;
@@ -53,7 +56,17 @@ class FullStatsView final : public View {
 
     gfx::AssetsLibrary* _assetsLibrary = nullptr;
 
+    static constexpr float MIN_EDITOR_FPS = 50.0f;
+
+    dev::FrameProfiler* _frameProfiler = nullptr;
+    core::Debouncer _frameStatsDebouncer = core::Debouncer(std::chrono::milliseconds(250));
+    std::vector<dev::FrameProfiler::FrameZoneInfo> _frameZoneInfos;
+    std::chrono::steady_clock::time_point _currentFrameStart;
+    std::chrono::steady_clock::time_point _previousFrameStart;
+
     void _showContents();
+
+    void _showFrameTab();
 
     void _showResourcesTab();
 

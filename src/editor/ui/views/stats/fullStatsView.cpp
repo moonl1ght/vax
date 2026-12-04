@@ -1,5 +1,8 @@
 #include <algorithm>
 #include <cfloat>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <imgui.h>
@@ -8,12 +11,21 @@
 #include <vulkan/vulkan_to_string.hpp>
 
 #include "assetsLibrary.h"
+#include "frameTimeline.h"
 #include "fullStatsView.h"
 #include "meshManager.h"
 #include "renderEngine.h"
 
 using namespace vax;
 using namespace vax::editor;
+
+namespace {
+
+float toMs(std::chrono::steady_clock::duration duration) noexcept {
+    return std::chrono::duration<float, std::milli>(duration).count();
+}
+
+} // namespace
 
 void FullStatsView::updateUI(const vax::time::FrameTime& frameTime) {
     if (!_isShown) {
@@ -38,6 +50,10 @@ void FullStatsView::updateUI(const vax::time::FrameTime& frameTime) {
 
 void FullStatsView::_showContents() {
     if (ImGui::BeginTabBar("FullStatsTabs")) {
+        if (ImGui::BeginTabItem("Frame")) {
+            _showFrameTab();
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Resources")) {
             _showResourcesTab();
             ImGui::EndTabItem();
@@ -55,6 +71,109 @@ void FullStatsView::_showContents() {
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
+    }
+}
+
+void FullStatsView::_showFrameTab() {
+    if (!_frameProfiler) {
+        ImGui::TextDisabled("No frame profiler linked");
+        return;
+    }
+
+    const auto& frameZoneLevels = _frameProfiler->getFrameZoneInfos();
+    auto frameStart = _currentFrameStart;
+    for (const auto& [name, zoneInfo] : frameZoneLevels.front()) {
+        frameStart = std::max(frameStart, zoneInfo.start);
+    }
+    if (frameStart != _currentFrameStart) {
+        _previousFrameStart = _currentFrameStart;
+        _currentFrameStart = frameStart;
+    }
+    if (_previousFrameStart == std::chrono::steady_clock::time_point{}) {
+        return;
+    }
+
+    _frameStatsDebouncer.execute([this, &frameZoneLevels]() {
+        _frameZoneInfos.clear();
+        for (const auto& levelZones : frameZoneLevels) {
+            for (const auto& [name, zoneInfo] : levelZones) {
+                auto& zone = _frameZoneInfos.emplace_back(zoneInfo);
+                if (zone.start >= _currentFrameStart) {
+                    zone.start = _previousFrameStart + (zone.start - _currentFrameStart);
+                }
+            }
+        }
+        std::stable_sort(_frameZoneInfos.begin(), _frameZoneInfos.end(), [](const auto& lhs, const auto& rhs) {
+            return lhs.start != rhs.start ? lhs.start < rhs.start : lhs.depth < rhs.depth;
+        });
+    });
+
+    const auto rootIt =
+        std::find_if(_frameZoneInfos.begin(), _frameZoneInfos.end(), [](const auto& zone) { return zone.depth == 0; });
+    if (rootIt == _frameZoneInfos.end() || rootIt->duration <= std::chrono::steady_clock::duration::zero()) {
+        ImGui::TextDisabled("No frame data yet");
+        return;
+    }
+    const auto& rootZone = *rootIt;
+    const float frameMs = toMs(rootZone.duration);
+    ImGui::Text("%s: %.3f ms, FPS: %.0f", rootZone.name.c_str(), frameMs, 1000.0f / frameMs);
+    ImGui::Spacing();
+
+    const float budgetMs = 1000.0f / MIN_EDITOR_FPS;
+    FrameTimeline::Options timelineOptions;
+    timelineOptions.budget =
+        std::chrono::duration_cast<FrameTimeline::Duration>(std::chrono::duration<float, std::milli>(budgetMs));
+    FrameTimeline::draw("##editorFrameTimeline", _frameZoneInfos, rootZone.duration, timelineOptions);
+    ImGui::Spacing();
+
+    constexpr ImGuiTableFlags tableFlags =
+        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchSame;
+    if (ImGui::BeginTable("EditorFrameZones", 5, tableFlags)) {
+        ImGui::TableSetupColumn("Zone", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("ms", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("% of budget", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("Min ms", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("Max ms", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableHeadersRow();
+
+        for (std::size_t i = 0; i < _frameZoneInfos.size(); ++i) {
+            const auto& zoneInfo = _frameZoneInfos[i];
+            const float durationMs = toMs(zoneInfo.duration);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::Text("%*s", zoneInfo.depth * 2, "");
+            ImGui::SameLine(0.0f, 0.0f);
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::ColorButton(
+                "##zoneColor",
+                ImGui::ColorConvertU32ToFloat4(FrameTimeline::zoneColor(i)),
+                ImGuiColorEditFlags_NoTooltip,
+                ImVec2(10.0f, 10.0f)
+            );
+            ImGui::PopID();
+            ImGui::SameLine();
+            ImGui::TextUnformatted(zoneInfo.name.c_str());
+            ImGui::TableNextColumn();
+            ImGui::Text("%.3f", durationMs);
+            ImGui::TableNextColumn();
+            ImGui::Text("%.1f", 100.0f * durationMs / budgetMs);
+            ImGui::TableNextColumn();
+            ImGui::Text("%.3f", toMs(zoneInfo.durationRange.min));
+            ImGui::TableNextColumn();
+            ImGui::Text("%.3f", toMs(zoneInfo.durationRange.max));
+        }
+
+        const bool overBudget = frameMs > budgetMs;
+        const float restMs = std::abs(budgetMs - frameMs);
+        const ImVec4 restColor = overBudget ? ImVec4(0.90f, 0.35f, 0.35f, 1.0f) : ImVec4(0.42f, 0.80f, 0.45f, 1.0f);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::TextColored(restColor, "%s", overBudget ? "over budget" : "free");
+        ImGui::TableNextColumn();
+        ImGui::TextColored(restColor, "%.3f", restMs);
+        ImGui::TableNextColumn();
+        ImGui::TextColored(restColor, "%.1f", 100.0f * restMs / budgetMs);
+        ImGui::EndTable();
     }
 }
 

@@ -4,6 +4,9 @@ using namespace vax;
 using namespace vax::editor;
 
 void EditorView::updateUI(const vax::time::FrameTime& frameTime) {
+    _frameProfiler->beginFrameZone("frame", 0);
+    _frameProfiler->beginFrameZone("update_ui", 1);
+    std::this_thread::sleep_for(std::chrono::milliseconds(3));
     if (_shouldClose) {
         _shouldClose = false;
         MenuView::_onClose();
@@ -14,6 +17,7 @@ void EditorView::updateUI(const vax::time::FrameTime& frameTime) {
         _simulationView->updateUI(frameTime);
     }
     _loadingView->updateUI(frameTime);
+    _frameProfiler->endFrameZone("update_ui");
 }
 
 void EditorView::viewWillShow() {
@@ -62,21 +66,13 @@ void EditorView::_cancelLoadingAndClose() {
 }
 
 bool EditorView::draw(const vax::time::FrameTime& frameTime) {
-    _frameProfiler->beginFrameZone("frame");
-    {
-        _frameProfiler->beginFrameZone("frame_update");
-
-        _frameProfiler->endFrameZone("frame_update");
-    }
-
     if (_isLoading) {
         _loadingView->draw(frameTime);
         return true;
     }
+    std::this_thread::sleep_for(std::chrono::milliseconds(3));
 
-    _frameProfiler->beginFrameZone("draw");
     _editorController->draw(frameTime);
-    _frameProfiler->endFrameZone("draw");
 
     _frameProfiler->endFrameZone("frame");
     return true;

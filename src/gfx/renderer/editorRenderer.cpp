@@ -31,6 +31,9 @@ bool EditorRenderer::setup() noexcept {
 
 void EditorRenderer::update(scene::EditorScene* scene) noexcept {
     ZoneScopedN("EditorRenderer::update");
+    if (_frameProfiler) {
+        _frameProfiler->beginFrameZone("update", 1);
+    }
     if (scene == nullptr) [[unlikely]] {
         _logger.error("Scene is nullptr!");
         return;
@@ -45,6 +48,9 @@ void EditorRenderer::update(scene::EditorScene* scene) noexcept {
         .shadowMapIndex = shadowSunRenderDestination->depthTexture()->sampledShaderHandle().index,
     };
     scene->update(sceneUpdateContext);
+    if (_frameProfiler) {
+        _frameProfiler->endFrameZone("update");
+    }
 }
 
 bool EditorRenderer::render(scene::EditorScene* scene) noexcept {
@@ -69,10 +75,6 @@ bool EditorRenderer::render(scene::EditorScene* scene) noexcept {
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) [[unlikely]] {
         _logger.error("Failed to acquire swap chain image!");
         return false;
-    }
-
-    if (_frameProfiler) {
-        _frameProfiler->beginFrameZone("frame_workload");
     }
 
     vkResetFences(
@@ -101,10 +103,6 @@ bool EditorRenderer::render(scene::EditorScene* scene) noexcept {
     }
 
     _currentFrame = (_currentFrame + 1) % vax::rhi::MAX_FRAMES_IN_FLIGHT;
-
-    if (_frameProfiler) {
-        _frameProfiler->endFrameZone("frame_workload");
-    }
     return true;
 }
 
@@ -175,6 +173,9 @@ bool EditorRenderer::_updateCommandBuffer(
     vax::rhi::CommandBuffer& commandBuffer, uint32_t imageIndex, scene::EditorScene* scene
 ) {
     ZoneScopedN("Renderer::updateCommandBuffer");
+    if (_frameProfiler) {
+        _frameProfiler->beginFrameZone("update_command_buffer", 1);
+    }
     if (!commandBuffer.begin())
         return false;
 
@@ -187,6 +188,9 @@ bool EditorRenderer::_updateCommandBuffer(
     if (!commandBuffer.end())
         return false;
 
+    if (_frameProfiler) {
+        _frameProfiler->endFrameZone("update_command_buffer");
+    }
     return true;
 }
 

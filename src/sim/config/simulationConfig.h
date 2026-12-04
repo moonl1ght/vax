@@ -16,7 +16,7 @@ struct SimulationConfig final {
 
     std::optional<physics::PhysicsConfig> physicsConfig;
 
-    Mode loopMode = Mode::LOCKED;
+    Mode loopMode = Mode::UNCAPPED;
 
     float fixedFps = 60.0f;
 };

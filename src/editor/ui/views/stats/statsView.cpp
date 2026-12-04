@@ -48,13 +48,6 @@ void StatsView::updateUI(const vax::time::FrameTime& frameTime) {
 
     _updateStats();
     _showSystemInfo();
-    // ImGui::Spacing();
-    // ImGui::Separator();
-    // ImGui::Spacing();
-    // _showFrameInfo();
-    // ImGui::Spacing();
-    // ImGui::Separator();
-    // ImGui::Spacing();
     ImGui::End();
 }
 
@@ -70,38 +63,9 @@ void StatsView::_showSystemInfo() const {
     );
 }
 
-void StatsView::_showFrameInfo() const {
-    // if (_frameProfiler) {
-    //     using float_milliseconds = std::chrono::duration<float, std::milli>;
-    //     auto duration = float_milliseconds(_frameInfo.duration).count();
-    //     ImGui::Text("Frame Info:");
-    //     ImGui::Text("VSYNC FB: %.2fms, FPS: %d", duration, _frameInfo.fps);
-
-    //     auto workloadDuration = float_milliseconds(_frameWorkloadInfo.duration).count();
-    //     if (duration > 0.0f) {
-    //         ImGui::Text(
-    //             "Used FT: %.2fms / %.2fms (%.2f%%)", workloadDuration, duration, (workloadDuration * 100.0f) /
-    //             duration
-    //         );
-    //     } else {
-    //         ImGui::Text("Used FT: %.2fms / %.2fms", workloadDuration, duration);
-    //     }
-    // }
-}
-
 void StatsView::_updateStats() {
     _debouncer.execute([this]() {
         _memoryStats = _systemInfo.getRAMStats();
         _gpuStats = _systemInfo.getGPUStats();
-        if (_frameProfiler) {
-            auto frameInfo = _frameProfiler->getFrameZoneInfo("frame");
-            if (frameInfo) {
-                _frameInfo = *frameInfo;
-            }
-            auto frameWorkloadInfo = _frameProfiler->getFrameZoneInfo("frame_workload");
-            if (frameWorkloadInfo) {
-                _frameWorkloadInfo = *frameWorkloadInfo;
-            }
-        }
     });
 }

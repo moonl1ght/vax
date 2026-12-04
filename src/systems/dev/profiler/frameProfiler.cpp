@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 using namespace vax::dev;
 
@@ -10,27 +11,54 @@ int _toFps(Profiler::Duration duration) noexcept {
     return seconds > 0.0f ? static_cast<int>(1.0f / seconds) : -1;
 }
 
-void FrameProfiler::beginFrameZone(const std::string& name) { Profiler::begin(name); }
-
-FrameProfiler::FrameZoneInfo FrameProfiler::endFrameZone(const std::string& name) {
-    const auto duration = Profiler::end(name);
-    auto [it, inserted] = _frameZoneInfos.try_emplace(name);
+void FrameProfiler::beginFrameZone(const std::string& name, int depth) noexcept {
+    Profiler::begin(name);
+    const auto level = static_cast<std::size_t>(std::clamp(depth, 0, static_cast<int>(MAX_ZONE_DEPTH) - 1));
+    auto [it, inserted] = _frameZoneInfos[level].try_emplace(name);
     auto& zoneInfo = it->second;
-    zoneInfo.duration = duration;
-    zoneInfo.durationRange = inserted ? DurationRange{.min = duration, .max = duration}
-                                      : DurationRange{
-                                        .min = std::min(zoneInfo.durationRange.min, duration),
-                                        .max = std::max(zoneInfo.durationRange.max, duration),
-                                        };
-    return zoneInfo;
+    if (inserted) {
+        zoneInfo.name = name;
+        zoneInfo.depth = static_cast<int>(level);
+    }
+    zoneInfo.start = _startTimes.at(name);
 }
 
-std::optional<FrameProfiler::FrameZoneInfo> FrameProfiler::getFrameZoneInfo(const std::string& name) const {
-    auto it = _frameZoneInfos.find(name);
-    if (it == _frameZoneInfos.end()) {
+FrameProfiler::FrameZoneInfo FrameProfiler::endFrameZone(const std::string& name) noexcept {
+    const auto duration = Profiler::end(name);
+    FrameZoneInfo* zoneInfo = _findFrameZone(name);
+    if (zoneInfo == nullptr) {
+        zoneInfo = &_frameZoneInfos.front().try_emplace(name, FrameZoneInfo{.name = name}).first->second;
+    }
+
+    zoneInfo->duration = duration;
+    const bool isFirstMeasurement = zoneInfo->durationRange.max == Profiler::Duration::zero();
+    zoneInfo->durationRange = isFirstMeasurement ? DurationRange{.min = duration, .max = duration}
+                                                 : DurationRange{
+                                                   .min = std::min(zoneInfo->durationRange.min, duration),
+                                                   .max = std::max(zoneInfo->durationRange.max, duration),
+                                                   };
+    return *zoneInfo;
+}
+
+std::optional<FrameProfiler::FrameZoneInfo> FrameProfiler::getFrameZoneInfo(const std::string& name) const noexcept {
+    const FrameZoneInfo* zoneInfo = _findFrameZone(name);
+    if (zoneInfo == nullptr) {
         return std::nullopt;
     }
-    return it->second;
+    return *zoneInfo;
+}
+
+FrameProfiler::FrameZoneInfo* FrameProfiler::_findFrameZone(const std::string& name) noexcept {
+    return const_cast<FrameZoneInfo*>(std::as_const(*this)._findFrameZone(name));
+}
+
+const FrameProfiler::FrameZoneInfo* FrameProfiler::_findFrameZone(const std::string& name) const noexcept {
+    for (const auto& levelZones : _frameZoneInfos) {
+        if (auto it = levelZones.find(name); it != levelZones.end()) {
+            return &it->second;
+        }
+    }
+    return nullptr;
 }
 
 Profiler::TimePoint FrameProfiler::beginFrame() const noexcept { return Profiler::begin(); }
@@ -63,8 +91,10 @@ void FrameProfiler::resetAllTimeStats() noexcept {
     _hasClosedWindow = false;
     _allTimeP95FpsRange = {};
     _allTimeP99FpsRange = {};
-    for (auto& [name, zoneInfo] : _frameZoneInfos) {
-        zoneInfo.durationRange = {.min = zoneInfo.duration, .max = zoneInfo.duration};
+    for (auto& levelZones : _frameZoneInfos) {
+        for (auto& [name, zoneInfo] : levelZones) {
+            zoneInfo.durationRange = {.min = zoneInfo.duration, .max = zoneInfo.duration};
+        }
     }
 }
 

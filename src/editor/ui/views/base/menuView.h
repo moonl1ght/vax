@@ -29,6 +29,11 @@ class MenuView : public View {
         _statsView->linkFrameProfiler(_frameProfiler.get());
     }
 
+    MenuView(const MenuView& other) = delete;
+    MenuView& operator=(const MenuView& other) = delete;
+    MenuView(MenuView&& other) noexcept = delete;
+    MenuView& operator=(MenuView&& other) noexcept = delete;
+
     ~MenuView() override {
         _editorRenderer.get().unlinkFrameProfiler(_frameProfiler.get());
         if (_editorRenderer_new) {
