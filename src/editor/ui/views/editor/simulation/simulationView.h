@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editorRenderer_old.h"
+#include "simControls.h"
 #include "simSettingsView.h"
 #include "simStatsView.h"
 #include "simulationEngine.h"
@@ -17,8 +18,10 @@ class SimulationView final : public View {
     )
         : View(editorRenderer, editorRenderer_new)
         , _simulationEngine(simulationEngine) {
+        _simControls = std::make_unique<SimControls>(simulationEngine);
         _simSettingsView = std::make_unique<SimSettingsView>(editorRenderer, editorRenderer_new);
-        _simStatsView = std::make_unique<SimStatsView>(editorRenderer, editorRenderer_new, simulationEngine);
+        _simStatsView =
+            std::make_unique<SimStatsView>(editorRenderer, editorRenderer_new, simulationEngine, *_simControls);
     }
 
     ~SimulationView() override = default;
@@ -34,20 +37,15 @@ class SimulationView final : public View {
   private:
     static constexpr float WIDTH = 500.0f;
 
-    sim::SimulationEngine::State _simulationState = sim::SimulationEngine::State::NOT_STARTED;
-
     std::reference_wrapper<sim::SimulationEngine> _simulationEngine;
 
+    std::unique_ptr<SimControls> _simControls;
     std::unique_ptr<SimSettingsView> _simSettingsView;
     std::unique_ptr<SimStatsView> _simStatsView;
 
     bool _isShown = false;
     float _height = 0.0f;
 
-    std::chrono::nanoseconds _elapsedTime = std::chrono::nanoseconds::zero();
-
-    void _showControls();
-    void _showTime();
     void _showWindowButtons();
 };
 } // namespace vax::editor

@@ -6,12 +6,9 @@
 using namespace vax::editor;
 
 void SimulationView::updateUI(const vax::time::FrameTime& frameTime) {
+    _simControls->update(frameTime);
     _simSettingsView->updateUI(frameTime);
     _simStatsView->updateUI(frameTime);
-
-    if (_simulationEngine.get().getCurrentState() == sim::SimulationEngine::State::RUNNING) {
-        _elapsedTime += frameTime.deltaTimePrecise;
-    }
 
     if (!_isShown) {
         return;
@@ -40,62 +37,14 @@ void SimulationView::updateUI(const vax::time::FrameTime& frameTime) {
 
     CloseButton::topCorner(_isShown);
 
-    _showTime();
-    _showControls();
+    _simControls->showStatus();
+    const float runButtonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2.0f) / 3.0f;
+    _simControls->showRunButton(runButtonWidth);
     ImGui::Spacing();
     _showWindowButtons();
 
     _height = ImGui::GetWindowHeight();
     ImGui::End();
-}
-
-void SimulationView::_showTime() {
-    const long long totalMillis = std::chrono::duration_cast<std::chrono::milliseconds>(_elapsedTime).count();
-    const long long minutes = totalMillis / 60'000;
-    const long long seconds = (totalMillis / 1'000) % 60;
-    const long long millis = totalMillis % 1'000;
-
-    _simulationState = _simulationEngine.get().getCurrentState();
-    switch (_simulationState) {
-    case sim::SimulationEngine::State::RUNNING:
-        ImGui::TextDisabled("%s", "Running");
-        break;
-    case sim::SimulationEngine::State::PAUSED:
-        ImGui::TextDisabled("%s", "Paused");
-        break;
-    case sim::SimulationEngine::State::NOT_STARTED:
-        ImGui::TextDisabled("%s", "Not started");
-        break;
-    case sim::SimulationEngine::State::STOPPED:
-        ImGui::TextDisabled("%s", "Stopped");
-        break;
-    }
-    ImGui::SameLine();
-    ImGui::Text(ICON_FA_CLOCK " %02lld:%02lld.%03lld", minutes, seconds, millis);
-}
-
-void SimulationView::_showControls() {
-    const ImGuiStyle& style = ImGui::GetStyle();
-    const float buttonWidth = (ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2.0f) / 3.0f;
-
-    if (_simulationState == sim::SimulationEngine::State::STOPPED ||
-        _simulationState == sim::SimulationEngine::State::NOT_STARTED) {
-        if (ImGui::Button(ICON_FA_PLAY "##start", ImVec2(buttonWidth, 0.0f))) {
-            _simulationEngine.get().run(sim::SimulationEngine::LoopMode::CONTROLLABLE);
-        }
-    } else if (_simulationState == sim::SimulationEngine::State::RUNNING) {
-        if (ImGui::Button(ICON_FA_PAUSE "##pause", ImVec2(buttonWidth, 0.0f))) {
-            _simulationEngine.get().pause();
-        }
-    } else if (_simulationState == sim::SimulationEngine::State::PAUSED) {
-        if (ImGui::Button(ICON_FA_PLAY "##start", ImVec2(buttonWidth, 0.0f))) {
-            _simulationEngine.get().resume();
-        }
-    }
-
-    // ImGui::SameLine();
-    // if (ImGui::Button(ICON_FA_ROTATE_RIGHT "##restart", ImVec2(buttonWidth, 0.0f))) {
-    // }
 }
 
 void SimulationView::_showWindowButtons() {

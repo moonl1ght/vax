@@ -32,9 +32,6 @@ void SceneLoader::asyncLoadScene(const scene::SceneConfig& config, LoadingCallba
 }
 
 void SceneLoader::_loadInBackground(const scene::SceneConfig& config, LoadingCallback callback) {
-    for (int i = 0; i < 10 && !_isCancelRequested.load(); ++i) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
     if (_isCancelRequested.load()) {
         _logger.info("Scene loading cancelled");
         _deliver(callback, std::nullopt);

@@ -43,8 +43,8 @@ class StatsView final : public View {
     vax::core::Debouncer _debouncer;
     dev::SystemInfo::MemoryStats _memoryStats = dev::SystemInfo::MemoryStats();
     dev::SystemInfo::GPUStats _gpuStats = dev::SystemInfo::GPUStats();
-    dev::FrameProfiler::FrameInfo _frameInfo = dev::FrameProfiler::FrameInfo();
-    dev::FrameProfiler::FrameInfo _frameWorkloadInfo = dev::FrameProfiler::FrameInfo();
+    dev::FrameProfiler::FrameZoneInfo _frameInfo = dev::FrameProfiler::FrameZoneInfo();
+    dev::FrameProfiler::FrameZoneInfo _frameWorkloadInfo = dev::FrameProfiler::FrameZoneInfo();
 
     void _showSystemInfo() const;
 

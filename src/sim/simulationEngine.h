@@ -34,7 +34,10 @@ class SimulationEngine {
 
     explicit SimulationEngine() noexcept {};
 
-    ~SimulationEngine() { _stop(); }
+    ~SimulationEngine() {
+        _stop();
+        _thread.reset();
+    }
 
     SimulationEngine(const SimulationEngine& other) = delete;
     SimulationEngine& operator=(const SimulationEngine& other) = delete;

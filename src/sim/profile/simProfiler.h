@@ -14,7 +14,6 @@ class SimProfiler final {
         , _simulationStatsTripleBuffer(
               std::make_unique<core::TripleBuffer<sim::SimulationStats>>(sim::SimulationStats{})
           ) {}
-
     ~SimProfiler() = default;
 
     SimProfiler(const SimProfiler&) = delete;
@@ -22,16 +21,24 @@ class SimProfiler final {
     SimProfiler& operator=(const SimProfiler&) = delete;
     SimProfiler& operator=(SimProfiler&&) = delete;
 
-    void beginFrame(const std::string& name) noexcept;
+    void beginFrame() noexcept;
 
-    dev::FrameProfiler::FrameInfo endFrame(const std::string& name) noexcept;
+    void endFrame() noexcept;
+
+    void beginFrameZone(const std::string& name) noexcept;
+
+    void endFrameZone(const std::string& name) noexcept;
 
     const sim::SimulationStats& acquireSimulationStats() noexcept;
 
-    void writeSimulationStats(const sim::SimulationStats& stats) noexcept;
-
   private:
     dev::Logger _logger = dev::Logger("SimProfiler");
+
+    dev::Profiler::TimePoint _simulationFrameStartTime;
+
+    SimulationStats _simulationStats;
+
+    std::unordered_map<std::string, std::size_t> _frameZoneInfosIndex;
 
     std::unique_ptr<dev::FrameProfiler> _simulationFrameProfiler;
 

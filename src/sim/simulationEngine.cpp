@@ -100,7 +100,12 @@ const sim::SimulationStats& SimulationEngine::acquireSimulationStats() noexcept 
 
 void SimulationEngine::_simulation() noexcept {
     ZoneScopedN("SimulationEngine::_simulation");
-    _simProfiler->beginFrame("simulation");
-    auto simulationFrameInfo = _simProfiler->endFrame("simulation");
-    _simProfiler->writeSimulationStats({.simulationFrameInfo = simulationFrameInfo});
+    _simProfiler->beginFrame();
+    _simProfiler->beginFrameZone("Simulation");
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    _simProfiler->endFrameZone("Simulation");
+    _simProfiler->beginFrameZone("Physics");
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    _simProfiler->endFrameZone("Physics");
+    _simProfiler->endFrame();
 }
