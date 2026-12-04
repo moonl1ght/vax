@@ -42,8 +42,7 @@ bool GWSceneController::load(const scene::SceneConfig& descriptor) {
             _logger.error("No entities spawned for model: ", envEntity.id);
             continue;
         }
-        for (size_t instanceIndex = 0; instanceIndex < envEntity.prefabConfig->instanceInfos.size();
-             ++instanceIndex) {
+        for (size_t instanceIndex = 0; instanceIndex < envEntity.prefabConfig->instanceInfos.size(); ++instanceIndex) {
             const auto& instanceInfo = envEntity.prefabConfig->instanceInfos[instanceIndex];
             if (instanceInfo.isSelected) {
                 highlightInstance(envEntity.id, instanceIndex, instanceInfo.selectionColor);
@@ -101,7 +100,7 @@ ecs::Entity GWSceneController::_findInSubtree(ecs::Entity root, std::string_view
 
 void GWSceneController::_spinWheels(const time::FrameTime& frameTime) {
     Transform spin;
-    auto timestamp = std::chrono::duration<float, std::chrono::seconds::period>(frameTime.timestamp).count();
+    auto timestamp = static_cast<float>(frameTime.timestamp.asSeconds());
     spin.setOrientationInDegrees({0.0f, timestamp * -100.0f, 0.0f});
     for (const auto& wheel : _wheels) {
         ecs::TransformComponent transform{

@@ -7,7 +7,7 @@ using namespace vax::editor;
 void SimControls::update(const vax::time::FrameTime& frameTime) noexcept {
     _simulationState = _simulationEngine.get().getCurrentState();
     if (_simulationState == sim::SimulationEngine::State::RUNNING) {
-        _elapsedTime += frameTime.deltaTimePrecise;
+        _elapsedTime += frameTime.deltaTime.value;
     }
 }
 

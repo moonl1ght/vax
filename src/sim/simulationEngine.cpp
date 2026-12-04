@@ -9,13 +9,12 @@ bool SimulationEngine::setup(
     std::shared_ptr<gfx::AssetsLibrary> assetsLibrary,
     std::unique_ptr<scene::SimulationScene> simulationScene
 ) noexcept {
+    _config = config;
     auto sceneSnapshot = scene::SceneSnapshot();
     sceneSnapshot.capture(*simulationScene);
+    _sceneSnapshotExchange = std::make_unique<sim::SceneSnapshotExchange>(sceneSnapshot);
     _simProfiler = std::make_unique<sim::SimProfiler>();
     _simProfiler->setLoopMode(config.loopMode);
-    _simProfiler->setFixedFps(config.fixedFps);
-    _sceneSnapshotTripleBuffer = std::make_unique<scene::SceneSnapshotTripleBuffer>(sceneSnapshot);
-    _sceneSnapshotWriter = std::make_unique<scene::SceneSnapshotWriter>(*_sceneSnapshotTripleBuffer);
     _assetsLibrary = std::move(assetsLibrary);
     _simulationScene = std::move(simulationScene);
     _thread = std::make_unique<core::Thread>();
@@ -33,11 +32,14 @@ bool SimulationEngine::setup(
 
     if (config.physicsConfig) {
         _physicsEngine = std::make_unique<physics::PhysicsEngine>();
+        _calculateBaseDt(config.physicsConfig->frequency);
         if (!_physicsEngine->setup(config.physicsConfig.value())) {
             _logger.error("Failed to setup physics engine");
             return false;
         }
     }
+    _previousTimestamp = time::Timestamp::now();
+    _simProfiler->setFixedFps(_maxFrequency);
     return true;
 }
 
@@ -54,7 +56,11 @@ void SimulationEngine::run(LoopMode mode) noexcept {
                     _state.wait(State::PAUSED, std::memory_order_acquire);
                     continue;
                 }
-                _simulation();
+                if (_config.loopMode == SimulationConfig::Mode::LOCKED) {
+                    _lockedSimulation();
+                } else {
+                    _unlockedSimulation();
+                }
             }
         });
     } else if (mode == LoopMode::INFINITE) {
@@ -65,7 +71,7 @@ void SimulationEngine::run(LoopMode mode) noexcept {
                 if (state == State::STOPPED) [[unlikely]] {
                     break;
                 }
-                _simulation();
+                _unlockedSimulation();
             }
         });
     }
@@ -93,21 +99,47 @@ void SimulationEngine::_stop() noexcept {
 }
 
 const scene::SceneSnapshot& SimulationEngine::acquireSceneSnapshot() noexcept {
-    return _sceneSnapshotTripleBuffer->read();
+    return _sceneSnapshotExchange->acquireSceneSnapshot();
 }
 
 const sim::SimulationStats& SimulationEngine::acquireSimulationStats() noexcept {
     return _simProfiler->acquireSimulationStats();
 }
 
-void SimulationEngine::_simulation() noexcept {
-    ZoneScopedN("SimulationEngine::_simulation");
-    _simProfiler->beginFrame();
-    _simProfiler->beginFrameZone("Simulation");
-    std::this_thread::sleep_for(std::chrono::milliseconds(3));
-    _simProfiler->endFrameZone("Simulation");
-    _simProfiler->beginFrameZone("Physics");
-    std::this_thread::sleep_for(std::chrono::milliseconds(7));
-    _simProfiler->endFrameZone("Physics");
-    _simProfiler->endFrame();
+void SimulationEngine::_lockedSimulation() noexcept {
+    auto currentTimestamp = time::Timestamp::now();
+    auto frameTime = time::FrameTime::fromDeltaTime(currentTimestamp, _previousTimestamp);
+    _previousTimestamp = currentTimestamp;
+
+    _accumulator += std::min(frameTime.deltaTime.asSeconds(), 0.25);
+    while (_accumulator >= _baseDt) {
+        ZoneScopedN("SimulationEngine::_simulation");
+        _simProfiler->beginFrame();
+        _simProfiler->beginFrameZone("simulation");
+        _accumulator -= _baseDt;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
+
+        // // physics240Hz.step(BASE_DT);
+        // // if (tick % 2 == 0)
+        // //     system120Hz.step(BASE_DT * 2);
+        // // if (tick % 4 == 0)
+        // //     system60Hz.step(BASE_DT * 4);
+
+        // // tick++;
+        _simProfiler->endFrameZone("simulation");
+        _simProfiler->beginFrameZone("physics");
+        std::this_thread::sleep_for(std::chrono::milliseconds(7));
+        _simProfiler->endFrameZone("physics");
+        _simProfiler->endFrame();
+    }
+}
+
+void SimulationEngine::_unlockedSimulation() noexcept {}
+
+void SimulationEngine::_calculateBaseDt(int frequency) noexcept {
+    if (frequency > _maxFrequency) {
+        _baseDt = 1.0 / frequency;
+        _maxFrequency = frequency;
+    }
 }

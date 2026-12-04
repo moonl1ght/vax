@@ -7,7 +7,10 @@ namespace vax::sim {
 
 class SceneSnapshotExchange final {
   public:
-    explicit SceneSnapshotExchange() noexcept {};
+    explicit SceneSnapshotExchange(scene::SceneSnapshot& sceneSnapshot) noexcept {
+        _sceneSnapshotTripleBuffer = std::make_unique<scene::SceneSnapshotTripleBuffer>(sceneSnapshot);
+        _sceneSnapshotWriter = std::make_unique<scene::SceneSnapshotWriter>(*_sceneSnapshotTripleBuffer);
+    };
 
     ~SceneSnapshotExchange() noexcept = default;
 
@@ -15,6 +18,8 @@ class SceneSnapshotExchange final {
     SceneSnapshotExchange(SceneSnapshotExchange&&) noexcept = default;
     SceneSnapshotExchange& operator=(const SceneSnapshotExchange&) = delete;
     SceneSnapshotExchange& operator=(SceneSnapshotExchange&&) noexcept = default;
+
+    const scene::SceneSnapshot& acquireSceneSnapshot() noexcept;
 
   private:
     std::unique_ptr<scene::SceneSnapshotTripleBuffer> _sceneSnapshotTripleBuffer;

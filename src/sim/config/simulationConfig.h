@@ -6,19 +6,17 @@ namespace vax::sim {
 
 struct SimulationConfig final {
     enum class Mode {
-        UNCAPPED, // no fps limit
-        LOCKED,   // fixed fps
+        UNLOCKED, // no RTF limit
+        LOCKED,   // RTF = 1
     };
 
     static SimulationConfig defaultConfig() noexcept { return SimulationConfig{}; }
 
     bool enableThreadAffinity = false;
 
-    std::optional<physics::PhysicsConfig> physicsConfig;
+    std::optional<physics::PhysicsConfig> physicsConfig = physics::PhysicsConfig::defaultConfig();
 
-    Mode loopMode = Mode::UNCAPPED;
-
-    float fixedFps = 60.0f;
+    Mode loopMode = Mode::LOCKED;
 };
 
 } // namespace vax::sim

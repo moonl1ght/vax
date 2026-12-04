@@ -8,7 +8,7 @@ namespace vax::sim {
 struct SimulationStats final {
     dev::FrameProfiler::FrameInfo simulationFrameInfo = {};
     std::vector<dev::FrameProfiler::FrameZoneInfo> frameZoneInfos;
-    SimulationConfig::Mode loopMode = SimulationConfig::Mode::UNCAPPED;
+    SimulationConfig::Mode loopMode = SimulationConfig::Mode::LOCKED;
     float fixedFps = 0.0f;
     float realTimeFactor = 0.0f;
 };

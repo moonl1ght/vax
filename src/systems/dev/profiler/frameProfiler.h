@@ -80,7 +80,7 @@ class FrameProfiler final : public Profiler {
     FrameZoneLevels _frameZoneInfos;
 
     std::vector<Profiler::Duration> _windowFrameDurations;
-    Profiler::Duration _windowTime = Profiler::Duration::zero();
+    Profiler::TimePoint _windowStart{};
     FrameInfo::FrameStats _windowStats;
 
     Profiler::Duration _allTimeMinDuration = Profiler::Duration::max();
@@ -89,7 +89,7 @@ class FrameProfiler final : public Profiler {
     Range _allTimeP95FpsRange;
     Range _allTimeP99FpsRange;
 
-    bool _addFrameToWindow(Profiler::Duration duration) noexcept;
+    bool _addFrameToWindow(Profiler::TimePoint frameEnd, Profiler::Duration duration) noexcept;
 
     void _addWindowToAllTime() noexcept;
 

@@ -7,7 +7,7 @@ bool ValueAnimation::updateImpl(const vax::time::FrameTime& frameTime) {
     if (_isCompleted)
         return true;
     _isStarted = true;
-    _currentDuration += frameTime.deltaTime;
+    _currentDuration += static_cast<float>(frameTime.deltaTime.asSeconds());
     _calculateInterpolatedValue();
     for (auto& animationHandler : _animationHandlers) {
         animationHandler(_currentValue);

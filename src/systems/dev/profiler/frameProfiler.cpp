@@ -68,7 +68,7 @@ FrameProfiler::FrameInfo FrameProfiler::endFrame(const Profiler::TimePoint& star
     FrameInfo frameInfo{duration, _toFps(duration)};
     _allTimeMinDuration = std::min(_allTimeMinDuration, duration);
     _allTimeMaxDuration = std::max(_allTimeMaxDuration, duration);
-    if (_addFrameToWindow(duration)) {
+    if (_addFrameToWindow(startTime + duration, duration)) {
         _addWindowToAllTime();
     }
 
@@ -81,7 +81,6 @@ FrameProfiler::FrameInfo FrameProfiler::endFrame(const Profiler::TimePoint& star
 
 void FrameProfiler::resetWindowStats() noexcept {
     _windowFrameDurations.clear();
-    _windowTime = Profiler::Duration::zero();
     _windowStats = {};
 }
 
@@ -98,10 +97,12 @@ void FrameProfiler::resetAllTimeStats() noexcept {
     }
 }
 
-bool FrameProfiler::_addFrameToWindow(Profiler::Duration duration) noexcept {
+bool FrameProfiler::_addFrameToWindow(Profiler::TimePoint frameEnd, Profiler::Duration duration) noexcept {
+    if (_windowFrameDurations.empty()) {
+        _windowStart = frameEnd - duration;
+    }
     _windowFrameDurations.push_back(duration);
-    _windowTime += duration;
-    if (_windowTime < WINDOW_DURATION && _windowFrameDurations.size() < MAX_WINDOW_FRAMES) {
+    if (frameEnd - _windowStart < WINDOW_DURATION && _windowFrameDurations.size() < MAX_WINDOW_FRAMES) {
         return false;
     }
 
@@ -124,7 +125,6 @@ bool FrameProfiler::_addFrameToWindow(Profiler::Duration duration) noexcept {
     _windowStats.p99Fps = _toFps(*p99It);
 
     _windowFrameDurations.clear();
-    _windowTime = Profiler::Duration::zero();
     return true;
 }
 

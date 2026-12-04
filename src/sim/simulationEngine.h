@@ -9,7 +9,6 @@
 #include "physicsEngine.h"
 #include "sceneSnapshot.h"
 #include "sceneSnapshotExchange.h"
-#include "sceneSnapshotWriter.h"
 #include "simProfiler.h"
 #include "simulationConfig.h"
 #include "simulationScene.h"
@@ -65,6 +64,8 @@ class SimulationEngine {
   private:
     dev::Logger _logger = dev::Logger("SimulationEngine");
 
+    SimulationConfig _config;
+
     std::atomic<State> _state{State::NOT_STARTED};
 
     std::shared_ptr<gfx::AssetsLibrary> _assetsLibrary;
@@ -73,19 +74,24 @@ class SimulationEngine {
 
     std::unique_ptr<scene::SimulationScene> _simulationScene;
 
-    std::unique_ptr<scene::SceneSnapshotTripleBuffer> _sceneSnapshotTripleBuffer;
-
-    std::unique_ptr<scene::SceneSnapshotWriter> _sceneSnapshotWriter;
-
     std::unique_ptr<sim::SceneSnapshotExchange> _sceneSnapshotExchange;
 
     std::unique_ptr<core::Thread> _thread;
 
     std::unique_ptr<sim::SimProfiler> _simProfiler;
 
+    time::Timestamp _previousTimestamp;
+    double _accumulator = 0.0;
+    int _maxFrequency = 60;
+    double _baseDt = 1.0 / _maxFrequency;
+
     void _stop() noexcept;
 
-    void _simulation() noexcept;
+    void _lockedSimulation() noexcept;
+
+    void _unlockedSimulation() noexcept;
+
+    void _calculateBaseDt(int frequency) noexcept;
 };
 
 } // namespace vax::sim

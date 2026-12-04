@@ -73,28 +73,39 @@ void SimStatsView::_showContents() {
 }
 
 void SimStatsView::_showLoopMode() const {
-    switch (_stats.loopMode) {
-    case sim::SimulationConfig::Mode::UNCAPPED:
-        ImGui::Text("Mode: Uncapped (target %.0f FPS)", _stats.fixedFps);
-        break;
-    case sim::SimulationConfig::Mode::LOCKED:
-        ImGui::Text("Mode: Locked (%.0f FPS)", _stats.fixedFps);
-        break;
-    }
-
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
-    const float rtf = _stats.realTimeFactor;
-    const bool isLocked = _stats.loopMode == sim::SimulationConfig::Mode::LOCKED;
-    const float yellowFrom = isLocked ? 0.95f : 0.85f;
-    const float redFrom = isLocked ? 1.0f : 0.95f;
-
     const ImVec4 green(0.42f, 0.80f, 0.45f, 1.0f);
     const ImVec4 yellow(0.90f, 0.75f, 0.30f, 1.0f);
     const ImVec4 red(0.90f, 0.35f, 0.35f, 1.0f);
-    const ImVec4 rtfColor = rtf > redFrom ? red : rtf >= yellowFrom ? yellow : green;
-    ImGui::TextColored(rtfColor, "RTF: %.2f", rtf);
+    const auto separator = []() {
+        ImGui::SameLine();
+        ImGui::TextDisabled("|");
+        ImGui::SameLine();
+    };
+
+    switch (_stats.loopMode) {
+    case sim::SimulationConfig::Mode::LOCKED: {
+        const float load = _stats.realTimeFactor;
+        ImGui::Text("Mode: Locked");
+        separator();
+        ImGui::Text("Max: %d Hz", static_cast<int>(_stats.fixedFps));
+        separator();
+        const ImVec4 loadColor = load > 1.0f ? red : load >= 0.85f ? yellow : green;
+        ImGui::TextColored(loadColor, "Load: %.0f%%", 100.0f * load);
+        if (load > 1.0f) {
+            separator();
+            ImGui::TextColored(red, "Real time speed: %.2fx", 1.0f / load);
+        }
+        break;
+    }
+    case sim::SimulationConfig::Mode::UNLOCKED: {
+        const float rtf = _stats.realTimeFactor;
+        ImGui::Text("Mode: Unlocked");
+        separator();
+        const ImVec4 rtfColor = rtf > 0.95f ? red : rtf >= 0.85f ? yellow : green;
+        ImGui::TextColored(rtfColor, "RTF: %.2f", rtf);
+        break;
+    }
+    }
 }
 
 void SimStatsView::_showFrameStats() const {

@@ -22,6 +22,7 @@ class App final {
     dev::Logger _logger = dev::Logger("App");
 
     InputController _inputController;
+    time::Timestamp _previousTimestamp;
     time::FrameTime _frameTime;
 
     std::unique_ptr<editor::Editor> _editor;

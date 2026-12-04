@@ -111,14 +111,8 @@ void App::_mainLoop() {
 }
 
 void App::_updateTimestamp() {
-    static auto startTime = std::chrono::high_resolution_clock::now();
-    static auto previousTime = std::chrono::high_resolution_clock::now();
-    auto currentTime = std::chrono::high_resolution_clock::now();
-    _frameTime.timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(currentTime - startTime);
-    _frameTime.deltaTimePrecise = std::chrono::duration_cast<std::chrono::nanoseconds>(currentTime - previousTime);
-    _frameTime.deltaTime =
-        std::chrono::duration<float, std::chrono::seconds::period>(currentTime - previousTime).count();
-    _frameTime.fps = 1.0f / _frameTime.deltaTime;
-    ++_frameTime.frameCount;
-    previousTime = currentTime;
+    auto currentTimestamp = time::Timestamp::now();
+    auto deltaTime = time::FrameTime::fromDeltaTime(currentTimestamp, _previousTimestamp);
+    _previousTimestamp = time::Timestamp::now();
+    _frameTime = deltaTime;
 }

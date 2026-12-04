@@ -102,31 +102,31 @@ void PhysicsEngine::_loadPhysics() noexcept {
 
 void PhysicsEngine::step(const vax::time::FrameTime& frameTime) noexcept {
 
-    auto frameDeltaTime = frameTime.deltaTimePrecise;
+    // auto frameDeltaTime = frameTime.deltaTimePrecise;
 
-    if (frameDeltaTime > MAX_ACCUMULATED_TIME) [[unlikely]] {
-        frameDeltaTime = MAX_ACCUMULATED_TIME;
-    }
+    // if (frameDeltaTime > MAX_ACCUMULATED_TIME) [[unlikely]] {
+    //     frameDeltaTime = MAX_ACCUMULATED_TIME;
+    // }
 
-    _accumulatedTime += frameDeltaTime;
+    // _accumulatedTime += frameDeltaTime;
 
-    while (_accumulatedTime >= FIXED_STEP) [[likely]] {
-        _accumulatedTime -= FIXED_STEP;
+    // while (_accumulatedTime >= FIXED_STEP) [[likely]] {
+    //     _accumulatedTime -= FIXED_STEP;
 
-        collisionDetector.buildDynamicAABB(_bodyStorage, FIXED_DT);
-        collisionDetector.findCollisionPairs(_bodyStorage);
+    //     collisionDetector.buildDynamicAABB(_bodyStorage, FIXED_DT);
+    //     collisionDetector.findCollisionPairs(_bodyStorage);
 
-        for (int i = 0; i < substeps; ++i) {
-            kinematicsSystem.step(_bodyStorage, sdt);
-            collisionDetector.detectCollisions(_bodyStorage);
-            auto& contacts = collisionDetector.getContactConstraints();
-            xpbdSolver.solve(_bodyStorage, contacts, sdt);
-            kinematicsSystem.updateVelocities(_bodyStorage, sdt);
-            xpbdSolver.solveVelocities(_bodyStorage, contacts, kinematicsSystem.getGravity(), sdt);
-        }
-    }
+    //     for (int i = 0; i < substeps; ++i) {
+    //         kinematicsSystem.step(_bodyStorage, sdt);
+    //         collisionDetector.detectCollisions(_bodyStorage);
+    //         auto& contacts = collisionDetector.getContactConstraints();
+    //         xpbdSolver.solve(_bodyStorage, contacts, sdt);
+    //         kinematicsSystem.updateVelocities(_bodyStorage, sdt);
+    //         xpbdSolver.solveVelocities(_bodyStorage, contacts, kinematicsSystem.getGravity(), sdt);
+    //     }
+    // }
 
-    float alpha = static_cast<float>(_accumulatedTime.count()) / FIXED_STEP.count();
+    // float alpha = static_cast<float>(_accumulatedTime.count()) / FIXED_STEP.count();
 
-    physicsWorldUpdater.update(*_world, _bodyStorage);
+    // physicsWorldUpdater.update(*_world, _bodyStorage);
 }
