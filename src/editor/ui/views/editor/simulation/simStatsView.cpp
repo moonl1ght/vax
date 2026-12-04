@@ -2,7 +2,9 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <imgui.h>
 #include <string>
 
@@ -40,7 +42,7 @@ void SimStatsView::updateUI(const vax::time::FrameTime& frameTime) {
     const ImGuiViewport* mainViewport = ImGui::GetMainViewport();
 
     ImGui::SetNextWindowPos(mainViewport->GetCenter(), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(800, 600), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(1200, 800), ImGuiCond_FirstUseEver);
 
     ImGuiWindowClass windowClass;
     windowClass.ViewportFlagsOverrideSet = ImGuiViewportFlags_NoAutoMerge;
@@ -69,6 +71,7 @@ void SimStatsView::_showContents() {
 
     const auto& frameInfo = _stats.simulationFrameInfo;
     ImGui::Text("Simulation frame: %.3f ms, FPS: %d", toMs(frameInfo.duration), frameInfo.fps);
+    _showLoopMode();
     ImGui::Separator();
 
     if (ImGui::BeginTabBar("SimStatsTabs")) {
@@ -82,6 +85,31 @@ void SimStatsView::_showContents() {
         }
         ImGui::EndTabBar();
     }
+}
+
+void SimStatsView::_showLoopMode() const {
+    switch (_stats.loopMode) {
+    case sim::SimulationConfig::Mode::UNCAPPED:
+        ImGui::Text("Mode: Uncapped (target %.0f FPS)", _stats.fixedFps);
+        break;
+    case sim::SimulationConfig::Mode::LOCKED:
+        ImGui::Text("Mode: Locked (%.0f FPS)", _stats.fixedFps);
+        break;
+    }
+
+    ImGui::SameLine();
+    ImGui::TextDisabled("|");
+    ImGui::SameLine();
+    const float rtf = _stats.realTimeFactor;
+    const bool isLocked = _stats.loopMode == sim::SimulationConfig::Mode::LOCKED;
+    const float yellowFrom = isLocked ? 0.95f : 0.85f;
+    const float redFrom = isLocked ? 1.0f : 0.95f;
+
+    const ImVec4 green(0.42f, 0.80f, 0.45f, 1.0f);
+    const ImVec4 yellow(0.90f, 0.75f, 0.30f, 1.0f);
+    const ImVec4 red(0.90f, 0.35f, 0.35f, 1.0f);
+    const ImVec4 rtfColor = rtf > redFrom ? red : rtf >= yellowFrom ? yellow : green;
+    ImGui::TextColored(rtfColor, "RTF: %.2f", rtf);
 }
 
 void SimStatsView::_showFrameStats() const {
@@ -126,23 +154,40 @@ void SimStatsView::_showZones() const {
         return;
     }
 
+    const bool isLocked = _stats.loopMode == sim::SimulationConfig::Mode::LOCKED && _stats.fixedFps > 0.0f;
+    const float budgetMs = isLocked ? 1000.0f / _stats.fixedFps : frameMs;
+    const float scaleMs = std::max(frameMs, budgetMs);
+    const float percentBaseMs = isLocked ? budgetMs : frameMs;
+    const char* percentLabel = isLocked ? "% of budget" : "% of frame";
+
     constexpr float barHeight = 36.0f;
     constexpr float barRounding = 6.0f;
     constexpr float zoneRounding = 4.0f;
     constexpr float zoneGap = 1.0f;
+    constexpr ImU32 freeColor = IM_COL32(106, 190, 115, 70);
+    constexpr ImU32 overBudgetColor = IM_COL32(230, 60, 60, 70);
+    constexpr ImU32 overBudgetBorderColor = IM_COL32(230, 60, 60, 255);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const float width = std::max(ImGui::GetContentRegionAvail().x, 1.0f);
+    const ImVec2 barMax(origin.x + width, origin.y + barHeight);
     ImGui::InvisibleButton("##simZonesTimeline", ImVec2(width, barHeight));
 
     ImDrawList* drawList = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(
-        origin, ImVec2(origin.x + width, origin.y + barHeight), IM_COL32(45, 45, 48, 255), barRounding
-    );
+    drawList->AddRectFilled(origin, barMax, IM_COL32(45, 45, 48, 255), barRounding);
 
-    const auto toX = [&](float ms) { return origin.x + width * std::clamp(ms / frameMs, 0.0f, 1.0f); };
+    const auto toX = [&](float ms) { return origin.x + width * std::clamp(ms / scaleMs, 0.0f, 1.0f); };
+    const auto drawCenteredLabel = [&](float x0, float x1, const char* text, ImU32 color) {
+        const ImVec2 textSize = ImGui::CalcTextSize(text);
+        if (textSize.x + 6.0f <= x1 - x0) {
+            drawList->AddText(
+                ImVec2(x0 + (x1 - x0 - textSize.x) * 0.5f, origin.y + (barHeight - textSize.y) * 0.5f), color, text
+            );
+        }
+    };
 
     float offsetMs = 0.0f;
     std::size_t zoneIndex = 0;
+    bool isZoneHovered = false;
     for (const auto& [name, zoneInfo] : zones) {
         const float durationMs = toMs(zoneInfo.duration);
         const float x0 = toX(offsetMs);
@@ -162,14 +207,49 @@ void SimStatsView::_showZones() const {
         }
 
         if (ImGui::IsMouseHoveringRect(zoneMin, zoneMax)) {
-            ImGui::SetTooltip("%s\n%.3f ms (%.1f%% of frame)", name.c_str(), durationMs, 100.0f * durationMs / frameMs);
+            isZoneHovered = true;
+            ImGui::SetTooltip(
+                "%s\n%.3f ms (%.1f%%%s)",
+                name.c_str(),
+                durationMs,
+                100.0f * durationMs / percentBaseMs,
+                percentLabel + 1
+            );
         }
     }
+
+    char label[48];
+    if (isLocked && frameMs <= budgetMs) {
+        const float freeMs = budgetMs - frameMs;
+        const ImVec2 freeMin(toX(frameMs), origin.y);
+        const ImVec2 freeMax(barMax.x, barMax.y);
+        drawList->AddRectFilled(freeMin, freeMax, freeColor, zoneRounding);
+        std::snprintf(label, sizeof(label), "free %.2f ms", freeMs);
+        drawCenteredLabel(freeMin.x, freeMax.x, label, IM_COL32(200, 230, 200, 255));
+        if (ImGui::IsMouseHoveringRect(freeMin, freeMax)) {
+            ImGui::SetTooltip("Free\n%.3f ms (%.1f%% of budget)", freeMs, 100.0f * freeMs / budgetMs);
+        }
+    } else if (isLocked) {
+        const float overMs = frameMs - budgetMs;
+        const float budgetX = toX(budgetMs);
+        const ImVec2 overMin(budgetX, origin.y);
+        drawList->AddRectFilled(overMin, barMax, overBudgetColor, barRounding, ImDrawFlags_RoundCornersRight);
+        drawList->AddLine(ImVec2(budgetX, origin.y - 2.0f), ImVec2(budgetX, barMax.y + 2.0f), IM_COL32_WHITE, 2.0f);
+        drawList->AddRect(origin, barMax, overBudgetBorderColor, barRounding, 0, 2.0f);
+        if (!isZoneHovered && ImGui::IsMouseHoveringRect(overMin, barMax)) {
+            ImGui::SetTooltip("Over budget\n%.3f ms (%.1f%% of budget)", overMs, 100.0f * overMs / budgetMs);
+        }
+    }
+
+    ImGui::TextDisabled("0 ms");
+    std::snprintf(label, sizeof(label), isLocked ? "budget %.2f ms" : "%.2f ms", isLocked ? budgetMs : frameMs);
+    ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(label).x, 0.0f));
+    ImGui::TextDisabled("%s", label);
 
     if (ImGui::BeginTable("SimZones", 5, TABLE_FLAGS)) {
         ImGui::TableSetupColumn("Zone", ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableSetupColumn("ms", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("% of frame", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn(percentLabel, ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableSetupColumn("Min ms", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableSetupColumn("Max ms", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableHeadersRow();
@@ -193,7 +273,7 @@ void SimStatsView::_showZones() const {
             ImGui::TableNextColumn();
             ImGui::Text("%.3f", durationMs);
             ImGui::TableNextColumn();
-            ImGui::Text("%.1f", 100.0f * durationMs / frameMs);
+            ImGui::Text("%.1f", 100.0f * durationMs / percentBaseMs);
             ImGui::TableNextColumn();
             ImGui::Text("%.3f", toMs(zoneInfo.durationRange.min));
             ImGui::TableNextColumn();
@@ -207,7 +287,20 @@ void SimStatsView::_showZones() const {
         ImGui::TableNextColumn();
         ImGui::TextDisabled("%.3f", untrackedMs);
         ImGui::TableNextColumn();
-        ImGui::TextDisabled("%.1f", 100.0f * untrackedMs / frameMs);
+        ImGui::TextDisabled("%.1f", 100.0f * untrackedMs / percentBaseMs);
+
+        if (isLocked) {
+            const bool overBudget = frameMs > budgetMs;
+            const float restMs = std::abs(budgetMs - frameMs);
+            const ImVec4 restColor = overBudget ? ImVec4(0.90f, 0.35f, 0.35f, 1.0f) : ImVec4(0.42f, 0.80f, 0.45f, 1.0f);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextColored(restColor, "%s", overBudget ? "over budget" : "free");
+            ImGui::TableNextColumn();
+            ImGui::TextColored(restColor, "%.3f", restMs);
+            ImGui::TableNextColumn();
+            ImGui::TextColored(restColor, "%.1f", 100.0f * restMs / budgetMs);
+        }
 
         ImGui::EndTable();
     }

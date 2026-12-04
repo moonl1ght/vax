@@ -50,6 +50,8 @@ class SimStatsView final : public View {
 
     void _showContents();
 
+    void _showLoopMode() const;
+
     void _showFrameStats() const;
 
     void _showZones() const;

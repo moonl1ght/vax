@@ -29,6 +29,10 @@ class SimProfiler final {
 
     void endFrameZone(const std::string& name) noexcept;
 
+    void setLoopMode(SimulationConfig::Mode loopMode) noexcept;
+
+    void setFixedFps(float fixedFps) noexcept;
+
     const sim::SimulationStats& acquireSimulationStats() noexcept;
 
   private:

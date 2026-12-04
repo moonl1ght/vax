@@ -7,6 +7,8 @@ void SimProfiler::beginFrame() noexcept { _simulationFrameStartTime = _simulatio
 
 void SimProfiler::endFrame() noexcept {
     _simulationStats.simulationFrameInfo = _simulationFrameProfiler->endFrame(_simulationFrameStartTime);
+    const float frameSeconds = std::chrono::duration<float>(_simulationStats.simulationFrameInfo.duration).count();
+    _simulationStats.realTimeFactor = _simulationStats.fixedFps * frameSeconds;
     _simulationStatsTripleBuffer->write([&](auto& simStats, std::size_t index) { simStats = _simulationStats; });
 }
 
@@ -28,3 +30,7 @@ void SimProfiler::endFrameZone(const std::string& name) noexcept {
     auto frameZoneInfo = _simulationFrameProfiler->endFrameZone(name);
     _simulationStats.frameZoneInfos[_frameZoneInfosIndex[name]].second = frameZoneInfo;
 }
+
+void SimProfiler::setLoopMode(SimulationConfig::Mode loopMode) noexcept { _simulationStats.loopMode = loopMode; }
+
+void SimProfiler::setFixedFps(float fixedFps) noexcept { _simulationStats.fixedFps = fixedFps; }

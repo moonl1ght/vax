@@ -12,6 +12,8 @@ bool SimulationEngine::setup(
     auto sceneSnapshot = scene::SceneSnapshot();
     sceneSnapshot.capture(*simulationScene);
     _simProfiler = std::make_unique<sim::SimProfiler>();
+    _simProfiler->setLoopMode(config.loopMode);
+    _simProfiler->setFixedFps(config.fixedFps);
     _sceneSnapshotTripleBuffer = std::make_unique<scene::SceneSnapshotTripleBuffer>(sceneSnapshot);
     _sceneSnapshotWriter = std::make_unique<scene::SceneSnapshotWriter>(*_sceneSnapshotTripleBuffer);
     _assetsLibrary = std::move(assetsLibrary);
@@ -102,10 +104,10 @@ void SimulationEngine::_simulation() noexcept {
     ZoneScopedN("SimulationEngine::_simulation");
     _simProfiler->beginFrame();
     _simProfiler->beginFrameZone("Simulation");
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    std::this_thread::sleep_for(std::chrono::milliseconds(3));
     _simProfiler->endFrameZone("Simulation");
     _simProfiler->beginFrameZone("Physics");
-    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    std::this_thread::sleep_for(std::chrono::milliseconds(7));
     _simProfiler->endFrameZone("Physics");
     _simProfiler->endFrame();
 }
