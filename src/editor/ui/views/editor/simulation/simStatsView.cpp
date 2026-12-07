@@ -178,6 +178,8 @@ void SimStatsView::_showZones() const {
 
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
+            ImGui::Text("%*s", zone.depth * 2, "");
+            ImGui::SameLine(0.0f, 0.0f);
             ImGui::PushID(zone.name.c_str());
             ImGui::ColorButton(
                 "##zoneColor",
