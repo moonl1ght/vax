@@ -1,14 +1,22 @@
 #pragma once
 
 #include "logger.h"
+#include "sceneSnapshotExchange.h"
 #include "simProfiler.h"
 #include "tick.h"
+#include "worldUpdater.h"
 
 namespace vax::sim {
 
 class SystemsScheduler final {
   public:
-    SystemsScheduler() = default;
+    struct SchedulerContext final {
+        time::DeltaTime dt;
+        sim::SceneSnapshotExchange* sceneSnapshotExchange;
+        scene::SimulationScene* simulationScene;
+    };
+
+    explicit SystemsScheduler() noexcept { _worldUpdater = std::make_unique<vax::ecs::WorldUpdater>(); }
 
     ~SystemsScheduler() = default;
 
@@ -20,11 +28,11 @@ class SystemsScheduler final {
         _systems.push_back(slot);
     }
 
-    void step(time::DeltaTime dt) noexcept;
+    void step(const SchedulerContext& schedulerContext) noexcept;
 
-    void setSimProfiler(sim::SimProfiler* simProfiler) {
-        _simProfiler = simProfiler;
-        _simProfiler->setFixedFps(_maxFrequency);
+    void setProfiler(sim::SimProfiler* profiler) {
+        _profiler = profiler;
+        _profiler->setFixedFps(_maxFrequency);
     }
 
   private:
@@ -39,7 +47,9 @@ class SystemsScheduler final {
 
     dev::Logger _logger = dev::Logger("SystemsScheduler");
 
-    sim::SimProfiler* _simProfiler;
+    std::unique_ptr<vax::ecs::WorldUpdater> _worldUpdater;
+
+    sim::SimProfiler* _profiler;
 
     std::vector<SystemSlot> _systems;
     time::DeltaTime _accumulator = 0.0;

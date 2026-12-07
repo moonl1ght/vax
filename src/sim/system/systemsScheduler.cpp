@@ -4,23 +4,28 @@
 using namespace vax;
 using namespace vax::sim;
 
-void SystemsScheduler::step(time::DeltaTime dt) noexcept {
-    _accumulator += std::min(dt, MAX_DELTA_TIME);
+void SystemsScheduler::step(const SchedulerContext& schedulerContext) noexcept {
+    _accumulator += std::min(schedulerContext.dt, MAX_DELTA_TIME);
     while (_accumulator >= _baseDt) {
         ZoneScopedN("SimulationEngine::_simulation");
-        _simProfiler->beginFrame();
+        _profiler->beginFrame();
         _accumulator -= _baseDt;
 
         for (auto& system : _systems) {
             system.accumulator += system.frequency;
             if (system.accumulator >= _maxFrequency) {
-                _simProfiler->beginFrameZone(system.name);
+                _profiler->beginFrameZone(system.name);
                 system.accumulator -= _maxFrequency;
                 system.stepFunc(system.instance);
-                _simProfiler->endFrameZone(system.name);
+                _profiler->endFrameZone(system.name);
             }
         }
 
-        _simProfiler->endFrame();
+        _profiler->beginFrameZone("sync scene snapshot");
+        _worldUpdater->updateTransforms(schedulerContext.simulationScene->getWorld());
+        schedulerContext.sceneSnapshotExchange->writeSceneSnapshot(*schedulerContext.simulationScene);
+        _worldUpdater->finilize(schedulerContext.simulationScene->getWorld());
+        _profiler->endFrameZone("sync scene snapshot");
+        _profiler->endFrame();
     }
 }

@@ -2,7 +2,7 @@
 
 #include "world.h"
 
-namespace vax::gfx {
+namespace vax::ecs {
 
 class WorldUpdater final {
   public:
@@ -17,6 +17,8 @@ class WorldUpdater final {
 
     void updateTransforms(ecs::World& world) noexcept;
 
+    void finilize(ecs::World& world) noexcept;
+
   private:
     std::vector<ecs::Entity> _dirtyEntities;
     std::vector<ecs::Entity> _subtreeStack;
@@ -26,4 +28,4 @@ class WorldUpdater final {
     void _updateSubtreeTransforms(ecs::World& world, ecs::Entity root) noexcept;
 };
 
-} // namespace vax::gfx
+} // namespace vax::ecs

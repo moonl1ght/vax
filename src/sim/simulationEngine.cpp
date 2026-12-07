@@ -42,7 +42,7 @@ bool SimulationEngine::setup(
         }
     }
     _previousTimestamp = time::Timestamp::now();
-    _systemsScheduler->setSimProfiler(_simProfiler.get());
+    _systemsScheduler->setProfiler(_simProfiler.get());
     return true;
 }
 
@@ -114,7 +114,12 @@ void SimulationEngine::_lockedSimulation() noexcept {
     auto frameTime = time::FrameTime::fromDeltaTime(currentTimestamp, _previousTimestamp);
     _previousTimestamp = currentTimestamp;
 
-    _systemsScheduler->step(frameTime.deltaTime.asSeconds());
+    SystemsScheduler::SchedulerContext schedulerContext{
+        .dt = static_cast<time::DeltaTime>(frameTime.deltaTime.asSeconds()),
+        .sceneSnapshotExchange = _sceneSnapshotExchange.get(),
+        .simulationScene = _simulationScene.get(),
+    };
+    _systemsScheduler->step(schedulerContext);
 }
 
 void SimulationEngine::_unlockedSimulation() noexcept {}

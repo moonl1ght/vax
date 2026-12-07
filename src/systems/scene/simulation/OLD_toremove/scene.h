@@ -56,7 +56,7 @@ class Scene final : public app::InputController::Observer {
         , _drawAssembler(std::move(drawAssembler))
         , _resourceManager(resourceManager) {
         _indirectDrawController = std::make_unique<IndirectDrawController>(*_vkEngine.get().device);
-        _worldUpdater = std::make_unique<gfx::WorldUpdater>();
+        _worldUpdater = std::make_unique<vax::ecs::WorldUpdater>();
     };
 
     ~Scene() {
@@ -122,7 +122,7 @@ class Scene final : public app::InputController::Observer {
 
     std::unique_ptr<IndirectDrawController> _indirectDrawController;
     std::unique_ptr<vax::gfx::DrawAssembler> _drawAssembler;
-    std::unique_ptr<gfx::WorldUpdater> _worldUpdater;
+    std::unique_ptr<vax::ecs::WorldUpdater> _worldUpdater;
     std::unique_ptr<vax::ecs::World> _gizmoWorld;
 
     std::shared_ptr<vax::ecs::World> _world = nullptr;

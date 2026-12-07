@@ -4,11 +4,10 @@
 #include "world.h"
 
 using namespace vax;
-using namespace vax::gfx;
+using namespace vax::ecs;
 
 void WorldUpdater::updateTransforms(ecs::World& world) noexcept {
     ZoneScopedN("DrawAssembler::updateTransforms");
-    _dirtyEntities.clear();
     world.eachComponentEntity<ecs::TransformDirtyComponent>([&](ecs::Entity entity, ecs::TransformDirtyComponent&) {
         _dirtyEntities.push_back(entity);
     });
@@ -22,10 +21,14 @@ void WorldUpdater::updateTransforms(ecs::World& world) noexcept {
         }
         _updateSubtreeTransforms(world, entity);
     }
+}
 
+void WorldUpdater::finilize(ecs::World& world) noexcept {
     for (ecs::Entity entity : _dirtyEntities) {
         world.removeComponentFor<ecs::TransformDirtyComponent>(entity);
     }
+    _dirtyEntities.clear();
+    _subtreeStack.clear();
 }
 
 bool WorldUpdater::_hasDirtyParent(const vax::ecs::World& world, vax::ecs::Entity entity) const noexcept {
@@ -40,7 +43,6 @@ bool WorldUpdater::_hasDirtyParent(const vax::ecs::World& world, vax::ecs::Entit
 }
 
 void WorldUpdater::_updateSubtreeTransforms(ecs::World& world, ecs::Entity root) noexcept {
-    _subtreeStack.clear();
     _subtreeStack.push_back(root);
     while (!_subtreeStack.empty()) {
         ecs::Entity entity = _subtreeStack.back();

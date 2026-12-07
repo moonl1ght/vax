@@ -21,6 +21,8 @@ class SceneSnapshotExchange final {
 
     const scene::SceneSnapshot& acquireSceneSnapshot() noexcept;
 
+    void writeSceneSnapshot(const scene::SimulationScene& simulationScene) noexcept;
+
   private:
     std::unique_ptr<scene::SceneSnapshotTripleBuffer> _sceneSnapshotTripleBuffer;
 

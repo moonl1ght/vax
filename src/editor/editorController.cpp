@@ -32,6 +32,12 @@ void EditorController::onKeyEvent(const app::KeyEvent& keyEvent) {}
 
 void EditorController::draw(const time::FrameTime& frameTime) noexcept {
     auto& sceneSnapshot = _simulationEngine->acquireSceneSnapshot();
+    // for (const auto& entity : sceneSnapshot.getWorldSnapshot().getEntities()) {
+    //     std::cout << entity.worldTransform.modelMatrix[0][0] << " " << entity.worldTransform.modelMatrix[0][1] << " " << entity.worldTransform.modelMatrix[0][2] << " " << entity.worldTransform.modelMatrix[0][3] << std::endl;
+    //     std::cout << entity.worldTransform.modelMatrix[1][0] << " " << entity.worldTransform.modelMatrix[1][1] << " " << entity.worldTransform.modelMatrix[1][2] << " " << entity.worldTransform.modelMatrix[1][3] << std::endl;
+    //     std::cout << entity.worldTransform.modelMatrix[2][0] << " " << entity.worldTransform.modelMatrix[2][1] << " " << entity.worldTransform.modelMatrix[2][2] << " " << entity.worldTransform.modelMatrix[2][3] << std::endl;
+    //     std::cout << entity.worldTransform.modelMatrix[3][0] << " " << entity.worldTransform.modelMatrix[3][1] << " " << entity.worldTransform.modelMatrix[3][2] << " " << entity.worldTransform.modelMatrix[3][3] << std::endl;
+    // }
     _editorScene.get()->setSimulationSceneSnapshot(&sceneSnapshot);
     _editorRenderer.get().update(_editorScene.get());
     auto renderResult = _editorRenderer.get().render(_editorScene.get());

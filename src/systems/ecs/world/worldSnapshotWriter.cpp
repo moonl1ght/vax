@@ -6,10 +6,14 @@ using namespace vax::ecs;
 
 void WorldSnapshotWriter::write(WorldSnapshot& snapshot, uint32_t slotIndex, const ecs::World& world) noexcept {
     const uint8_t slotMask = 1u << slotIndex;
+    if (_entityPendingUpdateMasks.size() != snapshot.getEntities().size()) [[unlikely]] {
+        _entityPendingUpdateMasks.resize(snapshot.getEntities().size(), AllSlotsMask);
+    }
     for (size_t i = 0; i < snapshot.getEntities().size(); ++i) {
         const auto& snapshotEntity = snapshot.getEntities()[i];
         auto isDirty = world.hasComponent<ecs::TransformDirtyComponent>(snapshotEntity.entity);
         auto worldTransform = world.getComponentFor<ecs::WorldTransformComponent>(snapshotEntity.entity);
+        
         if (!worldTransform) [[unlikely]] {
             _logger.error("WorldTransformComponent not found for entity:", snapshotEntity.entity.index);
             continue;
