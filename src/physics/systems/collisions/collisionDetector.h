@@ -1,0 +1,54 @@
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "aabb.h"
+#include "bodyStorage.h"
+#include "contactConstraint.h"
+
+namespace vax::physics {
+
+class CollisionDetector final {
+  public:
+    struct CollisionPair final {
+        uint32_t first;
+        uint32_t second;
+    };
+
+    CollisionDetector(float epsilon) noexcept
+        : _epsilon(epsilon) {}
+
+    ~CollisionDetector() = default;
+
+    CollisionDetector(const CollisionDetector& other) = delete;
+    CollisionDetector& operator=(const CollisionDetector& other) = delete;
+    CollisionDetector(CollisionDetector&& other) noexcept = delete;
+    CollisionDetector& operator=(CollisionDetector&& other) noexcept = delete;
+
+    // broad phase
+    void buildDynamicAABB(const BodyStorage& bodyStorage, float dt) noexcept;
+
+    void buildStaticAABB(const BodyStorage& bodyStorage) noexcept;
+
+    void findCollisionPairs(const BodyStorage& bodyStorage) noexcept;
+
+    // narrow phase
+    std::vector<ContactConstraint>& detectCollisions(const BodyStorage& bodyStorage) noexcept;
+
+  private:
+    float _epsilon;
+
+    std::vector<AABB> _dynamicSphereAABBs;
+
+    std::vector<AABB> _staticSphereAABBs;
+    std::vector<AABB> _staticPlaneAABBs;
+
+    std::vector<CollisionPair> _dynamicSphereToDynamicSphere;
+    std::vector<CollisionPair> _dynamicSphereToStaticSphere;
+    std::vector<CollisionPair> _dynamicSphereToStaticPlane;
+
+    std::vector<ContactConstraint> _contactConstraints;
+};
+
+} // namespace vax::physics

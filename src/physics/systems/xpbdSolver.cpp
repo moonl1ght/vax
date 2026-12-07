@@ -5,20 +5,20 @@ using namespace vax::physics;
 void XPBDSolver::solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>& contacts, float dt) {
     for (size_t i = 0; i < contacts.size(); ++i) {
         auto& contact = contacts[i];
-        auto& firstBody = bodyStorage.dynamicBodies[contact.first];
-        const float firstMassInverse = firstBody.rigidBodyComponent.invMass;
+        auto& firstBody = bodyStorage.getDynamicBodies()[contact.first];
+        const float firstMassInverse = firstBody.invMass;
         float secondMassInverse = 0.0f;
         glm::vec3 secondPosition, secondPreviousPosition;
         if (contact.secondIsStatic) {
-            secondPosition = secondPreviousPosition = bodyStorage.staticBodies[contact.second].position;
+            secondPosition = secondPreviousPosition = bodyStorage.getStaticBodies()[contact.second].position;
         } else {
-            auto& secondBody = bodyStorage.dynamicBodies[contact.second];
-            secondMassInverse = secondBody.rigidBodyComponent.invMass;
+            auto& secondBody = bodyStorage.getDynamicBodies()[contact.second];
+            secondMassInverse = secondBody.invMass;
             secondPosition = secondBody.position;
             secondPreviousPosition = secondBody.previousPosition;
         }
         const float inverseMassSum = firstMassInverse + secondMassInverse;
-        if (inverseMassSum <= EPSILON) [[unlikely]] {
+        if (inverseMassSum <= _epsilon) [[unlikely]] {
             continue;
         }
 
@@ -35,17 +35,17 @@ void XPBDSolver::solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>&
         contact.lambdaNormal += dLambda;
         firstBody.position -= normal * (dLambda * firstMassInverse);
         if (!contact.secondIsStatic)
-            bodyStorage.dynamicBodies[contact.second].position += normal * (dLambda * secondMassInverse);
+            bodyStorage.getDynamicBodies()[contact.second].position += normal * (dLambda * secondMassInverse);
 
         const glm::vec3 dp =
             (firstBody.position - firstBody.previousPosition) - (secondPosition - secondPreviousPosition);
         const glm::vec3 dpT = dp - normal * glm::dot(dp, normal);
         const float dpTLen = glm::length(dpT);
         const float lambdaT = dpTLen / inverseMassSum;
-        if (dpTLen > EPSILON && lambdaT < contact.staticFriction * contact.lambdaNormal) {
+        if (dpTLen > _epsilon && lambdaT < contact.staticFriction * contact.lambdaNormal) {
             firstBody.position -= dpT * (firstMassInverse / inverseMassSum);
             if (!contact.secondIsStatic)
-                bodyStorage.dynamicBodies[contact.second].position += dpT * (secondMassInverse / inverseMassSum);
+                bodyStorage.getDynamicBodies()[contact.second].position += dpT * (secondMassInverse / inverseMassSum);
             contact.lambdaTangent += lambdaT;
         }
     }
@@ -61,17 +61,17 @@ void XPBDSolver::solveVelocities(
         if (contact.lambdaNormal <= 0.0f)
             continue;
 
-        auto& firstBody = bodyStorage.dynamicBodies[contact.first];
-        const float firstMassInverse = firstBody.rigidBodyComponent.invMass;
+        auto& firstBody = bodyStorage.getDynamicBodies()[contact.first];
+        const float firstMassInverse = firstBody.invMass;
         float secondMassInverse = 0.0f;
         glm::vec3 secondVelocity(0.0f);
         if (!contact.secondIsStatic) {
-            const auto& secondBody = bodyStorage.dynamicBodies[contact.second];
-            secondMassInverse = secondBody.rigidBodyComponent.invMass;
+            const auto& secondBody = bodyStorage.getDynamicBodies()[contact.second];
+            secondMassInverse = secondBody.invMass;
             secondVelocity = secondBody.velocity;
         }
         const float inverseMassSum = firstMassInverse + secondMassInverse;
-        if (inverseMassSum <= EPSILON)
+        if (inverseMassSum <= _epsilon)
             continue;
 
         const glm::vec3& normal = contact.normalFromFirstToSecond;
@@ -82,7 +82,7 @@ void XPBDSolver::solveVelocities(
 
         glm::vec3 dv(0.0f);
 
-        if (vtLen > EPSILON) {
+        if (vtLen > _epsilon) {
             dv -= vt * (std::min(contact.dynamicFriction * contact.lambdaNormal / dt, vtLen) / vtLen);
         }
 
@@ -93,6 +93,6 @@ void XPBDSolver::solveVelocities(
 
         firstBody.velocity += dv * (firstMassInverse / inverseMassSum);
         if (!contact.secondIsStatic)
-            bodyStorage.dynamicBodies[contact.second].velocity -= dv * (secondMassInverse / inverseMassSum);
+            bodyStorage.getDynamicBodies()[contact.second].velocity -= dv * (secondMassInverse / inverseMassSum);
     }
 }

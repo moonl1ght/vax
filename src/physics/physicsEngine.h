@@ -10,16 +10,12 @@
 #include "simProfiler.h"
 #include "world.h"
 #include "xpbdSolver.h"
+#include "bodyStorage.h"
 
 namespace vax::physics {
 
 class PhysicsEngine {
   public:
-    using Tick60Hz = std::chrono::duration<int64_t, std::ratio<1, 60>>;
-
-    constexpr static auto FIXED_STEP = std::chrono::duration_cast<std::chrono::nanoseconds>(Tick60Hz(1));
-    constexpr static auto MAX_ACCUMULATED_TIME = std::chrono::milliseconds(200);
-
     PhysicsEngine() noexcept = default;
 
     ~PhysicsEngine() noexcept = default;
@@ -51,10 +47,11 @@ class PhysicsEngine {
 
     sim::SimProfiler* _profiler;
 
-    KinematicsSystem kinematicsSystem;
-    CollisionDetector collisionDetector;
+    std::unique_ptr<CollisionDetector> _collisionDetector = nullptr;
+    std::unique_ptr<KinematicsSystem> _kinematicsSystem = nullptr;
+    std::unique_ptr<XPBDSolver> _xpbdSolver = nullptr;
+
     PhysicsWorldUpdater physicsWorldUpdater;
-    XPBDSolver xpbdSolver;
 
     std::vector<vax::ecs::Entity> _entities;
     vax::physics::BodyStorage _bodyStorage;

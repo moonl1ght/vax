@@ -1,6 +1,6 @@
 #pragma once
 
-#include "physicsComponents.h"
+#include "bodyStorage.h"
 #include "world.h"
 
 namespace vax::physics {

@@ -3,8 +3,8 @@
 using namespace vax::physics;
 
 void PhysicsWorldUpdater::update(vax::ecs::World& world, const BodyStorage& bodyStorage) noexcept {
-    for (size_t i = 0; i < bodyStorage.dynamicBodies.size(); ++i) {
-        auto& body = bodyStorage.dynamicBodies[i];
+    for (size_t i = 0; i < bodyStorage.getDynamicBodies().size(); ++i) {
+        auto& body = bodyStorage.getDynamicBodies()[i];
         auto transformComponent = world.getComponentFor<ecs::TransformComponent>(body.entity);
         if (transformComponent) [[likely]] {
             transformComponent->transform.position = body.position;

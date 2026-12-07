@@ -34,12 +34,12 @@ bool SimulationEngine::setup(
     if (config.physicsConfig) {
         _physicsEngine = std::make_unique<physics::PhysicsEngine>();
         _physicsEngine->setSimProfiler(_simProfiler.get());
-        _physicsEngine->loadWorld(&_simulationScene->getWorld());
         _systemsScheduler->addSystem("physics", _physicsEngine.get(), _config.physicsConfig.value().frequency);
         if (!_physicsEngine->setup(config.physicsConfig.value())) {
             _logger.error("Failed to setup physics engine");
             return false;
         }
+        _physicsEngine->loadWorld(&_simulationScene->getWorld());
     }
     _previousTimestamp = time::Timestamp::now();
     _systemsScheduler->setProfiler(_simProfiler.get());

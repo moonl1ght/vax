@@ -13,6 +13,7 @@ struct PhysicsConfig final {
     float gravity = EARTH_GRAVITY;
     int substeps = 8;
     int frequency = 120;
+    float epsilon = 1e-6f;
 };
 
 } // namespace vax::physics

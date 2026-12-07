@@ -1,0 +1,54 @@
+#pragma once
+
+#include <entity.h>
+
+#include "components.h"
+
+namespace vax::physics {
+
+struct StaticBody final {
+    glm::vec3 position;
+    glm::quat orientation;
+
+    ecs::Entity entity;
+
+    static StaticBody fromTransform(ecs::Entity entity, const ecs::TransformComponent& transformComponent) noexcept {
+        return StaticBody{
+            .position = transformComponent.transform.position,
+            .orientation = transformComponent.transform.orientation,
+            .entity = entity,
+        };
+    }
+};
+
+struct DynamicBody final {
+    glm::vec3 position;
+    glm::vec3 previousPosition;
+    glm::vec3 velocity;
+    glm::quat orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+
+    float invMass = 0.0f;
+    float linearDamping = 0.0f;
+    float angularDamping = 0.0f;
+    float gravityScale = 1.0f;
+
+    ecs::Entity entity;
+
+    static DynamicBody fromTransformAndRigidBody(
+        ecs::Entity entity, const ecs::TransformComponent& transformComponent, const ecs::RigidBodyComponent& rigidBody
+    ) noexcept {
+        return DynamicBody{
+            .position = transformComponent.transform.position,
+            .previousPosition = transformComponent.transform.position,
+            .velocity = glm::vec3(0.0f),
+            .orientation = transformComponent.transform.orientation,
+            .invMass = rigidBody.invMass,
+            .linearDamping = rigidBody.linearDamping,
+            .angularDamping = rigidBody.angularDamping,
+            .gravityScale = rigidBody.gravityScale,
+            .entity = entity,
+        };
+    }
+};
+
+} // namespace vax::physics
