@@ -17,9 +17,9 @@ class SimulationScene final {
     SimulationScene& operator=(const SimulationScene&) = delete;
     SimulationScene& operator=(SimulationScene&&) noexcept = delete;
 
-    ecs::World& world() noexcept { return *_world; }
+    ecs::World& getWorld() noexcept { return *_world; }
 
-    const ecs::World& world() const noexcept { return *_world; }
+    const ecs::World& getWorld() const noexcept { return *_world; }
 
   private:
     dev::Logger _logger = dev::Logger("SimulationScene");

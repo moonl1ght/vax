@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "assetsLibrary.h"
+#include "frameTime.h"
 #include "logger.h"
 #include "physicsEngine.h"
 #include "sceneSnapshot.h"
@@ -13,6 +14,7 @@
 #include "simulationConfig.h"
 #include "simulationScene.h"
 #include "simulationStats.h"
+#include "systemsScheduler.h"
 #include "thread.h"
 
 namespace vax::sim {
@@ -68,30 +70,27 @@ class SimulationEngine {
 
     std::atomic<State> _state{State::NOT_STARTED};
 
+    std::unique_ptr<sim::SimProfiler> _simProfiler;
+
+    std::unique_ptr<scene::SimulationScene> _simulationScene;
+
     std::shared_ptr<gfx::AssetsLibrary> _assetsLibrary;
 
     std::unique_ptr<physics::PhysicsEngine> _physicsEngine;
-
-    std::unique_ptr<scene::SimulationScene> _simulationScene;
 
     std::unique_ptr<sim::SceneSnapshotExchange> _sceneSnapshotExchange;
 
     std::unique_ptr<core::Thread> _thread;
 
-    std::unique_ptr<sim::SimProfiler> _simProfiler;
+    std::unique_ptr<sim::SystemsScheduler> _systemsScheduler;
 
     time::Timestamp _previousTimestamp;
-    double _accumulator = 0.0;
-    int _maxFrequency = 60;
-    double _baseDt = 1.0 / _maxFrequency;
 
     void _stop() noexcept;
 
     void _lockedSimulation() noexcept;
 
     void _unlockedSimulation() noexcept;
-
-    void _calculateBaseDt(int frequency) noexcept;
 };
 
 } // namespace vax::sim

@@ -9,7 +9,7 @@ using namespace vax::gfx;
 void WorldUpdater::updateTransforms(ecs::World& world) noexcept {
     ZoneScopedN("DrawAssembler::updateTransforms");
     _dirtyEntities.clear();
-    world.eachCoreComponentEntity<ecs::TransformDirtyComponent>([&](ecs::Entity entity, ecs::TransformDirtyComponent&) {
+    world.eachComponentEntity<ecs::TransformDirtyComponent>([&](ecs::Entity entity, ecs::TransformDirtyComponent&) {
         _dirtyEntities.push_back(entity);
     });
     if (_dirtyEntities.empty()) {
@@ -29,12 +29,12 @@ void WorldUpdater::updateTransforms(ecs::World& world) noexcept {
 }
 
 bool WorldUpdater::_hasDirtyParent(const vax::ecs::World& world, vax::ecs::Entity entity) const noexcept {
-    const ecs::HierarchyComponent* hierarchy = world.getCoreComponentFor<ecs::HierarchyComponent>(entity);
+    const ecs::HierarchyComponent* hierarchy = world.getComponentFor<ecs::HierarchyComponent>(entity);
     while (hierarchy && !hierarchy->parent.isNull()) {
-        if (world.hasCoreComponent<ecs::TransformDirtyComponent>(hierarchy->parent)) {
+        if (world.hasComponent<ecs::TransformDirtyComponent>(hierarchy->parent)) {
             return true;
         }
-        hierarchy = world.getCoreComponentFor<ecs::HierarchyComponent>(hierarchy->parent);
+        hierarchy = world.getComponentFor<ecs::HierarchyComponent>(hierarchy->parent);
     }
     return false;
 }
@@ -46,16 +46,16 @@ void WorldUpdater::_updateSubtreeTransforms(ecs::World& world, ecs::Entity root)
         ecs::Entity entity = _subtreeStack.back();
         _subtreeStack.pop_back();
 
-        auto* transform = world.getCoreComponentFor<ecs::TransformComponent>(entity);
-        auto* worldTransform = world.getCoreComponentFor<ecs::WorldTransformComponent>(entity);
+        auto* transform = world.getComponentFor<ecs::TransformComponent>(entity);
+        auto* worldTransform = world.getComponentFor<ecs::WorldTransformComponent>(entity);
         if (!transform || !worldTransform) [[unlikely]] {
             continue;
         }
-        const ecs::HierarchyComponent* hierarchy = world.getCoreComponentFor<ecs::HierarchyComponent>(entity);
+        const ecs::HierarchyComponent* hierarchy = world.getComponentFor<ecs::HierarchyComponent>(entity);
 
         glm::mat4 parentMatrix(1.0f);
         if (hierarchy && !hierarchy->parent.isNull()) {
-            if (const auto* parentWorld = world.getCoreComponentFor<ecs::WorldTransformComponent>(hierarchy->parent)) {
+            if (const auto* parentWorld = world.getComponentFor<ecs::WorldTransformComponent>(hierarchy->parent)) {
                 parentMatrix = parentWorld->modelMatrix;
             }
         }
@@ -68,7 +68,7 @@ void WorldUpdater::_updateSubtreeTransforms(ecs::World& world, ecs::Entity root)
         }
         for (ecs::Entity child = hierarchy->firstChild; !child.isNull();) {
             _subtreeStack.push_back(child);
-            const ecs::HierarchyComponent* childHierarchy = world.getCoreComponentFor<ecs::HierarchyComponent>(child);
+            const ecs::HierarchyComponent* childHierarchy = world.getComponentFor<ecs::HierarchyComponent>(child);
             child = childHierarchy ? childHierarchy->nextSibling : ecs::NullEntity;
         }
     }

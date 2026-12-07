@@ -51,7 +51,7 @@ void Scene::load(const scene::SceneConfig& descriptor) {
     _gizmoCamera.setPosition(cameraPos);
     _gizmoCamera.setViewSize(1.5f);
 
-    _gizmoWorld->eachCoreComponentEntity<ecs::GizmoComponent>([&](ecs::Entity entity, ecs::GizmoComponent&) {
+    _gizmoWorld->eachComponentEntity<ecs::GizmoComponent>([&](ecs::Entity entity, ecs::GizmoComponent&) {
         _gizmoEntity = entity;
     });
 }
@@ -84,7 +84,7 @@ void Scene::update(gfx::SceneUpdateContext sceneUpdateContext) {
     auto projectionMatrix = _gizmoCamera.projectionMatrix();
     auto viewProjectionMatrix = projectionMatrix * viewMatrix;
 
-    auto gizmoTransform = _gizmoWorld->getCoreComponentFor<ecs::WorldTransformComponent>(_gizmoEntity);
+    auto gizmoTransform = _gizmoWorld->getComponentFor<ecs::WorldTransformComponent>(_gizmoEntity);
     if (gizmoTransform) {
         auto mvpMatrix = math::TransformMatrixHandle(viewProjectionMatrix);
         gizmoTransform->modelMatrix = mvpMatrix.getModelMatrix();

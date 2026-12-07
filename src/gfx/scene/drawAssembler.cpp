@@ -30,7 +30,7 @@ uint32_t DrawAssembler::assemble(
     );
     _modelInstanceCursors = _modelInstanceOffsets;
 
-    world.eachCoreComponentEntity<ecs::WorldTransformComponent, ecs::DrawableModelComponent>(
+    world.eachComponentEntity<ecs::WorldTransformComponent, ecs::DrawableModelComponent>(
         [&](ecs::Entity entity,
             ecs::WorldTransformComponent& worldTransform,
             ecs::DrawableModelComponent& drawableModel) {
@@ -45,8 +45,8 @@ uint32_t DrawAssembler::assemble(
                 .instanceId = entity.index,
                 .padding = 0,
             };
-            if (world.hasCoreComponent<ecs::HighlightComponent>(entity)) {
-                instanceData.packedColor = world.getCoreComponentFor<ecs::HighlightComponent>(entity)->packedColor;
+            if (world.hasComponent<ecs::HighlightComponent>(entity)) {
+                instanceData.packedColor = world.getComponentFor<ecs::HighlightComponent>(entity)->packedColor;
                 instanceData.flags = InstanceFlags::IsInstanceSelected;
             }
             _ssboManager.get().updateInstance(frameIndex, _modelInstanceCursors[drawableModel.model]++, instanceData);

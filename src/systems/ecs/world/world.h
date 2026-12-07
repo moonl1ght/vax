@@ -29,7 +29,7 @@ class World final {
     bool isEntityAlive(Entity entity) const;
 
     template <typename ComponentType, typename... Args> ComponentType* addComponentFor(Entity entity, Args&&... args) {
-        if (!isEntityAlive(entity) || hasCoreComponent<ComponentType>(entity)) [[unlikely]] {
+        if (!isEntityAlive(entity) || hasComponent<ComponentType>(entity)) [[unlikely]] {
             return nullptr;
         }
         auto* component = &_findComponentPool<ComponentType>().emplace(entity.index, std::forward<Args>(args)...);
@@ -42,7 +42,7 @@ class World final {
     }
 
     template <typename ComponentType> void removeComponentFor(Entity entity) {
-        if (!isEntityAlive(entity) || !hasCoreComponent<ComponentType>(entity)) {
+        if (!isEntityAlive(entity) || !hasComponent<ComponentType>(entity)) {
             return;
         }
         auto& pool = _findComponentPool<ComponentType>();
@@ -55,12 +55,12 @@ class World final {
         pool.remove(entity.index);
     }
 
-    template <typename ComponentType> bool hasCoreComponent(Entity entity) const {
+    template <typename ComponentType> bool hasComponent(Entity entity) const {
         const auto& pool = _findComponentPool<ComponentType>();
         return isEntityAlive(entity) && pool.contains(entity.index);
     }
 
-    template <typename ComponentType> ComponentType* getCoreComponentFor(Entity entity) {
+    template <typename ComponentType> ComponentType* getComponentFor(Entity entity) {
         if (!isEntityAlive(entity)) {
             return nullptr;
         }
@@ -68,7 +68,7 @@ class World final {
         return pool.get(entity.index);
     }
 
-    template <typename ComponentType> const ComponentType* getCoreComponentFor(Entity entity) const {
+    template <typename ComponentType> const ComponentType* getComponentFor(Entity entity) const {
         if (!isEntityAlive(entity)) {
             return nullptr;
         }
@@ -77,14 +77,13 @@ class World final {
     }
 
     template <typename... ComponentTypes, typename Function>
-    void eachCoreComponentEntity(this auto&& self, Function&& function) {
-        self.eachCoreComponentEntity(Include<ComponentTypes...>{}, Exclude<>{}, std::forward<Function>(function));
+    void eachComponentEntity(this auto&& self, Function&& function) {
+        self.eachComponentEntity(Include<ComponentTypes...>{}, Exclude<>{}, std::forward<Function>(function));
     }
 
     template <typename... ComponentTypes, typename... ExcludedTypes, typename Function>
-    void eachCoreComponentEntity(
-        this auto&& self, Include<ComponentTypes...>, Exclude<ExcludedTypes...>, Function&& function
-    ) {
+    void
+    eachComponentEntity(this auto&& self, Include<ComponentTypes...>, Exclude<ExcludedTypes...>, Function&& function) {
         static_assert(sizeof...(ComponentTypes) > 0, "eachCoreComponent requires at least one component type");
         auto pools = std::make_tuple(&self.template _findComponentPool<ComponentTypes>()...);
         auto excludedPools = std::make_tuple(&self.template _findComponentPool<ExcludedTypes>()...);

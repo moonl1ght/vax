@@ -1,15 +1,15 @@
 #pragma once
 
+#include <chrono>
+
 #include "collisionDetector.h"
-#include "frameTime.h"
 #include "kinematicsSystem.h"
 #include "logger.h"
 #include "physicsConfig.h"
 #include "physicsWorldUpdater.h"
+#include "simProfiler.h"
 #include "world.h"
-#include "worldUpdater.h"
 #include "xpbdSolver.h"
-#include <chrono>
 
 namespace vax::physics {
 
@@ -31,20 +31,25 @@ class PhysicsEngine {
 
     bool setup(const PhysicsConfig& config) noexcept;
 
-    void step(const vax::time::FrameTime& frameTime) noexcept;
+    void step() noexcept;
 
-    void loadWorld(std::shared_ptr<vax::ecs::World> world) noexcept;
+    void loadWorld(vax::ecs::World* world) noexcept;
+
+    void setSimProfiler(sim::SimProfiler* profiler) noexcept { _profiler = profiler; }
 
   private:
-    static constexpr float FIXED_DT = std::chrono::duration<float>(FIXED_STEP).count();
-    static constexpr int substeps = 8;
-    static constexpr float sdt = FIXED_DT / substeps;
+    float _dt = 0.0f;
+    float _sdt = 0.0f;
 
     dev::Logger _logger = dev::Logger("PhysicsEngine");
 
-    std::shared_ptr<vax::ecs::World> _world = nullptr;
+    PhysicsConfig _config;
+
+    vax::ecs::World* _world = nullptr;
 
     std::chrono::nanoseconds _accumulatedTime = std::chrono::nanoseconds::zero();
+
+    sim::SimProfiler* _profiler;
 
     KinematicsSystem kinematicsSystem;
     CollisionDetector collisionDetector;

@@ -4,7 +4,7 @@ using namespace vax::ecs;
 
 void WorldSnapshot::capture(const World& world) noexcept {
     _entities.clear();
-    world.eachCoreComponentEntity<WorldTransformComponent, DrawableModelComponent>(
+    world.eachComponentEntity<WorldTransformComponent, DrawableModelComponent>(
         [&](Entity entity, const WorldTransformComponent& worldTransform, const DrawableModelComponent& drawableModel) {
             _entities.push_back({
                 .entity = entity,

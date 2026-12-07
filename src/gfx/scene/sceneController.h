@@ -22,14 +22,11 @@ template <typename DerivedController> class SceneController {
     Scene& getScene() { return *_scene; }
 
     void update(vax::gfx::SceneUpdateContext sceneUpdateContext) {
-        if (_isPhysicsEnabled) {
-            _physicsEngine->step(sceneUpdateContext.frameTime);
-        }
         _scene->update(sceneUpdateContext);
         static_cast<DerivedController*>(this)->onUpdate(sceneUpdateContext);
     }
 
-    void load() { _physicsEngine->loadWorld(_world); }
+    void load() {}
 
   protected:
     std::unique_ptr<Scene> _scene;

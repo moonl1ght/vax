@@ -3,10 +3,15 @@
 
 using namespace vax::physics;
 
-bool PhysicsEngine::setup(const PhysicsConfig& config) noexcept { return true; }
+bool PhysicsEngine::setup(const PhysicsConfig& config) noexcept {
+    _config = config;
+    _dt = 1.0f / config.frequency;
+    _sdt = _dt / config.substeps;
+    return true;
+}
 
-void PhysicsEngine::loadWorld(std::shared_ptr<vax::ecs::World> world) noexcept {
-    _world = std::move(world);
+void PhysicsEngine::loadWorld(vax::ecs::World* world) noexcept {
+    _world = world;
     _loadPhysics();
 }
 
@@ -18,7 +23,7 @@ void PhysicsEngine::_loadPhysics() noexcept {
                               ecs::TransformComponent& transformComponent,
                               ecs::RigidBodyComponent& rigidBodyComponent,
                               const ShapeCollider& shapeCollider) {
-        if (_world->hasCoreComponent<ecs::StaticRigidBodyComponent>(entity)) [[unlikely]] {
+        if (_world->hasComponent<ecs::StaticRigidBodyComponent>(entity)) [[unlikely]] {
             return;
         }
         if (rigidBodyComponent.isStatic()) [[unlikely]] {
@@ -44,7 +49,7 @@ void PhysicsEngine::_loadPhysics() noexcept {
         _bodyStorage.addDynamicBody(body, shapeCollider);
     };
 
-    _world->eachCoreComponentEntity<ecs::TransformComponent, ecs::RigidBodyComponent, ecs::SphereColliderComponent>(
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::RigidBodyComponent, ecs::SphereColliderComponent>(
         [&](ecs::Entity entity,
             ecs::TransformComponent& transformComponent,
             ecs::RigidBodyComponent& rigidBodyComponent,
@@ -53,7 +58,7 @@ void PhysicsEngine::_loadPhysics() noexcept {
         }
     );
 
-    _world->eachCoreComponentEntity<ecs::TransformComponent, ecs::RigidBodyComponent, ecs::PlaneColliderComponent>(
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::RigidBodyComponent, ecs::PlaneColliderComponent>(
         [&](ecs::Entity entity,
             ecs::TransformComponent& transformComponent,
             ecs::RigidBodyComponent& rigidBodyComponent,
@@ -77,56 +82,49 @@ void PhysicsEngine::_loadPhysics() noexcept {
         _bodyStorage.addStaticBody(staticBody, shapeCollider);
     };
 
-    _world
-        ->eachCoreComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::SphereColliderComponent>(
-            [&](ecs::Entity entity,
-                ecs::TransformComponent& transformComponent,
-                ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
-                ecs::SphereColliderComponent& shapeColliderComponent) {
-                addStaticBody(entity, transformComponent, staticRigidBodyComponent, shapeColliderComponent);
-            }
-        );
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::SphereColliderComponent>(
+        [&](ecs::Entity entity,
+            ecs::TransformComponent& transformComponent,
+            ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
+            ecs::SphereColliderComponent& shapeColliderComponent) {
+            addStaticBody(entity, transformComponent, staticRigidBodyComponent, shapeColliderComponent);
+        }
+    );
 
-    _world
-        ->eachCoreComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::PlaneColliderComponent>(
-            [&](ecs::Entity entity,
-                ecs::TransformComponent& transformComponent,
-                ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
-                ecs::PlaneColliderComponent& shapeColliderComponent) {
-                addStaticBody(entity, transformComponent, staticRigidBodyComponent, shapeColliderComponent);
-            }
-        );
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::PlaneColliderComponent>(
+        [&](ecs::Entity entity,
+            ecs::TransformComponent& transformComponent,
+            ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
+            ecs::PlaneColliderComponent& shapeColliderComponent) {
+            addStaticBody(entity, transformComponent, staticRigidBodyComponent, shapeColliderComponent);
+        }
+    );
 
     collisionDetector.buildStaticAABB(_bodyStorage);
 }
 
-void PhysicsEngine::step(const vax::time::FrameTime& frameTime) noexcept {
+void PhysicsEngine::step() noexcept {
+    _profiler->beginFrameZone("buildDynamicAABB", 1);
+    collisionDetector.buildDynamicAABB(_bodyStorage, _dt);
+    _profiler->endFrameZone("buildDynamicAABB");
+    _profiler->beginFrameZone("findCollisionPairs", 1);
+    collisionDetector.findCollisionPairs(_bodyStorage);
+    _profiler->endFrameZone("findCollisionPairs");
 
-    // auto frameDeltaTime = frameTime.deltaTimePrecise;
+    _profiler->beginFrameZone("physics substeps", 1);
+    for (int i = 0; i < _config.substeps; ++i) {
+        kinematicsSystem.step(_bodyStorage, _sdt);
+        collisionDetector.detectCollisions(_bodyStorage);
+        auto& contacts = collisionDetector.getContactConstraints();
+        xpbdSolver.solve(_bodyStorage, contacts, _sdt);
+        kinematicsSystem.updateVelocities(_bodyStorage, _sdt);
+        xpbdSolver.solveVelocities(_bodyStorage, contacts, kinematicsSystem.getGravity(), _sdt);
+    }
+    _profiler->endFrameZone("physics substeps");
 
-    // if (frameDeltaTime > MAX_ACCUMULATED_TIME) [[unlikely]] {
-    //     frameDeltaTime = MAX_ACCUMULATED_TIME;
-    // }
+    float alpha = static_cast<float>(_accumulatedTime.count()) / _dt;
 
-    // _accumulatedTime += frameDeltaTime;
-
-    // while (_accumulatedTime >= FIXED_STEP) [[likely]] {
-    //     _accumulatedTime -= FIXED_STEP;
-
-    //     collisionDetector.buildDynamicAABB(_bodyStorage, FIXED_DT);
-    //     collisionDetector.findCollisionPairs(_bodyStorage);
-
-    //     for (int i = 0; i < substeps; ++i) {
-    //         kinematicsSystem.step(_bodyStorage, sdt);
-    //         collisionDetector.detectCollisions(_bodyStorage);
-    //         auto& contacts = collisionDetector.getContactConstraints();
-    //         xpbdSolver.solve(_bodyStorage, contacts, sdt);
-    //         kinematicsSystem.updateVelocities(_bodyStorage, sdt);
-    //         xpbdSolver.solveVelocities(_bodyStorage, contacts, kinematicsSystem.getGravity(), sdt);
-    //     }
-    // }
-
-    // float alpha = static_cast<float>(_accumulatedTime.count()) / FIXED_STEP.count();
-
-    // physicsWorldUpdater.update(*_world, _bodyStorage);
+    _profiler->beginFrameZone("world sync", 1);
+    physicsWorldUpdater.update(*_world, _bodyStorage);
+    _profiler->endFrameZone("world sync");
 }

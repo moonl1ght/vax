@@ -81,7 +81,7 @@ class GWSceneController final : public vax::gfx::SceneController<GWSceneControll
     vax::ecs::Entity _findInSubtree(vax::ecs::Entity root, std::string_view name);
 
     template <typename F> void _updateAgentTransform(F&& update) {
-        auto transform = _world->getCoreComponentFor<vax::ecs::TransformComponent>(_agent);
+        auto transform = _world->getComponentFor<vax::ecs::TransformComponent>(_agent);
         if (!transform) {
             return;
         }
@@ -98,13 +98,13 @@ class GWSceneController final : public vax::gfx::SceneController<GWSceneControll
                 continue;
             }
             visit(entity);
-            if (!_world->hasCoreComponent<vax::ecs::HierarchyComponent>(entity)) {
+            if (!_world->hasComponent<vax::ecs::HierarchyComponent>(entity)) {
                 continue;
             }
-            vax::ecs::Entity child = _world->getCoreComponentFor<vax::ecs::HierarchyComponent>(entity)->firstChild;
-            while (!child.isNull() && _world->hasCoreComponent<vax::ecs::HierarchyComponent>(child)) {
+            vax::ecs::Entity child = _world->getComponentFor<vax::ecs::HierarchyComponent>(entity)->firstChild;
+            while (!child.isNull() && _world->hasComponent<vax::ecs::HierarchyComponent>(child)) {
                 stack.push_back(child);
-                child = _world->getCoreComponentFor<vax::ecs::HierarchyComponent>(child)->nextSibling;
+                child = _world->getComponentFor<vax::ecs::HierarchyComponent>(child)->nextSibling;
             }
         }
     }

@@ -24,7 +24,7 @@ bool GWSceneController::load(const scene::SceneConfig& descriptor) {
 
     _envEntities.clear();
 
-    _world->eachCoreComponentEntity<vax::ecs::InstanceComponent>([&](vax::ecs::Entity entity,
+    _world->eachComponentEntity<vax::ecs::InstanceComponent>([&](vax::ecs::Entity entity,
                                                                      vax::ecs::InstanceComponent& instance) {
         if (instance.typeIndex >= descriptor.entities.size()) {
             return;
@@ -55,7 +55,7 @@ bool GWSceneController::load(const scene::SceneConfig& descriptor) {
 
 bool GWSceneController::_loadAgent() {
     _agent = vax::ecs::NullEntity;
-    _world->eachCoreComponentEntity<vax::ecs::AgentComponent>([&](vax::ecs::Entity entity, vax::ecs::AgentComponent&) {
+    _world->eachComponentEntity<vax::ecs::AgentComponent>([&](vax::ecs::Entity entity, vax::ecs::AgentComponent&) {
         _agent = entity;
     });
     if (_agent.isNull()) {
@@ -76,7 +76,7 @@ bool GWSceneController::_loadAgent() {
             _logger.warning("Wheel link not found: ", wheelName);
             continue;
         }
-        auto transform = _world->getCoreComponentFor<vax::ecs::TransformComponent>(wheel);
+        auto transform = _world->getComponentFor<vax::ecs::TransformComponent>(wheel);
         _wheels.push_back({.entity = wheel, .jointOrigin = transform ? transform->transform : Transform()});
     }
 
@@ -88,10 +88,10 @@ bool GWSceneController::_loadAgent() {
 ecs::Entity GWSceneController::_findInSubtree(ecs::Entity root, std::string_view name) {
     ecs::Entity found = ecs::NullEntity;
     _forEachInSubtree(root, [&](ecs::Entity entity) {
-        if (!found.isNull() || !_world->hasCoreComponent<vax::ecs::NameComponent>(entity)) {
+        if (!found.isNull() || !_world->hasComponent<vax::ecs::NameComponent>(entity)) {
             return;
         }
-        if (_world->getCoreComponentFor<vax::ecs::NameComponent>(entity)->value == name) {
+        if (_world->getComponentFor<vax::ecs::NameComponent>(entity)->value == name) {
             found = entity;
         }
     });
