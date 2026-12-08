@@ -34,8 +34,6 @@ class MainView final : public MenuView {
 
     void _showGridWorldDemo();
 
-    void _showPhysicsEngineDemo();
-
     void _openProjectDialog(const char* defaultLocation) noexcept;
 
     void _openPickedProject() noexcept;
@@ -43,5 +41,7 @@ class MainView final : public MenuView {
     static bool _isProjectDirectory(const std::filesystem::path& directory) noexcept;
 
     static void SDLCALL _onProjectPicked(void* userdata, const char* const* filelist, int filter) noexcept;
+
+    void _openProject(std::string& projectPath) noexcept;
 };
 } // namespace vax::editor

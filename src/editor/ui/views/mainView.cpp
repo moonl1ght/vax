@@ -2,7 +2,6 @@
 #undef Status
 #include "imgui.h"
 #include "paths.h"
-#include "physicsDemoMenu.h"
 #include "viewManager.h"
 #include <filesystem>
 #include <utility>
@@ -32,10 +31,6 @@ void MainView::updateUI(const vax::time::FrameTime& frameTime) {
         _openProjectDialog(demoProjectsPath.c_str());
     }
     ImGui::Spacing();
-    if (ImGui::Button("Physics Engine Demo [will be removed]", ImVec2(-1, 55))) {
-        _showPhysicsEngineDemo();
-    }
-    ImGui::Spacing();
     if (ImGui::Button("Grid World Demo [will be removed]", ImVec2(-1, 55))) {
         _showGridWorldDemo();
     }
@@ -48,13 +43,6 @@ void MainView::_showGridWorldDemo() {
     auto viewBuilder = _viewManager->viewBuilder();
     if (_viewManager) {
         _viewManager->pushView(viewBuilder.buildGridWorldView());
-    }
-}
-
-void MainView::_showPhysicsEngineDemo() {
-    auto viewBuilder = _viewManager->viewBuilder();
-    if (_viewManager) {
-        _viewManager->pushView(viewBuilder.buildPhysicsDemoMenuView());
     }
 }
 
@@ -84,7 +72,8 @@ void MainView::_openPickedProject() noexcept {
         }
         return;
     }
-    _logger.info("Open project: ", projectDir.string());
+    auto projectPath = projectDir.string();
+    _openProject(projectPath);
 }
 
 bool MainView::_isProjectDirectory(const std::filesystem::path& directory) noexcept {
@@ -99,4 +88,11 @@ void MainView::_onProjectPicked(void* userdata, const char* const* filelist, int
     auto* self = static_cast<MainView*>(userdata);
     std::lock_guard lock(self->_pickedProjectMutex);
     self->_pickedProject = filelist[0];
+}
+
+void MainView::_openProject(std::string& projectPath) noexcept {
+    auto viewBuilder = _viewManager->viewBuilder();
+    if (_viewManager) {
+        _viewManager->pushView(viewBuilder.buildEditorView(projectPath));
+    }
 }

@@ -3,6 +3,7 @@
 #include "editorRenderer.h"
 #include "editorScene.h"
 #include "inputController.h"
+#include "projectLoader.h"
 #include "sceneLoader.h"
 #include "simulationEngine.h"
 #include "threadRunner.h"
@@ -42,7 +43,7 @@ class EditorController final : public app::InputController::Observer {
 
     void draw(const time::FrameTime& frameTime) noexcept;
 
-    void load(const std::string& scenePath, std::function<void(bool)> onLoaded) noexcept;
+    void load(const std::string& projectPath, std::function<void(bool)> onLoaded) noexcept;
 
     void cancelLoading() noexcept;
 
@@ -70,6 +71,8 @@ class EditorController final : public app::InputController::Observer {
     std::reference_wrapper<gfx::EditorRenderer> _editorRenderer;
 
     std::unique_ptr<scene::SceneLoader> _sceneLoader;
+
+    std::unique_ptr<project::ProjectLoader> _projectLoader;
 
     std::unique_ptr<scene::EditorScene> _editorScene;
 

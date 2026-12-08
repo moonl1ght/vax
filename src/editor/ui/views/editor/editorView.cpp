@@ -23,10 +23,10 @@ void EditorView::updateUI(const vax::time::FrameTime& frameTime) {
 void EditorView::viewWillShow() {
     MenuView::viewWillShow();
     _isLoading = true;
-    _loadingView->setMessage("Loading scene");
+    _loadingView->setMessage("Loading project");
     _loadingView->setProgress(std::nullopt);
     _loadingView->setShown(true);
-    _editorController->load(_scenePath, [this](bool success) {
+    _editorController->load(_projectPath, [this](bool success) {
         _isLoading = false;
         _loadingView->setShown(false);
         if (_isCancelling) {
@@ -36,7 +36,7 @@ void EditorView::viewWillShow() {
         }
         _isLoaded = success;
         if (!success) {
-            _logger.error("Failed to load scene: ", _scenePath);
+            _logger.error("Failed to load project: ", _projectPath);
         }
         _statsView->linkAssetsLibrary(_editorController->getAssetsLibrary());
         _simulationView = std::make_unique<SimulationView>(

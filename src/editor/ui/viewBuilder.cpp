@@ -3,7 +3,6 @@
 #include "inputController.h"
 #include "mainView.h"
 #include "paths.h"
-#include "physicsDemoMenu.h"
 #include "renderEngine.h"
 #include "sceneLoader.h"
 
@@ -18,13 +17,7 @@ std::unique_ptr<GridWorldView> ViewBuilder::buildGridWorldView() {
     );
 }
 
-std::unique_ptr<PhysicsDemoMenuView> ViewBuilder::buildPhysicsDemoMenuView() {
-    auto physicsDemoMenuView = std::make_unique<PhysicsDemoMenuView>(_editorRenderer_old.get());
-    physicsDemoMenuView->linkRenderEngine(&_renderEngine.get());
-    return physicsDemoMenuView;
-}
-
-std::unique_ptr<editor::EditorView> ViewBuilder::buildPhysicsSphereDemoView() {
+std::unique_ptr<editor::EditorView> ViewBuilder::buildEditorView(const std::string& projectPath) {
     auto& renderEngine = _renderEngine.get();
     auto editorController = std::make_unique<EditorController>(
         _windowController.get(),
@@ -36,10 +29,7 @@ std::unique_ptr<editor::EditorView> ViewBuilder::buildPhysicsSphereDemoView() {
     );
     _inputController.get().addObserver(editorController.get());
     auto editorView = std::make_unique<editor::EditorView>(
-        _editorRenderer_old.get(),
-        &renderEngine.getEditorRenderer(),
-        std::move(editorController),
-        RES_PATH("scenes/physics_track_scene.json")
+        _editorRenderer_old.get(), &renderEngine.getEditorRenderer(), std::move(editorController), projectPath
     );
     editorView->linkRenderEngine(&_renderEngine.get());
     return editorView;

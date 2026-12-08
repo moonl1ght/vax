@@ -3,6 +3,7 @@
 #include "editorController.h"
 #include "loadingView.h"
 #include "menuView.h"
+#include "project.h"
 #include "simulationView.h"
 #include <string>
 
@@ -14,11 +15,11 @@ class EditorView final : public MenuView {
         vax::gfx::EditorRenderer_old& editorRenderer,
         vax::gfx::EditorRenderer* editorRenderer_new,
         std::unique_ptr<EditorController> editorController,
-        std::string scenePath
+        const std::string& projectPath
     ) noexcept
         : MenuView(editorRenderer, editorRenderer_new)
         , _editorController(std::move(editorController))
-        , _scenePath(std::move(scenePath))
+        , _projectPath(projectPath)
         , _loadingView(std::make_unique<LoadingView>(editorRenderer, editorRenderer_new)) {}
 
     ~EditorView() override = default;
@@ -47,7 +48,7 @@ class EditorView final : public MenuView {
     std::unique_ptr<SimulationView> _simulationView;
 
     std::unique_ptr<EditorController> _editorController;
-    std::string _scenePath;
+    std::string _projectPath;
 
     std::unique_ptr<LoadingView> _loadingView;
     bool _isLoading = false;
