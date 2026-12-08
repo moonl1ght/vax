@@ -39,7 +39,7 @@ std::unique_ptr<editor::EditorView> ViewBuilder::buildPhysicsSphereDemoView() {
         _editorRenderer_old.get(),
         &renderEngine.getEditorRenderer(),
         std::move(editorController),
-        RES_PATH("scenes/physics_demo_scene.json")
+        RES_PATH("scenes/physics_track_scene.json")
     );
     editorView->linkRenderEngine(&_renderEngine.get());
     return editorView;

@@ -56,6 +56,8 @@ bool ViewManager::update(const vax::time::FrameTime& frameTime) {
 
     _topViewNode->view->updateUI(frameTime);
 
+    _notificationsView.updateUI(frameTime);
+
     _uiEngine.get().updateUiEnd();
 
     auto drawResult = _topViewNode->view->draw(frameTime);

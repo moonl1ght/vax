@@ -68,7 +68,7 @@
                     "restitution": 0.5,
                     "staticFriction": 0.5,
                     "isStatic": true,
-                    "planeColliderDescriptor": {
+                    "planeColliderConfig": {
                         "normalX": 0,
                         "normalY": 1,
                         "normalZ": 0,
@@ -137,7 +137,7 @@
                     "restitution": 0.5,
                     "staticFriction": 0.5,
                     "isStatic": false,
-                    "sphereColliderDescriptor": {
+                    "sphereColliderConfig": {
                         "radius": 1
                     }
                 }

@@ -20,9 +20,9 @@ bool PhysicsComponentAdder::addPhysicsComponentsForEntity(
     }
     switch (prefabConfig.physicsDescriptor->colliderType) {
     case scene::PhysicsObjectConfig::ColliderType::SPHERE: {
-        if (prefabConfig.physicsDescriptor->sphereColliderDescriptor.has_value()) {
+        if (prefabConfig.physicsDescriptor->sphereColliderConfig.has_value()) {
             ecs::SphereColliderComponent sphereColliderComponent =
-                prefabConfig.physicsDescriptor->sphereColliderDescriptor->getSphereColliderComponent();
+                prefabConfig.physicsDescriptor->sphereColliderConfig->getSphereColliderComponent();
             _world.get().addComponentFor<ecs::SphereColliderComponent>(entity, sphereColliderComponent);
         } else {
             _logger.error("Sphere collider descriptor is not set for entity: ", prefabConfig.id);
@@ -31,9 +31,9 @@ bool PhysicsComponentAdder::addPhysicsComponentsForEntity(
         break;
     }
     case scene::PhysicsObjectConfig::ColliderType::PLANE: {
-        if (prefabConfig.physicsDescriptor->planeColliderDescriptor.has_value()) {
+        if (prefabConfig.physicsDescriptor->planeColliderConfig.has_value()) {
             ecs::PlaneColliderComponent planeColliderComponent =
-                prefabConfig.physicsDescriptor->planeColliderDescriptor->getPlaneColliderComponent();
+                prefabConfig.physicsDescriptor->planeColliderConfig->getPlaneColliderComponent();
             _world.get().addComponentFor<ecs::PlaneColliderComponent>(entity, planeColliderComponent);
         } else {
             _logger.error("Plane collider descriptor is not set for entity: ", prefabConfig.id);

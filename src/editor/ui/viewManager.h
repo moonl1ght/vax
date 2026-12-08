@@ -2,6 +2,7 @@
 
 #include "frameTime.h"
 #include "logger.h"
+#include "notificationsView.h"
 #include "uiEngine.h"
 #include "viewBuilder.h"
 #include "viewNode.h"
@@ -30,11 +31,15 @@ class ViewManager final {
 
     ViewBuilder& viewBuilder() { return _viewBuilder.get(); }
 
+    NotificationsView& notifications() noexcept { return _notificationsView; }
+
   private:
     dev::Logger _logger = dev::Logger("ViewManager");
 
     std::reference_wrapper<UIEngine> _uiEngine;
     std::reference_wrapper<ViewBuilder> _viewBuilder;
+
+    NotificationsView _notificationsView;
 
     std::unique_ptr<ViewNode> _rootNode = nullptr;
 
