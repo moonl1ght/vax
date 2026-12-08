@@ -131,20 +131,34 @@ std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodySt
     const auto& staticPlanes = std::get<ShapeArray<PlaneShape>>(bodyStorage.getStaticShapeSet());
     const auto& staticBoxes = std::get<ShapeArray<BoxShape>>(bodyStorage.getStaticShapeSet());
 
+    auto addConstraint = [&](ContactConstraint contact) {
+        const bool firstIsStatic =
+            contact.staticBodyIndex == static_cast<uint32_t>(ContactConstraintDetector::StaticBodyIndex::First);
+        const bool secondIsStatic =
+            contact.staticBodyIndex == static_cast<uint32_t>(ContactConstraintDetector::StaticBodyIndex::Second);
+
+        auto toBodySpace = [&](ContactConstraint::BodyConstraint& bodyConstraint, bool isStatic) -> glm::vec3 {
+            const glm::vec3 worldOffset = bodyConstraint.localPoint;
+            if (isStatic) {
+                bodyConstraint.localPoint =
+                    glm::conjugate(staticBodies[bodyConstraint.index].orientation) * worldOffset;
+                return glm::vec3(0.0f);
+            }
+            const auto& body = dynamicBodies[bodyConstraint.index];
+            bodyConstraint.localPoint = glm::conjugate(body.orientation) * worldOffset;
+            return body.velocity + glm::cross(body.angularVelocity, worldOffset);
+        };
+
+        const glm::vec3 firstVelocity = toBodySpace(contact.bodies.first, firstIsStatic);
+        const glm::vec3 secondVelocity = toBodySpace(contact.bodies.second, secondIsStatic);
+        contact.normalVelocityBefore = glm::dot(firstVelocity - secondVelocity, contact.normalFromFirstToSecond);
+        _contactConstraints.push_back(contact);
+    };
+
     auto addContact = [&](std::optional<ContactConstraint> contact) {
-        if (!contact) {
-            return;
+        if (contact) {
+            addConstraint(*contact);
         }
-        const glm::vec3 firstVelocity =
-            contact->staticBodyIndex == static_cast<uint32_t>(ContactConstraint::StaticBodyIndex::First)
-                ? glm::vec3(0.0f)
-                : dynamicBodies[contact->bodies.first.index].velocity;
-        const glm::vec3 secondVelocity =
-            contact->staticBodyIndex == static_cast<uint32_t>(ContactConstraint::StaticBodyIndex::Second)
-                ? glm::vec3(0.0f)
-                : dynamicBodies[contact->bodies.second.index].velocity;
-        contact->normalVelocityBefore = glm::dot(firstVelocity - secondVelocity, contact->normalFromFirstToSecond);
-        _contactConstraints.push_back(*contact);
     };
 
     _contactConstraints.clear();
@@ -164,179 +178,176 @@ std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodySt
             .position = dynamicBodies[secondBodyIndex].position,
             .shape = dynamicSpheres.getShapes()[pair.second],
         };
-        addContact(ContactConstraint::sphereToSphere({firstBody, secondBody}, std::nullopt, _epsilon));
+        addContact(_contactConstraintDetector.sphereToSphere({firstBody, secondBody}, std::nullopt));
     }
 
     for (const auto& pair : _dynamicSphereToDynamicBox) {
         const uint32_t firstBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = dynamicBoxes.getBodyIndices()[pair.second];
-        ContactConstraint::SphereBody firstBody = {
+        ContactConstraint::SphereBody sphereBody = {
             .index = firstBodyIndex,
             .material = dynamicSpheres.getMaterials()[pair.first],
             .position = dynamicBodies[firstBodyIndex].position,
             .shape = dynamicSpheres.getShapes()[pair.first],
         };
-        ContactConstraint::BoxShapeContext boxShapeContext = {
+        ContactConstraint::BoxShapeWrapper boxShapeWrapper = {
             .orientation = dynamicBodies[secondBodyIndex].orientation,
             .shape = dynamicBoxes.getShapes()[pair.second],
         };
-        ContactConstraint::BoxBody secondBody = {
+        ContactConstraint::BoxBody boxBody = {
             .index = secondBodyIndex,
             .material = dynamicBoxes.getMaterials()[pair.second],
             .position = dynamicBodies[secondBodyIndex].position,
-            .shape = boxShapeContext,
+            .shape = boxShapeWrapper,
         };
-        addContact(ContactConstraint::sphereToBox({firstBody, secondBody}, std::nullopt, _epsilon));
+        addContact(_contactConstraintDetector.sphereToBox({sphereBody, boxBody}, std::nullopt));
     }
 
     for (const auto& pair : _dynamicSphereToStaticBox) {
         const uint32_t firstBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = staticBoxes.getBodyIndices()[pair.second];
-        ContactConstraint::SphereBody firstBody = {
+        ContactConstraint::SphereBody sphereBody = {
             .index = firstBodyIndex,
             .material = dynamicSpheres.getMaterials()[pair.first],
             .position = dynamicBodies[firstBodyIndex].position,
             .shape = dynamicSpheres.getShapes()[pair.first],
         };
-        ContactConstraint::BoxShapeContext boxShapeContext = {
+        ContactConstraint::BoxShapeWrapper boxShapeWrapper = {
             .orientation = staticBodies[secondBodyIndex].orientation,
             .shape = staticBoxes.getShapes()[pair.second],
         };
-        ContactConstraint::BoxBody secondBody = {
+        ContactConstraint::BoxBody boxBody = {
             .index = secondBodyIndex,
             .material = staticBoxes.getMaterials()[pair.second],
             .position = staticBodies[secondBodyIndex].position,
-            .shape = boxShapeContext,
+            .shape = boxShapeWrapper,
         };
-        addContact(
-            ContactConstraint::sphereToBox(
-                {firstBody, secondBody}, ContactConstraint::StaticBodyIndex::Second, _epsilon
-            )
-        );
+        addContact(_contactConstraintDetector
+                       .sphereToBox({sphereBody, boxBody}, ContactConstraintDetector::StaticBodyIndex::Second));
     }
 
     for (const auto& pair : _dynamicSphereToStaticSphere) {
         const uint32_t firstBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = staticSpheres.getBodyIndices()[pair.second];
-        ContactConstraint::SphereBody firstBody = {
+        ContactConstraint::SphereBody dynamicSphereBody = {
             .index = firstBodyIndex,
             .material = dynamicSpheres.getMaterials()[pair.first],
             .position = dynamicBodies[firstBodyIndex].position,
             .shape = dynamicSpheres.getShapes()[pair.first],
         };
-        ContactConstraint::SphereBody secondBody = {
+        ContactConstraint::SphereBody staticSphereBody = {
             .index = secondBodyIndex,
             .material = staticSpheres.getMaterials()[pair.second],
             .position = staticBodies[secondBodyIndex].position,
             .shape = staticSpheres.getShapes()[pair.second],
         };
-        addContact(
-            ContactConstraint::sphereToSphere(
-                {firstBody, secondBody}, ContactConstraint::StaticBodyIndex::Second, _epsilon
-            )
-        );
+        addContact(_contactConstraintDetector.sphereToSphere(
+            {dynamicSphereBody, staticSphereBody}, ContactConstraintDetector::StaticBodyIndex::Second
+        ));
     }
 
     for (const auto& pair : _dynamicSphereToStaticPlane) {
         const uint32_t sphereBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
         const uint32_t planeBodyIndex = staticPlanes.getBodyIndices()[pair.second];
         const auto& planeBody = staticBodies[planeBodyIndex];
-        ContactConstraint::SphereBody sphere = {
+        ContactConstraint::SphereBody dynamicSphereBody = {
             .index = sphereBodyIndex,
             .material = dynamicSpheres.getMaterials()[pair.first],
             .position = dynamicBodies[sphereBodyIndex].position,
             .shape = dynamicSpheres.getShapes()[pair.first],
         };
-        ContactConstraint::PlaneShapeContext planeShapeContext = {
+        ContactConstraint::PlaneShapeWrapper planeShapeWrapper = {
             .orientation = planeBody.orientation,
             .shape = staticPlanes.getShapes()[pair.second],
         };
-        ContactConstraint::PlaneBody plane = {
+        ContactConstraint::PlaneBody staticPlaneBody = {
             .index = planeBodyIndex,
             .material = staticPlanes.getMaterials()[pair.second],
             .position = planeBody.position,
-            .shape = planeShapeContext,
+            .shape = planeShapeWrapper,
         };
-        addContact(ContactConstraint::sphereToPlane({sphere, plane}, _epsilon));
+        addContact(_contactConstraintDetector.sphereToPlane({dynamicSphereBody, staticPlaneBody}));
     }
 
     for (const auto& pair : _dynamicBoxToStaticBox) {
         const uint32_t firstBodyIndex = dynamicBoxes.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = staticBoxes.getBodyIndices()[pair.second];
-        ContactConstraint::BoxShapeContext firstBoxShapeContext = {
+        ContactConstraint::BoxShapeWrapper firstBoxShapeWrapper = {
             .orientation = dynamicBodies[firstBodyIndex].orientation,
             .shape = dynamicBoxes.getShapes()[pair.first],
         };
-        ContactConstraint::BoxBody firstBody = {
+        ContactConstraint::BoxBody dynamicBoxBody = {
             .index = firstBodyIndex,
             .material = dynamicBoxes.getMaterials()[pair.first],
             .position = dynamicBodies[firstBodyIndex].position,
-            .shape = firstBoxShapeContext,
+            .shape = firstBoxShapeWrapper,
         };
-        ContactConstraint::BoxShapeContext secondBoxShapeContext = {
+        ContactConstraint::BoxShapeWrapper secondBoxShapeWrapper = {
             .orientation = staticBodies[secondBodyIndex].orientation,
             .shape = staticBoxes.getShapes()[pair.second],
         };
-        ContactConstraint::BoxBody secondBody = {
+        ContactConstraint::BoxBody staticBoxBody = {
             .index = secondBodyIndex,
             .material = staticBoxes.getMaterials()[pair.second],
             .position = staticBodies[secondBodyIndex].position,
-            .shape = secondBoxShapeContext,
+            .shape = secondBoxShapeWrapper,
         };
-        addContact(
-            ContactConstraint::boxToBox({firstBody, secondBody}, ContactConstraint::StaticBodyIndex::Second, _epsilon)
-        );
+        addContact(_contactConstraintDetector
+                       .boxToBox({dynamicBoxBody, staticBoxBody}, ContactConstraintDetector::StaticBodyIndex::Second));
     }
 
     for (const auto& pair : _dynamicBoxToStaticPlane) {
         const uint32_t firstBodyIndex = dynamicBoxes.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = staticPlanes.getBodyIndices()[pair.second];
-        ContactConstraint::BoxShapeContext boxShapeContext = {
+        ContactConstraint::BoxShapeWrapper firstBoxShapeWrapper = {
             .orientation = dynamicBodies[firstBodyIndex].orientation,
             .shape = dynamicBoxes.getShapes()[pair.first],
         };
-        ContactConstraint::BoxBody firstBody = {
+        ContactConstraint::BoxBody dynamicBoxBody = {
             .index = firstBodyIndex,
             .material = dynamicBoxes.getMaterials()[pair.first],
             .position = dynamicBodies[firstBodyIndex].position,
-            .shape = boxShapeContext,
+            .shape = firstBoxShapeWrapper,
         };
-        ContactConstraint::PlaneShapeContext planeShapeContext = {
+        ContactConstraint::PlaneShapeWrapper secondPlaneShapeWrapper = {
             .orientation = staticBodies[secondBodyIndex].orientation,
             .shape = staticPlanes.getShapes()[pair.second],
         };
-        ContactConstraint::PlaneBody plane = {
+        ContactConstraint::PlaneBody staticPlaneBody = {
             .index = secondBodyIndex,
             .material = staticPlanes.getMaterials()[pair.second],
             .position = staticBodies[secondBodyIndex].position,
-            .shape = planeShapeContext,
+            .shape = secondPlaneShapeWrapper,
         };
-        addContact(ContactConstraint::boxToPlane({firstBody, plane}, _epsilon));
+        auto contactArray = _contactConstraintDetector.boxToPlane({dynamicBoxBody, staticPlaneBody});
+        for (const auto& contact : contactArray.view()) {
+            addConstraint(contact);
+        }
     }
 
     for (const auto& pair : _dynamicBoxToStaticSphere) {
         const uint32_t firstBodyIndex = dynamicBoxes.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = staticSpheres.getBodyIndices()[pair.second];
-        ContactConstraint::BoxShapeContext boxShapeContext = {
+        ContactConstraint::BoxShapeWrapper firstBoxShapeWrapper = {
             .orientation = dynamicBodies[firstBodyIndex].orientation,
             .shape = dynamicBoxes.getShapes()[pair.first],
         };
 
-        ContactConstraint::BoxBody firstBody = {
+        ContactConstraint::BoxBody dynamicBoxBody = {
             .index = firstBodyIndex,
             .material = dynamicBoxes.getMaterials()[pair.first],
             .position = dynamicBodies[firstBodyIndex].position,
-            .shape = boxShapeContext,
+            .shape = firstBoxShapeWrapper,
         };
-        ContactConstraint::SphereBody secondBody = {
+        ContactConstraint::SphereBody staticSphereBody = {
             .index = secondBodyIndex,
             .material = staticSpheres.getMaterials()[pair.second],
             .position = staticBodies[secondBodyIndex].position,
             .shape = staticSpheres.getShapes()[pair.second],
         };
-        addContact(
-            ContactConstraint::sphereToBox({secondBody, firstBody}, ContactConstraint::StaticBodyIndex::First, _epsilon)
-        );
+        addContact(_contactConstraintDetector.sphereToBox(
+            {staticSphereBody, dynamicBoxBody}, ContactConstraintDetector::StaticBodyIndex::First
+        ));
     }
 
     return _contactConstraints;

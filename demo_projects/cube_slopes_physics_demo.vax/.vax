@@ -1,0 +1,7 @@
+{
+    "schemeVersion": "1",
+    "name": "Cube Slopes Physics Demo",
+    "description": "",
+    "author": "vax",
+    "sceneConfigPath": "scene.json"
+}

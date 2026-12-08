@@ -6,6 +6,7 @@
 #include "aabb.h"
 #include "bodyStorage.h"
 #include "contactConstraint.h"
+#include "contactConstraintDetector.h"
 
 namespace vax::physics {
 
@@ -17,7 +18,8 @@ class CollisionDetector final {
     };
 
     CollisionDetector(float epsilon) noexcept
-        : _epsilon(epsilon) {}
+        : _epsilon(epsilon)
+        , _contactConstraintDetector(epsilon) {}
 
     ~CollisionDetector() = default;
 
@@ -38,6 +40,8 @@ class CollisionDetector final {
 
   private:
     float _epsilon;
+
+    ContactConstraintDetector _contactConstraintDetector;
 
     std::vector<AABB> _dynamicSphereAABBs;
     std::vector<AABB> _dynamicBoxAABBs;

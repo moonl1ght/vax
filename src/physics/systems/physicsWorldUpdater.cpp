@@ -8,6 +8,7 @@ void PhysicsWorldUpdater::update(vax::ecs::World& world, const BodyStorage& body
         auto transformComponent = world.getComponentFor<ecs::TransformComponent>(body.entity);
         if (transformComponent) [[likely]] {
             transformComponent->transform.position = body.position;
+            transformComponent->transform.orientation = body.orientation;
             world.addComponentFor<ecs::TransformDirtyComponent>(body.entity);
         }
     }

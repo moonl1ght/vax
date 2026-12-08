@@ -26,6 +26,9 @@ struct DynamicBody final {
     glm::vec3 previousPosition;
     glm::vec3 velocity;
     glm::quat orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    glm::quat previousOrientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    glm::vec3 angularVelocity = glm::vec3(0.0f);
+    glm::vec3 invInertiaLocal = glm::vec3(0.0f);
 
     float invMass = 0.0f;
     float linearDamping = 0.0f;

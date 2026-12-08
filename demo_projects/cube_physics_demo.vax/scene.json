@@ -13,7 +13,63 @@
     "prefabs": {
         "ground": {
             "prefabType": "preset",
-            "id": "ground"
+            "id": "ground",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 20.0,
+                    "height": 0.2,
+                    "depth": 20.0
+                },
+                "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "groundMaterial",
+                    "textureConfig": {
+                        "name": "groundCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "cube": {
+            "prefabType": "preset",
+            "id": "cube",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 1.0,
+                    "height": 1.0,
+                    "depth": 1.0
+                },
+                "color": [
+                    1,
+                    0.5,
+                    0,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "cubeMaterial",
+                    "textureConfig": {
+                        "name": "cubeCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 256,
+                            "height": 256,
+                            "cellSize": 32
+                        }
+                    }
+                }
+            }
         }
     },
     "objects": [
@@ -55,6 +111,46 @@
                     "normalY": 1,
                     "normalZ": 0,
                     "distance": 0.1
+                }
+            }
+        },
+        {
+            "id": "cube",
+            "type": "environment",
+            "prefabId": "cube",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0,
+                            3.0,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.258819,
+                            0.965926
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "box",
+                "invMass": 1,
+                "restitution": 0.1,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": false,
+                "boxColliderConfig": {
+                    "sizeX": 1.0,
+                    "sizeY": 1.0,
+                    "sizeZ": 1.0
                 }
             }
         }

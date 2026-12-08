@@ -36,9 +36,12 @@ void PhysicsEngine::_loadPhysics() noexcept {
                 _bodyStorage.addStaticShape(shape, material, StaticBody::fromTransform(entity, transformComponent));
                 return;
             }
-            _bodyStorage.addDynamicShape(
-                shape, material, DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent)
+            DynamicBody dynamicBody =
+                DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent);
+            dynamicBody.invInertiaLocal = glm::vec3(
+                2.5f * rigidBodyComponent.invMass / (sphereColliderComponent.radius * sphereColliderComponent.radius)
             );
+            _bodyStorage.addDynamicShape(shape, material, dynamicBody);
         }
     );
 
@@ -72,10 +75,17 @@ void PhysicsEngine::_loadPhysics() noexcept {
             if (!rigidBodyComponent.isStatic()) [[unlikely]] {
                 _logger.warning("Box collider can only be static, treating as static. Entity:", entity.index);
             }
+            const glm::vec3 sizeSquared = boxColliderComponent.size * boxColliderComponent.size;
+            glm::vec3 invInertiaLocal =
+                12.0f * rigidBodyComponent.invMass /
+                glm::vec3(sizeSquared.y + sizeSquared.z, sizeSquared.x + sizeSquared.z, sizeSquared.x + sizeSquared.y);
+            DynamicBody dynamicBody =
+                DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent);
+            dynamicBody.invInertiaLocal = invInertiaLocal;
             _bodyStorage.addDynamicShape(
                 BoxShape::fromBoxCollider(boxColliderComponent),
                 Material::fromRigidBody(rigidBodyComponent),
-                DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent)
+                dynamicBody
             );
         }
     );

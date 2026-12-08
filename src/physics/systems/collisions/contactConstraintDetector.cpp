@@ -1,4 +1,4 @@
-#include "contactConstraint.h"
+#include "contactConstraintDetector.h"
 
 using namespace vax;
 using namespace vax::physics;
@@ -7,8 +7,9 @@ float _combineFriction(float first, float second) noexcept { return 0.5f * (firs
 
 float _combineRestitution(float first, float second) noexcept { return std::max(first, second); }
 
-std::optional<ContactConstraint> ContactConstraint::sphereToSphere(
-    std::pair<SphereBody, SphereBody> bodies, std::optional<StaticBodyIndex> staticBodyIndex, float epsilon
+std::optional<ContactConstraint> ContactConstraintDetector::sphereToSphere(
+    std::pair<ContactConstraint::SphereBody, ContactConstraint::SphereBody> bodies,
+    std::optional<StaticBodyIndex> staticBodyIndex
 ) noexcept {
     auto [first, second] = bodies;
     const glm::vec3 delta = second.position - first.position;
@@ -21,13 +22,13 @@ std::optional<ContactConstraint> ContactConstraint::sphereToSphere(
 
     const float length = std::sqrt(lengthSquared);
 
-    const glm::vec3 normal = length > epsilon ? delta / length : glm::vec3(0.0f, 1.0f, 0.0f);
+    const glm::vec3 normal = length > _epsilon ? delta / length : glm::vec3(0.0f, 1.0f, 0.0f);
 
-    BodyConstraint firstBodyConstraint = {
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
         .index = first.index,
         .localPoint = normal * first.shape.radius,
     };
-    BodyConstraint secondBodyConstraint = {
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
         .index = second.index,
         .localPoint = -normal * second.shape.radius,
     };
@@ -44,8 +45,9 @@ std::optional<ContactConstraint> ContactConstraint::sphereToSphere(
     };
 }
 
-std::optional<ContactConstraint>
-ContactConstraint::sphereToPlane(std::pair<SphereBody, PlaneBody> bodies, float epsilon) noexcept {
+std::optional<ContactConstraint> ContactConstraintDetector::sphereToPlane(
+    std::pair<ContactConstraint::SphereBody, ContactConstraint::PlaneBody> bodies
+) noexcept {
     {
         auto [sphere, plane] = bodies;
         const glm::vec3 planeNormal = glm::normalize(plane.shape.orientation * plane.shape.shape.normal);
@@ -59,18 +61,18 @@ ContactConstraint::sphereToPlane(std::pair<SphereBody, PlaneBody> bodies, float 
         const glm::vec3 normal = -planeNormal;
         const glm::vec3 contactPointOnPlane = sphere.position - planeNormal * signedDistance;
 
-        BodyConstraint firstBodyConstraint = {
+        ContactConstraint::BodyConstraint firstBodyConstraint = {
             .index = sphere.index,
             .localPoint = normal * sphere.shape.radius,
         };
-        BodyConstraint secondBodyConstraint = {
+        ContactConstraint::BodyConstraint secondBodyConstraint = {
             .index = plane.index,
             .localPoint = contactPointOnPlane - plane.position,
         };
 
         return ContactConstraint{
             .bodies = {firstBodyConstraint, secondBodyConstraint},
-            .staticBodyIndex = static_cast<uint32_t>(StaticBodyIndex::Second),
+            .staticBodyIndex = static_cast<uint32_t>(ContactConstraintDetector::StaticBodyIndex::Second),
             .normalFromFirstToSecond = normal,
             .penetrationDepth = sphere.shape.radius - signedDistance,
             .staticFriction = _combineFriction(sphere.material.staticFriction, plane.material.staticFriction),
@@ -81,8 +83,9 @@ ContactConstraint::sphereToPlane(std::pair<SphereBody, PlaneBody> bodies, float 
     }
 }
 
-std::optional<ContactConstraint> ContactConstraint::sphereToBox(
-    std::pair<SphereBody, BoxBody> bodies, std::optional<StaticBodyIndex> staticBodyIndex, float epsilon
+std::optional<ContactConstraint> ContactConstraintDetector::sphereToBox(
+    std::pair<ContactConstraint::SphereBody, ContactConstraint::BoxBody> bodies,
+    std::optional<StaticBodyIndex> staticBodyIndex
 ) noexcept {
     auto [sphere, box] = bodies;
     const glm::vec3 halfExtents = box.shape.shape.size * 0.5f;
@@ -99,7 +102,7 @@ std::optional<ContactConstraint> ContactConstraint::sphereToBox(
             return std::nullopt;
         }
         distance = std::sqrt(distanceSquared);
-        localBoxNormal = distance > epsilon ? delta / distance : glm::vec3(0.0f, 1.0f, 0.0f);
+        localBoxNormal = distance > _epsilon ? delta / distance : glm::vec3(0.0f, 1.0f, 0.0f);
     } else {
         const glm::vec3 toFace = halfExtents - glm::abs(local);
         const int axis = toFace.x < toFace.y ? (toFace.x < toFace.z ? 0 : 2) : (toFace.y < toFace.z ? 1 : 2);
@@ -113,11 +116,11 @@ std::optional<ContactConstraint> ContactConstraint::sphereToBox(
     const glm::vec3 normal = -(box.shape.orientation * localBoxNormal);
     const glm::vec3 contactPointOnBox = box.shape.position + box.shape.orientation * closest;
 
-    BodyConstraint firstBodyConstraint = {
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
         .index = sphere.index,
         .localPoint = normal * sphere.shape.radius,
     };
-    BodyConstraint secondBodyConstraint = {
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
         .index = box.index,
         .localPoint = contactPointOnBox - box.shape.position,
     };
@@ -134,42 +137,44 @@ std::optional<ContactConstraint> ContactConstraint::sphereToBox(
     };
 }
 
-std::optional<ContactConstraint>
-ContactConstraint::boxToPlane(std::pair<BoxBody, PlaneBody> bodies, float epsilon) noexcept {
-    {
-        auto [box, plane] = bodies;
-        const glm::vec3 planeNormal = glm::normalize(plane.shape.orientation * plane.shape.shape.normal);
-        const float planeOffset = plane.shape.shape.distance + glm::dot(planeNormal, plane.position);
-        const glm::vec3 halfExtents = box.shape.shape.size * 0.5f;
+ContactConstraintArray ContactConstraintDetector::boxToPlane(
+    std::pair<ContactConstraint::BoxBody, ContactConstraint::PlaneBody> bodies
+) noexcept {
+    auto [box, plane] = bodies;
+    const glm::vec3 planeNormal = glm::normalize(plane.shape.orientation * plane.shape.shape.normal);
+    const float planeOffset = plane.shape.shape.distance + glm::dot(planeNormal, plane.position);
+    const glm::vec3 halfExtents = box.shape.shape.size * 0.5f;
+    const glm::vec3 normal = -planeNormal;
 
-        const glm::vec3 localDirection = glm::conjugate(box.shape.orientation) * -planeNormal;
+    ContactConstraintArray manifold;
+    for (uint32_t i = 0; i < ContactConstraintArray::maxContacts; ++i) {
         const glm::vec3 localCorner = glm::vec3(
-            localDirection.x >= 0.0f ? halfExtents.x : -halfExtents.x,
-            localDirection.y >= 0.0f ? halfExtents.y : -halfExtents.y,
-            localDirection.z >= 0.0f ? halfExtents.z : -halfExtents.z
+            (i & 1u) ? halfExtents.x : -halfExtents.x,
+            (i & 2u) ? halfExtents.y : -halfExtents.y,
+            (i & 4u) ? halfExtents.z : -halfExtents.z
         );
-        const glm::vec3 corner = box.shape.position + box.shape.orientation * localCorner;
+        const glm::vec3 cornerOffset = box.shape.orientation * localCorner;
+        const glm::vec3 corner = box.position + cornerOffset;
         const float signedDistance = glm::dot(planeNormal, corner) - planeOffset;
 
         if (signedDistance >= 0.0f) {
-            return std::nullopt;
+            continue;
         }
 
-        const glm::vec3 normal = -planeNormal;
         const glm::vec3 contactPointOnPlane = corner - planeNormal * signedDistance;
 
-        BodyConstraint firstBodyConstraint = {
+        ContactConstraint::BodyConstraint firstBodyConstraint = {
             .index = box.index,
-            .localPoint = corner - box.shape.position,
+            .localPoint = cornerOffset,
         };
-        BodyConstraint secondBodyConstraint = {
+        ContactConstraint::BodyConstraint secondBodyConstraint = {
             .index = plane.index,
             .localPoint = contactPointOnPlane - plane.position,
         };
 
-        return ContactConstraint{
+        manifold.contacts[manifold.count++] = ContactConstraint{
             .bodies = {firstBodyConstraint, secondBodyConstraint},
-            .staticBodyIndex = static_cast<uint32_t>(StaticBodyIndex::Second),
+            .staticBodyIndex = static_cast<uint32_t>(ContactConstraintDetector::StaticBodyIndex::Second),
             .normalFromFirstToSecond = normal,
             .penetrationDepth = -signedDistance,
             .staticFriction = _combineFriction(box.material.staticFriction, plane.material.staticFriction),
@@ -178,10 +183,12 @@ ContactConstraint::boxToPlane(std::pair<BoxBody, PlaneBody> bodies, float epsilo
             .normalVelocityBefore = 0.0f,
         };
     }
+    return manifold;
 }
 
-std::optional<ContactConstraint> ContactConstraint::boxToBox(
-    std::pair<BoxBody, BoxBody> bodies, std::optional<StaticBodyIndex> staticBodyIndex, float epsilon
+std::optional<ContactConstraint> ContactConstraintDetector::boxToBox(
+    std::pair<ContactConstraint::BoxBody, ContactConstraint::BoxBody> bodies,
+    std::optional<StaticBodyIndex> staticBodyIndex
 ) noexcept {
     auto [first, second] = bodies;
     const glm::mat3 firstAxes = glm::mat3_cast(first.shape.orientation);
@@ -195,7 +202,7 @@ std::optional<ContactConstraint> ContactConstraint::boxToBox(
 
     auto testAxis = [&](glm::vec3 axis, float bias) {
         const float lengthSquared = glm::dot(axis, axis);
-        if (lengthSquared < epsilon) {
+        if (lengthSquared < _epsilon) {
             return true;
         }
         axis /= std::sqrt(lengthSquared);
@@ -237,18 +244,18 @@ std::optional<ContactConstraint> ContactConstraint::boxToBox(
     }
     const glm::vec3 pointOnSecond = pointOnFirst - normal * minOverlap;
 
-    BodyConstraint firstBodyConstraint = {
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
         .index = first.index,
         .localPoint = pointOnFirst - first.position,
     };
-    BodyConstraint secondBodyConstraint = {
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
         .index = second.index,
         .localPoint = pointOnSecond - second.position,
     };
 
     return ContactConstraint{
         .bodies = {firstBodyConstraint, secondBodyConstraint},
-        .staticBodyIndex = static_cast<uint32_t>(StaticBodyIndex::Second),
+        .staticBodyIndex = static_cast<uint32_t>(ContactConstraintDetector::StaticBodyIndex::Second),
         .normalFromFirstToSecond = normal,
         .penetrationDepth = minOverlap,
         .staticFriction = _combineFriction(first.material.staticFriction, second.material.staticFriction),

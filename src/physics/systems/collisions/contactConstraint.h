@@ -1,22 +1,16 @@
 #pragma once
 
-#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <optional>
+#include <span>
 
 #include "shape.h"
 
 namespace vax::physics {
 
 struct ContactConstraint final {
-    enum class StaticBodyIndex : uint32_t {
-        First = 0,
-        Second = 1,
-        None = 2,
-    };
-
     template <typename ShapeType> struct Body final {
         uint32_t index;
         Material material;
@@ -24,20 +18,20 @@ struct ContactConstraint final {
         ShapeType shape;
     };
 
-    struct PlaneShapeContext final {
+    struct PlaneShapeWrapper final {
         glm::quat orientation;
         physics::PlaneShape shape;
     };
 
-    struct BoxShapeContext final {
+    struct BoxShapeWrapper final {
         glm::quat orientation;
         glm::vec3 position;
         physics::BoxShape shape;
     };
 
     using SphereBody = Body<SphereShape>;
-    using PlaneBody = Body<PlaneShapeContext>;
-    using BoxBody = Body<BoxShapeContext>;
+    using PlaneBody = Body<PlaneShapeWrapper>;
+    using BoxBody = Body<BoxShapeWrapper>;
 
     struct BodyConstraint final {
         uint32_t index;
@@ -59,23 +53,15 @@ struct ContactConstraint final {
     float lambdaTangent = 0.0f;
 
     float normalVelocityBefore = 0.0f;
+};
 
-    static std::optional<ContactConstraint> sphereToSphere(
-        std::pair<SphereBody, SphereBody> bodies, std::optional<StaticBodyIndex> staticBodyIndex, float epsilon
-    ) noexcept;
+struct ContactConstraintArray final {
+    static constexpr uint32_t maxContacts = 8;
 
-    static std::optional<ContactConstraint>
-    sphereToPlane(std::pair<SphereBody, PlaneBody> bodies, float epsilon) noexcept;
+    std::array<ContactConstraint, maxContacts> contacts;
+    uint32_t count = 0;
 
-    static std::optional<ContactConstraint> sphereToBox(
-        std::pair<SphereBody, BoxBody> bodies, std::optional<StaticBodyIndex> staticBodyIndex, float epsilon
-    ) noexcept;
-
-    static std::optional<ContactConstraint> boxToPlane(std::pair<BoxBody, PlaneBody> bodies, float epsilon) noexcept;
-
-    static std::optional<ContactConstraint> boxToBox(
-        std::pair<BoxBody, BoxBody> bodies, std::optional<StaticBodyIndex> staticBodyIndex, float epsilon
-    ) noexcept;
+    std::span<const ContactConstraint> view() const noexcept { return {contacts.data(), count}; }
 };
 
 } // namespace vax::physics
