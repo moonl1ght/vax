@@ -4,7 +4,6 @@
 #include "jsonGlm.h"
 #include "jsonOptional.h"
 #include "materialConfig.h"
-#include "physicsObjectConfig.h"
 #include "transform.h"
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -20,59 +19,56 @@ struct PrefabConfig final {
 
     enum class PrimitiveType { CUBE, PLANE, SPHERE, ICOSPHERE };
 
-    struct CubePrimitiveDescriptor final {
+    struct CubePrimitiveConfig final {
         float width = 1.0f;
         float height = 1.0f;
         float depth = 1.0f;
     };
 
-    struct PlanePrimitiveDescriptor final {
+    struct PlanePrimitiveConfig final {
         float width = 1.0f;
         float height = 1.0f;
     };
 
-    struct SpherePrimitiveDescriptor final {
+    struct SpherePrimitiveConfig final {
         float radius = 1.0f;
         uint32_t segments = 32;
         uint32_t rings = 16;
     };
 
-    struct IcospherePrimitiveDescriptor final {
+    struct IcospherePrimitiveConfig final {
         float radius = 1.0f;
         uint32_t subdivisions = 2;
     };
 
-    using ShapeDescriptor = std::variant<
-        CubePrimitiveDescriptor,
-        PlanePrimitiveDescriptor,
-        SpherePrimitiveDescriptor,
-        IcospherePrimitiveDescriptor>;
+    using ShapeDescriptor =
+        std::variant<CubePrimitiveConfig, PlanePrimitiveConfig, SpherePrimitiveConfig, IcospherePrimitiveConfig>;
 
-    struct PrimitiveDescriptor final {
+    struct PrimitiveConfig final {
         PrimitiveType primitiveType;
-        std::optional<CubePrimitiveDescriptor> cubeDescriptor;
-        std::optional<PlanePrimitiveDescriptor> planeDescriptor;
-        std::optional<SpherePrimitiveDescriptor> sphereDescriptor;
-        std::optional<IcospherePrimitiveDescriptor> icosphereDescriptor;
+        std::optional<CubePrimitiveConfig> cubeConfig;
+        std::optional<PlanePrimitiveConfig> planeConfig;
+        std::optional<SpherePrimitiveConfig> sphereConfig;
+        std::optional<IcospherePrimitiveConfig> icosphereConfig;
         gfx::Color color = gfx::ColorPalette::White;
         std::optional<MaterialConfig> materialConfig;
 
         ShapeDescriptor getShapeDescriptor() const {
             switch (primitiveType) {
             case PrimitiveType::CUBE:
-                return cubeDescriptor.value_or(CubePrimitiveDescriptor{});
+                return cubeConfig.value_or(CubePrimitiveConfig{});
             case PrimitiveType::PLANE:
-                return planeDescriptor.value_or(PlanePrimitiveDescriptor{});
+                return planeConfig.value_or(PlanePrimitiveConfig{});
             case PrimitiveType::SPHERE:
-                return sphereDescriptor.value_or(SpherePrimitiveDescriptor{});
+                return sphereConfig.value_or(SpherePrimitiveConfig{});
             case PrimitiveType::ICOSPHERE:
-                return icosphereDescriptor.value_or(IcospherePrimitiveDescriptor{});
+                return icosphereConfig.value_or(IcospherePrimitiveConfig{});
             }
-            return CubePrimitiveDescriptor{};
+            return CubePrimitiveConfig{};
         }
     };
 
-    struct AssetDescriptor final {
+    struct AssetConfig final {
         std::string path;
 
         AssetExtension getAssetExtension() const;
@@ -80,25 +76,10 @@ struct PrefabConfig final {
         const std::string_view getMainPath() const;
     };
 
-    struct InstanceInfo final {
-        bool isSelected = false;
-        vax::math::Transform transform;
-        gfx::Color selectionColor = gfx::ColorPalette::Clear;
-    };
-
     PrefabType prefabType;
     std::string id;
-    std::vector<InstanceInfo> instanceInfos;
-    std::optional<AssetDescriptor> assetDescriptor;
-    std::optional<PrimitiveDescriptor> primitiveDescriptor;
-    std::optional<PhysicsObjectConfig> physicsDescriptor;
-
-    vax::math::Transform getTransformForInstance(uint32_t instanceIndex) const {
-        if (instanceInfos.empty()) {
-            return vax::math::Transform();
-        }
-        return instanceInfos[instanceIndex].transform;
-    }
+    std::optional<AssetConfig> assetConfig;
+    std::optional<PrimitiveConfig> primitiveConfig;
 };
 
 NLOHMANN_JSON_SERIALIZE_ENUM(
@@ -119,83 +100,72 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     }
 )
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::CubePrimitiveDescriptor, width, height, depth)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::CubePrimitiveConfig, width, height, depth)
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::PlanePrimitiveDescriptor, width, height)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::PlanePrimitiveConfig, width, height)
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::SpherePrimitiveDescriptor, radius, segments, rings)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::SpherePrimitiveConfig, radius, segments, rings)
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::IcospherePrimitiveDescriptor, radius, subdivisions)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::IcospherePrimitiveConfig, radius, subdivisions)
 
-inline void to_json(nlohmann::json& json, const PrefabConfig::PrimitiveDescriptor& descriptor) {
+inline void to_json(nlohmann::json& json, const PrefabConfig::PrimitiveConfig& config) {
     json = {
-        {"primitiveType", descriptor.primitiveType},
-        {"cubeDescriptor", descriptor.cubeDescriptor},
-        {"planeDescriptor", descriptor.planeDescriptor},
-        {"sphereDescriptor", descriptor.sphereDescriptor},
-        {"icosphereDescriptor", descriptor.icosphereDescriptor},
-        {"color", descriptor.color},
-        {"materialConfig", descriptor.materialConfig},
+        {"primitiveType", config.primitiveType},
+        {"cubeConfig", config.cubeConfig},
+        {"planeConfig", config.planeConfig},
+        {"sphereConfig", config.sphereConfig},
+        {"icosphereConfig", config.icosphereConfig},
+        {"color", config.color},
+        {"materialConfig", config.materialConfig},
     };
 }
 
-inline void from_json(const nlohmann::json& json, PrefabConfig::PrimitiveDescriptor& descriptor) {
-    PrefabConfig::PrimitiveDescriptor defaults;
-    descriptor.cubeDescriptor = json.value("cubeDescriptor", std::optional<PrefabConfig::CubePrimitiveDescriptor>{});
-    descriptor.planeDescriptor = json.value("planeDescriptor", std::optional<PrefabConfig::PlanePrimitiveDescriptor>{});
-    descriptor.sphereDescriptor =
-        json.value("sphereDescriptor", std::optional<PrefabConfig::SpherePrimitiveDescriptor>{});
-    descriptor.icosphereDescriptor =
-        json.value("icosphereDescriptor", std::optional<PrefabConfig::IcospherePrimitiveDescriptor>{});
-    descriptor.color = json.value("color", defaults.color);
-    descriptor.materialConfig = json.value("materialConfig", std::optional<MaterialConfig>{});
+inline void from_json(const nlohmann::json& json, PrefabConfig::PrimitiveConfig& config) {
+    PrefabConfig::PrimitiveConfig defaults;
+    config.cubeConfig = json.value("cubeConfig", std::optional<PrefabConfig::CubePrimitiveConfig>{});
+    config.planeConfig = json.value("planeConfig", std::optional<PrefabConfig::PlanePrimitiveConfig>{});
+    config.sphereConfig = json.value("sphereConfig", std::optional<PrefabConfig::SpherePrimitiveConfig>{});
+    config.icosphereConfig = json.value("icosphereConfig", std::optional<PrefabConfig::IcospherePrimitiveConfig>{});
+    config.color = json.value("color", defaults.color);
+    config.materialConfig = json.value("materialConfig", std::optional<MaterialConfig>{});
 
     if (json.contains("primitiveType")) {
-        json.at("primitiveType").get_to(descriptor.primitiveType);
+        json.at("primitiveType").get_to(config.primitiveType);
         return;
     }
-    int filledCount = descriptor.cubeDescriptor.has_value() + descriptor.planeDescriptor.has_value() +
-                      descriptor.sphereDescriptor.has_value() + descriptor.icosphereDescriptor.has_value();
+    int filledCount = config.cubeConfig.has_value() + config.planeConfig.has_value() + config.sphereConfig.has_value() +
+                      config.icosphereConfig.has_value();
     if (filledCount != 1) {
         throw nlohmann::json::other_error::create(
             501, "primitiveType is required unless exactly one shape descriptor is filled", &json
         );
     }
-    if (descriptor.cubeDescriptor) {
-        descriptor.primitiveType = PrefabConfig::PrimitiveType::CUBE;
-    } else if (descriptor.planeDescriptor) {
-        descriptor.primitiveType = PrefabConfig::PrimitiveType::PLANE;
-    } else if (descriptor.sphereDescriptor) {
-        descriptor.primitiveType = PrefabConfig::PrimitiveType::SPHERE;
+    if (config.cubeConfig) {
+        config.primitiveType = PrefabConfig::PrimitiveType::CUBE;
+    } else if (config.planeConfig) {
+        config.primitiveType = PrefabConfig::PrimitiveType::PLANE;
+    } else if (config.sphereConfig) {
+        config.primitiveType = PrefabConfig::PrimitiveType::SPHERE;
     } else {
-        descriptor.primitiveType = PrefabConfig::PrimitiveType::ICOSPHERE;
+        config.primitiveType = PrefabConfig::PrimitiveType::ICOSPHERE;
     }
 }
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PrefabConfig::AssetDescriptor, path)
-
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::InstanceInfo, isSelected, transform, selectionColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::AssetConfig, path)
 
 inline void to_json(nlohmann::json& json, const PrefabConfig& config) {
     json = {
         {"prefabType", config.prefabType},
         {"id", config.id},
-        {"instanceInfos", config.instanceInfos},
-        {"assetDescriptor", config.assetDescriptor},
-        {"primitiveDescriptor", config.primitiveDescriptor},
-        {"physicsDescriptor", config.physicsDescriptor},
+        {"assetConfig", config.assetConfig},
+        {"primitiveConfig", config.primitiveConfig},
     };
 }
 
 inline void from_json(const nlohmann::json& json, PrefabConfig& config) {
     json.at("prefabType").get_to(config.prefabType);
     json.at("id").get_to(config.id);
-    config.instanceInfos = json.value("instanceInfos", std::vector<PrefabConfig::InstanceInfo>{});
-    if (config.instanceInfos.empty()) {
-        config.instanceInfos.push_back(PrefabConfig::InstanceInfo{});
-    }
-    config.assetDescriptor = json.value("assetDescriptor", std::optional<PrefabConfig::AssetDescriptor>{});
-    config.primitiveDescriptor = json.value("primitiveDescriptor", std::optional<PrefabConfig::PrimitiveDescriptor>{});
-    config.physicsDescriptor = json.value("physicsDescriptor", std::optional<PhysicsObjectConfig>{});
+    config.assetConfig = json.value("assetConfig", std::optional<PrefabConfig::AssetConfig>{});
+    config.primitiveConfig = json.value("primitiveConfig", std::optional<PrefabConfig::PrimitiveConfig>{});
 }
 } // namespace vax::scene

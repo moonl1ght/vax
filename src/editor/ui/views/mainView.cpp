@@ -31,9 +31,11 @@ void MainView::updateUI(const vax::time::FrameTime& frameTime) {
         _openProjectDialog(demoProjectsPath.c_str());
     }
     ImGui::Spacing();
+    ImGui::BeginDisabled();
     if (ImGui::Button("Grid World Demo [will be removed]", ImVec2(-1, 55))) {
         _showGridWorldDemo();
     }
+    ImGui::EndDisabled();
     ImGui::End();
     MenuView::updateUI(frameTime);
     _openPickedProject();

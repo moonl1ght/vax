@@ -1,8 +1,8 @@
 #pragma once
 
-#include "prefabConfig.h"
-#include "world.h"
 #include "logger.h"
+#include "objectConfig.h"
+#include "world.h"
 
 namespace vax::physics {
 
@@ -18,7 +18,7 @@ class PhysicsComponentAdder final {
     PhysicsComponentAdder& operator=(const PhysicsComponentAdder&) = delete;
     PhysicsComponentAdder& operator=(PhysicsComponentAdder&&) = delete;
 
-    bool addPhysicsComponentsForEntity(const scene::PrefabConfig& prefabConfig, ecs::Entity entity) noexcept;
+    bool addPhysicsComponentsForObject(const scene::ObjectConfig& objectConfig, ecs::Entity entity) noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("PhysicsComponentAdder");

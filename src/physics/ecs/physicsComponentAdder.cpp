@@ -4,44 +4,44 @@
 using namespace vax;
 using namespace vax::physics;
 
-bool PhysicsComponentAdder::addPhysicsComponentsForEntity(
-    const scene::PrefabConfig& prefabConfig, ecs::Entity entity
+bool PhysicsComponentAdder::addPhysicsComponentsForObject(
+    const scene::ObjectConfig& objectConfig, ecs::Entity entity
 ) noexcept {
-    if (!prefabConfig.physicsDescriptor.has_value()) {
+    if (!objectConfig.physicsConfig.has_value()) {
         return true;
     }
-    if (prefabConfig.physicsDescriptor->isStatic) {
+    if (objectConfig.physicsConfig->isStatic) {
         ecs::StaticRigidBodyComponent staticRigidBodyComponent =
-            prefabConfig.physicsDescriptor->getStaticRigidBodyComponent();
+            objectConfig.physicsConfig->getStaticRigidBodyComponent();
         _world.get().addComponentFor<ecs::StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
     } else {
-        ecs::RigidBodyComponent rigidBodyComponent = prefabConfig.physicsDescriptor->getRigidBodyComponent();
+        ecs::RigidBodyComponent rigidBodyComponent = objectConfig.physicsConfig->getRigidBodyComponent();
         _world.get().addComponentFor<ecs::RigidBodyComponent>(entity, rigidBodyComponent);
     }
-    switch (prefabConfig.physicsDescriptor->colliderType) {
-    case scene::PhysicsObjectConfig::ColliderType::SPHERE: {
-        if (prefabConfig.physicsDescriptor->sphereColliderConfig.has_value()) {
+    switch (objectConfig.physicsConfig->colliderType) {
+    case scene::ObjectPhysicsConfig::ColliderType::SPHERE: {
+        if (objectConfig.physicsConfig->sphereColliderConfig.has_value()) {
             ecs::SphereColliderComponent sphereColliderComponent =
-                prefabConfig.physicsDescriptor->sphereColliderConfig->getSphereColliderComponent();
+                objectConfig.physicsConfig->sphereColliderConfig->getSphereColliderComponent();
             _world.get().addComponentFor<ecs::SphereColliderComponent>(entity, sphereColliderComponent);
         } else {
-            _logger.error("Sphere collider descriptor is not set for entity: ", prefabConfig.id);
+            _logger.error("Sphere collider descriptor is not set for entity: ", objectConfig.id);
             return false;
         }
         break;
     }
-    case scene::PhysicsObjectConfig::ColliderType::PLANE: {
-        if (prefabConfig.physicsDescriptor->planeColliderConfig.has_value()) {
+    case scene::ObjectPhysicsConfig::ColliderType::PLANE: {
+        if (objectConfig.physicsConfig->planeColliderConfig.has_value()) {
             ecs::PlaneColliderComponent planeColliderComponent =
-                prefabConfig.physicsDescriptor->planeColliderConfig->getPlaneColliderComponent();
+                objectConfig.physicsConfig->planeColliderConfig->getPlaneColliderComponent();
             _world.get().addComponentFor<ecs::PlaneColliderComponent>(entity, planeColliderComponent);
         } else {
-            _logger.error("Plane collider descriptor is not set for entity: ", prefabConfig.id);
+            _logger.error("Plane collider descriptor is not set for entity: ", objectConfig.id);
             return false;
         }
         break;
     default: {
-        _logger.error("Unknown collider type: ", static_cast<int>(prefabConfig.physicsDescriptor->colliderType));
+        _logger.error("Unknown collider type: ", static_cast<int>(objectConfig.physicsConfig->colliderType));
         return false;
     }
     }

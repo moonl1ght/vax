@@ -16,7 +16,7 @@ void Scene::load(const scene::SceneConfig& descriptor) {
     _descriptor = descriptor;
 
     _renderPassGraphDescriptor.update([&](vax::gfx::RenderPassGraphDescriptor& renderPassGraphDescriptor) {
-        renderPassGraphDescriptor.withGizmo = descriptor.shouldDrawGizmo;
+        renderPassGraphDescriptor.withGizmo = true;
         renderPassGraphDescriptor.withSecondaryWindow = false;
     });
 
@@ -184,8 +184,6 @@ void Scene::drawBackground(const DrawContext& drawContext) {
 }
 
 void Scene::drawGizmo(const DrawContext& drawContext) {
-    if (!_descriptor->shouldDrawGizmo)
-        return;
     auto drawRange = _indirectDrawController->getDrawRange("gizmo");
     if (!drawRange) {
         return;
@@ -231,7 +229,7 @@ void Scene::beginDrawing(CommandBuffer& commandBuffer, uint32_t frameIndex) {
         instanceCursor = _drawAssembler->assemble(*_world, *_indirectDrawController, frameIndex, instanceCursor);
     });
 
-    if (_descriptor->shouldDrawGizmo) {
+    if (true) {
         _indirectDrawController->addDrawRange("gizmo", [&]() {
             instanceCursor =
                 _drawAssembler->assemble(*_gizmoWorld, *_indirectDrawController, frameIndex, instanceCursor);

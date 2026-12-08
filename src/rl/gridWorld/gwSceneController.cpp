@@ -1,6 +1,5 @@
 #include "gwSceneController.h"
 #include "colorPalette.h"
-#include "entityConfig.h"
 #include "shaderUtils.h"
 
 using namespace vax;
@@ -26,28 +25,28 @@ bool GWSceneController::load(const scene::SceneConfig& descriptor) {
 
     _world->eachComponentEntity<vax::ecs::InstanceComponent>([&](vax::ecs::Entity entity,
                                                                      vax::ecs::InstanceComponent& instance) {
-        if (instance.typeIndex >= descriptor.entities.size()) {
+        if (instance.typeIndex >= descriptor.objects.size()) {
             return;
         }
-        auto& entities = _envEntities[descriptor.entities[instance.typeIndex].id];
+        auto& entities = _envEntities[descriptor.objects[instance.typeIndex].id];
         if (entities.size() <= instance.instanceIndex) {
             entities.resize(instance.instanceIndex + 1, ecs::NullEntity);
         }
         entities[instance.instanceIndex] = entity;
     });
 
-    auto envEntities = descriptor.forEachEntityOfType(scene::EntityConfig::Type::Environment);
+    auto envEntities = descriptor.forEachObjectOfType(scene::ObjectConfig::Type::Environment);
     for (const auto& envEntity : envEntities) {
         if (!_envEntities.contains(envEntity.id)) {
             _logger.error("No entities spawned for model: ", envEntity.id);
             continue;
         }
-        for (size_t instanceIndex = 0; instanceIndex < envEntity.prefabConfig->instanceInfos.size(); ++instanceIndex) {
-            const auto& instanceInfo = envEntity.prefabConfig->instanceInfos[instanceIndex];
-            if (instanceInfo.isSelected) {
-                highlightInstance(envEntity.id, instanceIndex, instanceInfo.selectionColor);
-            }
-        }
+        // for (size_t instanceIndex = 0; instanceIndex < envEntity.prefabConfig->instances.size(); ++instanceIndex) {
+        //     const auto& instanceInfo = envEntity.prefabConfig->instances[instanceIndex];
+        //     if (instanceInfo.isSelected) {
+        //         highlightInstance(envEntity.id, instanceIndex, instanceInfo.selectionColor);
+        //     }
+        // }
     }
 
     return true;

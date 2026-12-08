@@ -13,14 +13,13 @@ using namespace vax::gfx;
 scene::PrefabConfig GWAgent::getPrefabConfig() const {
     auto transform = Transform();
     transform.scale = {0.5f, 0.5f, 0.5f};
-    auto assetDescriptor = scene::PrefabConfig::AssetDescriptor{
+    auto assetConfig = scene::PrefabConfig::AssetConfig{
         .path = RES_PATH("assets/models/rover/rover.urdf"),
     };
     return {
         .prefabType = scene::PrefabConfig::PrefabType::ASSET,
         .id = "rover",
-        .instanceInfos = {scene::PrefabConfig::InstanceInfo{false, transform}},
-        .assetDescriptor = assetDescriptor,
+        .assetConfig = assetConfig,
     };
 }
 

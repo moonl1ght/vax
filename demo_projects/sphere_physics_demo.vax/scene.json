@@ -1,357 +1,367 @@
 {
     "name": "Sphere Physics Demo Scene",
-    "shouldDrawGizmo": true,
-    "sceneType": "other",
-    "gizmoConfig": {
+    "editorConfig": {
+        "gizmoConfig": {
+            "cameraConfig": {
+                "name": "gizmoCamera"
+            }
+        },
         "cameraConfig": {
-            "name": "gizmoCamera"
+            "name": "mainCamera"
         }
     },
-    "entities": [
+    "prefabs": {
+        "slopeGentle": {
+            "prefabType": "preset",
+            "id": "slopeGentle",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 6.0,
+                    "height": 0.2,
+                    "depth": 4.0
+                },
+                "color": [
+                    0.6,
+                    0.9,
+                    0.6,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "slopeGentleMaterial",
+                    "textureConfig": {
+                        "name": "slopeGentleCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "slopeSteep": {
+            "prefabType": "preset",
+            "id": "slopeSteep",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 5.0,
+                    "height": 0.2,
+                    "depth": 4.0
+                },
+                "color": [
+                    0.9,
+                    0.7,
+                    0.4,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "slopeSteepMaterial",
+                    "textureConfig": {
+                        "name": "slopeSteepCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "flat": {
+            "prefabType": "preset",
+            "id": "flat",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 8.0,
+                    "height": 0.2,
+                    "depth": 4.0
+                },
+                "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "flatMaterial",
+                    "textureConfig": {
+                        "name": "flatCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "wall": {
+            "prefabType": "preset",
+            "id": "wall",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 0.2,
+                    "height": 3.0,
+                    "depth": 4.0
+                },
+                "color": [
+                    0.9,
+                    0.5,
+                    0.5,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "wallMaterial",
+                    "textureConfig": {
+                        "name": "wallCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "sphere": {
+            "prefabType": "preset",
+            "id": "sphere",
+            "primitiveConfig": {
+                "primitiveType": "sphere",
+                "sphereConfig": {
+                    "radius": 0.5,
+                    "segments": 32,
+                    "rings": 16
+                },
+                "color": [
+                    0,
+                    0.5,
+                    1,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "sphereMaterial",
+                    "textureConfig": {
+                        "name": "sphereCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 256,
+                            "height": 256,
+                            "cellSize": 32
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "objects": [
         {
             "id": "slopeGentle",
             "type": "environment",
-            "prefabConfig": {
-                "prefabType": "preset",
-                "id": "slopeGentle",
-                "instanceInfos": [
-                    {
-                        "isSelected": false,
-                        "transform": {
-                            "position": [
-                                2.9371,
-                                3.2903,
-                                0
-                            ],
-                            "rotation": [
-                                0,
-                                0,
-                                -0.1745
-                            ],
-                            "scale": [
-                                1,
-                                1,
-                                1
-                            ]
-                        }
+            "prefabId": "slopeGentle",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            2.9371,
+                            3.2903,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            -0.087139,
+                            0.996196
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
                     }
-                ],
-                "primitiveDescriptor": {
-                    "primitiveType": "cube",
-                    "cubeDescriptor": {
-                        "width": 6.0,
-                        "height": 0.2,
-                        "depth": 4.0
-                    },
-                    "color": [
-                        0.6,
-                        0.9,
-                        0.6,
-                        1
-                    ],
-                    "materialConfig": {
-                        "name": "slopeGentleMaterial",
-                        "textureConfig": {
-                            "name": "slopeGentleCheckerboard",
-                            "generatedTextureConfig": {
-                                "type": "checkerboard",
-                                "width": 512,
-                                "height": 512,
-                                "cellSize": 64
-                            }
-                        }
-                    }
-                },
-                "physicsDescriptor": {
-                    "colliderType": "plane",
-                    "invMass": 0,
-                    "restitution": 0.1,
-                    "staticFriction": 0.5,
-                    "dynamicFriction": 0.3,
-                    "isStatic": true,
-                    "planeColliderConfig": {
-                        "normalX": 0,
-                        "normalY": 1,
-                        "normalZ": 0,
-                        "distance": 0.1
-                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "plane",
+                "invMass": 0,
+                "restitution": 0.1,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": true,
+                "planeColliderConfig": {
+                    "normalX": 0,
+                    "normalY": 1,
+                    "normalZ": 0,
+                    "distance": 0.1
                 }
             }
         },
         {
             "id": "slopeSteep",
             "type": "environment",
-            "prefabConfig": {
-                "prefabType": "preset",
-                "id": "slopeSteep",
-                "instanceInfos": [
-                    {
-                        "isSelected": false,
-                        "transform": {
-                            "position": [
-                                7.8994,
-                                1.352,
-                                0
-                            ],
-                            "rotation": [
-                                0,
-                                0,
-                                -0.6109
-                            ],
-                            "scale": [
-                                1,
-                                1,
-                                1
-                            ]
-                        }
+            "prefabId": "slopeSteep",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            7.8994,
+                            1.352,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            -0.300722,
+                            0.953712
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
                     }
-                ],
-                "primitiveDescriptor": {
-                    "primitiveType": "cube",
-                    "cubeDescriptor": {
-                        "width": 5.0,
-                        "height": 0.2,
-                        "depth": 4.0
-                    },
-                    "color": [
-                        0.9,
-                        0.7,
-                        0.4,
-                        1
-                    ],
-                    "materialConfig": {
-                        "name": "slopeSteepMaterial",
-                        "textureConfig": {
-                            "name": "slopeSteepCheckerboard",
-                            "generatedTextureConfig": {
-                                "type": "checkerboard",
-                                "width": 512,
-                                "height": 512,
-                                "cellSize": 64
-                            }
-                        }
-                    }
-                },
-                "physicsDescriptor": {
-                    "colliderType": "plane",
-                    "invMass": 0,
-                    "restitution": 0.1,
-                    "staticFriction": 0.5,
-                    "dynamicFriction": 0.3,
-                    "isStatic": true,
-                    "planeColliderConfig": {
-                        "normalX": 0,
-                        "normalY": 1,
-                        "normalZ": 0,
-                        "distance": 0.1
-                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "plane",
+                "invMass": 0,
+                "restitution": 0.1,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": true,
+                "planeColliderConfig": {
+                    "normalX": 0,
+                    "normalY": 1,
+                    "normalZ": 0,
+                    "distance": 0.1
                 }
             }
         },
         {
             "id": "flat",
             "type": "environment",
-            "prefabConfig": {
-                "prefabType": "preset",
-                "id": "flat",
-                "instanceInfos": [
-                    {
-                        "isSelected": false,
-                        "transform": {
-                            "position": [
-                                14.0046,
-                                -0.1,
-                                0
-                            ],
-                            "rotation": [
-                                0,
-                                0,
-                                0
-                            ],
-                            "scale": [
-                                1,
-                                1,
-                                1
-                            ]
-                        }
+            "prefabId": "flat",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            14.0046,
+                            -0.1,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
                     }
-                ],
-                "primitiveDescriptor": {
-                    "primitiveType": "cube",
-                    "cubeDescriptor": {
-                        "width": 8.0,
-                        "height": 0.2,
-                        "depth": 4.0
-                    },
-                    "color": [
-                        1,
-                        1,
-                        1,
-                        1
-                    ],
-                    "materialConfig": {
-                        "name": "flatMaterial",
-                        "textureConfig": {
-                            "name": "flatCheckerboard",
-                            "generatedTextureConfig": {
-                                "type": "checkerboard",
-                                "width": 512,
-                                "height": 512,
-                                "cellSize": 64
-                            }
-                        }
-                    }
-                },
-                "physicsDescriptor": {
-                    "colliderType": "plane",
-                    "invMass": 0,
-                    "restitution": 0.1,
-                    "staticFriction": 0.5,
-                    "dynamicFriction": 0.3,
-                    "isStatic": true,
-                    "planeColliderConfig": {
-                        "normalX": 0,
-                        "normalY": 1,
-                        "normalZ": 0,
-                        "distance": 0.1
-                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "plane",
+                "invMass": 0,
+                "restitution": 0.1,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": true,
+                "planeColliderConfig": {
+                    "normalX": 0,
+                    "normalY": 1,
+                    "normalZ": 0,
+                    "distance": 0.1
                 }
             }
         },
         {
             "id": "wall",
             "type": "environment",
-            "prefabConfig": {
-                "prefabType": "preset",
-                "id": "wall",
-                "instanceInfos": [
-                    {
-                        "isSelected": false,
-                        "transform": {
-                            "position": [
-                                18.1046,
-                                1.5,
-                                0
-                            ],
-                            "rotation": [
-                                0,
-                                0,
-                                0
-                            ],
-                            "scale": [
-                                1,
-                                1,
-                                1
-                            ]
-                        }
+            "prefabId": "wall",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            18.1046,
+                            1.5,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
                     }
-                ],
-                "primitiveDescriptor": {
-                    "primitiveType": "cube",
-                    "cubeDescriptor": {
-                        "width": 0.2,
-                        "height": 3.0,
-                        "depth": 4.0
-                    },
-                    "color": [
-                        0.9,
-                        0.5,
-                        0.5,
-                        1
-                    ],
-                    "materialConfig": {
-                        "name": "wallMaterial",
-                        "textureConfig": {
-                            "name": "wallCheckerboard",
-                            "generatedTextureConfig": {
-                                "type": "checkerboard",
-                                "width": 512,
-                                "height": 512,
-                                "cellSize": 64
-                            }
-                        }
-                    }
-                },
-                "physicsDescriptor": {
-                    "colliderType": "plane",
-                    "invMass": 0,
-                    "restitution": 0.1,
-                    "staticFriction": 0.5,
-                    "dynamicFriction": 0.3,
-                    "isStatic": true,
-                    "planeColliderConfig": {
-                        "normalX": -1,
-                        "normalY": 0,
-                        "normalZ": 0,
-                        "distance": 0.1
-                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "plane",
+                "invMass": 0,
+                "restitution": 0.1,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": true,
+                "planeColliderConfig": {
+                    "normalX": -1,
+                    "normalY": 0,
+                    "normalZ": 0,
+                    "distance": 0.1
                 }
             }
         },
         {
             "id": "ball",
             "type": "environment",
-            "prefabConfig": {
-                "prefabType": "preset",
-                "id": "sphere",
-                "instanceInfos": [
-                    {
-                        "isSelected": false,
-                        "transform": {
-                            "position": [
-                                1.0,
-                                5.2334,
-                                0
-                            ],
-                            "rotation": [
-                                0,
-                                0,
-                                0
-                            ],
-                            "scale": [
-                                1,
-                                1,
-                                1
-                            ]
-                        }
+            "prefabId": "sphere",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            1.0,
+                            5.2334,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
                     }
-                ],
-                "primitiveDescriptor": {
-                    "primitiveType": "sphere",
-                    "sphereDescriptor": {
-                        "radius": 0.5,
-                        "segments": 32,
-                        "rings": 16
-                    },
-                    "color": [
-                        0,
-                        0.5,
-                        1,
-                        1
-                    ],
-                    "materialConfig": {
-                        "name": "sphereMaterial",
-                        "textureConfig": {
-                            "name": "sphereCheckerboard",
-                            "generatedTextureConfig": {
-                                "type": "checkerboard",
-                                "width": 256,
-                                "height": 256,
-                                "cellSize": 32
-                            }
-                        }
-                    }
-                },
-                "physicsDescriptor": {
-                    "colliderType": "sphere",
-                    "invMass": 1,
-                    "restitution": 0.1,
-                    "staticFriction": 0.5,
-                    "dynamicFriction": 0.3,
-                    "isStatic": false,
-                    "sphereColliderConfig": {
-                        "radius": 0.5
-                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "sphere",
+                "invMass": 1,
+                "restitution": 0.1,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": false,
+                "sphereColliderConfig": {
+                    "radius": 0.5
                 }
             }
         }

@@ -82,15 +82,15 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
     scene::PrefabConfig gizmoConfig = {
         .prefabType = scene::PrefabConfig::PrefabType::ASSET,
         .id = "gizmo",
-        .assetDescriptor = scene::PrefabConfig::AssetDescriptor{
+        .assetConfig = scene::PrefabConfig::AssetConfig{
         .path = RES_PATH("assets/models/gizmo.glb"),
         },
     };
     std::vector<scene::PrefabConfig> prefabConfigs;
-    prefabConfigs.reserve(descriptor.entities.size() + 1);
-    for (const auto& entity : descriptor.entities) {
-        prefabConfigs.push_back(*entity.prefabConfig);
-    }
+    prefabConfigs.reserve(descriptor.objects.size() + 1);
+    // for (const auto& object : descriptor.objects) {
+    //     prefabConfigs.push_back(*object.prefabConfig);
+    // }
     prefabConfigs.push_back(gizmoConfig);
 
     assetsLibrary->preload(prefabConfigs);
@@ -98,69 +98,65 @@ std::unique_ptr<Scene> SceneLoader::_initScene(ecs::World& world, const scene::S
     world.updateDrawableModelsSize(assetsLibrary->drawableModelCount());
     gizmoWorld->updateDrawableModelsSize(assetsLibrary->drawableModelCount());
 
-    auto agentEntities = descriptor.forEachEntityOfType(scene::EntityConfig::Type::Agent);
-    for (const auto& agentEntity : agentEntities) {
-        if (const Prefab* agentPrefab = assetsLibrary->findPrefab(agentEntity.prefabConfig->id)) {
-            PrefabSpawner::PrefabSpawnInfo spawnInfo = {
-                .rootTransform = agentEntity.prefabConfig->getTransformForInstance(0),
-            };
-            Entity agent = PrefabSpawner::spawnPrefab(world, *agentPrefab, spawnInfo);
-            world.addComponentFor<AgentComponent>(agent);
-        }
-    }
+    // auto agentObjects = descriptor.forEachObjectOfType(scene::ObjectConfig::Type::Agent);
+    // for (const auto& agentObject : agentObjects) {
+    //     if (const Prefab* agentPrefab = assetsLibrary->findPrefab(agentObject.prefabConfig->id)) {
+    //         PrefabSpawner::PrefabSpawnInfo spawnInfo = {
+    //             .rootTransform = agentObject.prefabConfig->getTransformForInstance(0),
+    // }
 
-    auto envEntities = descriptor.forEachEntityOfType(scene::EntityConfig::Type::Environment);
-    uint32_t envEntityTypeIndex = 0;
-    for (const auto& envEntity : envEntities) {
-        auto prefabConfig = envEntity.prefabConfig;
-        const Prefab* prefab = assetsLibrary->findPrefab(prefabConfig->id);
-        if (prefab == nullptr) {
-            continue;
-        }
-        auto numberOfInstances = prefabConfig->instanceInfos.size();
-        for (uint32_t instanceIndex = 0; instanceIndex < numberOfInstances; ++instanceIndex) {
-            PrefabSpawner::PrefabSpawnInfo spawnInfo = {
-                .rootTransform = prefabConfig->getTransformForInstance(instanceIndex),
-                .instanceIndex = instanceIndex,
-            };
-            Entity entity = PrefabSpawner::spawnPrefab(world, *prefab, spawnInfo);
-            if (prefabConfig->physicsDescriptor.has_value()) {
-                if (prefabConfig->physicsDescriptor->isStatic) {
-                    StaticRigidBodyComponent staticRigidBodyComponent =
-                        prefabConfig->physicsDescriptor->getStaticRigidBodyComponent();
-                    world.addComponentFor<StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
-                } else {
-                    RigidBodyComponent rigidBodyComponent = prefabConfig->physicsDescriptor->getRigidBodyComponent();
-                    world.addComponentFor<RigidBodyComponent>(entity, rigidBodyComponent);
-                }
-                switch (prefabConfig->physicsDescriptor->colliderType) {
-                case scene::PhysicsObjectConfig::ColliderType::SPHERE: {
-                    if (prefabConfig->physicsDescriptor->sphereColliderConfig.has_value()) {
-                        SphereColliderComponent sphereColliderComponent =
-                            prefabConfig->physicsDescriptor->sphereColliderConfig->getSphereColliderComponent();
-                        world.addComponentFor<SphereColliderComponent>(entity, sphereColliderComponent);
-                    } else {
-                        _logger.error("Sphere collider descriptor is not set for entity: ", prefabConfig->id);
-                        continue;
-                    }
-                    break;
-                }
-                case scene::PhysicsObjectConfig::ColliderType::PLANE: {
-                    if (prefabConfig->physicsDescriptor->planeColliderConfig.has_value()) {
-                        PlaneColliderComponent planeColliderComponent =
-                            prefabConfig->physicsDescriptor->planeColliderConfig->getPlaneColliderComponent();
-                        world.addComponentFor<PlaneColliderComponent>(entity, planeColliderComponent);
-                    } else {
-                        _logger.error("Plane collider descriptor is not set for entity: ", prefabConfig->id);
-                        continue;
-                    }
-                    break;
-                }
-                };
-            }
-        }
-        ++envEntityTypeIndex;
-    }
+    // auto envObjects = descriptor.forEachObjectOfType(scene::ObjectConfig::Type::Environment);
+    // uint32_t envEntityTypeIndex = 0;
+    // for (const auto& envEntity : envEntities) {
+    //     auto prefabConfig = envEntity.prefabConfig;
+    //     const Prefab* prefab = assetsLibrary->findPrefab(prefabConfig->id);
+    //     if (prefab == nullptr) {
+    //         continue;
+    //     }
+    //     auto numberOfInstances = prefabConfig->instanceInfos.size();
+    //     for (uint32_t instanceIndex = 0; instanceIndex < numberOfInstances; ++instanceIndex) {
+    //         PrefabSpawner::PrefabSpawnInfo spawnInfo = {
+    //             .rootTransform = prefabConfig->getTransformForInstance(instanceIndex),
+    //             .instanceIndex = instanceIndex,
+    //         };
+    //         Entity entity = PrefabSpawner::spawnPrefab(world, *prefab, spawnInfo);
+    //         if (prefabConfig->physicsDescriptor.has_value()) {
+    //             if (prefabConfig->physicsDescriptor->isStatic) {
+    //                 StaticRigidBodyComponent staticRigidBodyComponent =
+    //                     prefabConfig->physicsConfig->getStaticRigidBodyComponent();
+    //                 world.addComponentFor<StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
+    //             } else {
+    //                 RigidBodyComponent rigidBodyComponent = prefabConfig->physicsDescriptor->getRigidBodyComponent();
+    //                 world.addComponentFor<RigidBodyComponent>(entity, rigidBodyComponent);
+    //             }
+    //             switch (prefabConfig->physicsConfig->colliderType) {
+    //             case scene::ObjectPhysicsConfig::ColliderType::SPHERE: {
+    //                 if (prefabConfig->physicsConfig->sphereColliderConfig.has_value()) {
+    //                     SphereColliderComponent sphereColliderComponent =
+    //                         prefabConfig->physicsConfig->sphereColliderConfig->getSphereColliderComponent();
+    //                     world.addComponentFor<SphereColliderComponent>(entity, sphereColliderComponent);
+    //                 } else {
+    //                     _logger.error("Sphere collider descriptor is not set for entity: ", prefabConfig->id);
+    //                     continue;
+    //                 }
+    //                 break;
+    //             }
+    //             case scene::ObjectPhysicsConfig::ColliderType::PLANE: {
+    //                 if (prefabConfig->physicsConfig->planeColliderConfig.has_value()) {
+    //                     PlaneColliderComponent planeColliderComponent =
+    //                         prefabConfig->physicsConfig->planeColliderConfig->getPlaneColliderComponent();
+    //                     world.addComponentFor<PlaneColliderComponent>(entity, planeColliderComponent);
+    //                 } else {
+    //                     _logger.error("Plane collider descriptor is not set for entity: ", prefabConfig->id);
+    //                     continue;
+    //                 }
+    //                 break;
+    //             }
+    //             };
+    //         }
+    //     }
+    //     ++envEntityTypeIndex;
+    // }
 
     if (const Prefab* gizmoPrefab = assetsLibrary->findPrefab("gizmo")) {
         for (const auto& node : gizmoPrefab->nodes) {

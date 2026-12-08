@@ -87,7 +87,7 @@ PrefabLoader::loadPrefab(const scene::PrefabConfig& config) {
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
 PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
-    auto primitiveConfig = config.primitiveDescriptor;
+    auto primitiveConfig = config.primitiveConfig;
     if (!primitiveConfig) {
         _logger.error("Primitive descriptor is null");
         return std::nullopt;
@@ -111,19 +111,19 @@ PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
     }
     switch (primitiveConfig->primitiveType) {
     case scene::PrefabConfig::PrimitiveType::CUBE: {
-        auto cube = std::get<scene::PrefabConfig::CubePrimitiveDescriptor>(primitiveConfig->getShapeDescriptor());
+        auto cube = std::get<scene::PrefabConfig::CubePrimitiveConfig>(primitiveConfig->getShapeDescriptor());
         models.push_back(
             std::move(_primitivesBuilder->createCube(cube.width, cube.height, cube.depth, material).value())
         );
         break;
     }
     case scene::PrefabConfig::PrimitiveType::PLANE: {
-        auto plane = std::get<scene::PrefabConfig::PlanePrimitiveDescriptor>(primitiveConfig->getShapeDescriptor());
+        auto plane = std::get<scene::PrefabConfig::PlanePrimitiveConfig>(primitiveConfig->getShapeDescriptor());
         models.push_back(std::move(_primitivesBuilder->createPlane(plane.width, plane.height, material).value()));
         break;
     }
     case scene::PrefabConfig::PrimitiveType::SPHERE: {
-        auto sphere = std::get<scene::PrefabConfig::SpherePrimitiveDescriptor>(primitiveConfig->getShapeDescriptor());
+        auto sphere = std::get<scene::PrefabConfig::SpherePrimitiveConfig>(primitiveConfig->getShapeDescriptor());
         models.push_back(
             std::move(_primitivesBuilder->createSphere(sphere.radius, sphere.segments, sphere.rings, material).value())
         );
@@ -131,7 +131,7 @@ PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
     }
     case scene::PrefabConfig::PrimitiveType::ICOSPHERE: {
         auto icosphere =
-            std::get<scene::PrefabConfig::IcospherePrimitiveDescriptor>(primitiveConfig->getShapeDescriptor());
+            std::get<scene::PrefabConfig::IcospherePrimitiveConfig>(primitiveConfig->getShapeDescriptor());
         models.push_back(
             std::move(_primitivesBuilder->createIcosphere(icosphere.radius, icosphere.subdivisions, material).value())
         );
@@ -158,7 +158,7 @@ PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
 PrefabLoader::_loadAssetPrefab(const scene::PrefabConfig& config) {
-    switch (config.assetDescriptor->getAssetExtension()) {
+    switch (config.assetConfig->getAssetExtension()) {
     case scene::PrefabConfig::AssetExtension::GLB:
         return _loadGLBPrefab(config);
     case scene::PrefabConfig::AssetExtension::URDF:
@@ -166,7 +166,7 @@ PrefabLoader::_loadAssetPrefab(const scene::PrefabConfig& config) {
     default:
         _logger.error(
             "Unsupported asset extension: " +
-            std::to_string(static_cast<int>(config.assetDescriptor->getAssetExtension()))
+            std::to_string(static_cast<int>(config.assetConfig->getAssetExtension()))
         );
         return std::nullopt;
     }
@@ -174,17 +174,17 @@ PrefabLoader::_loadAssetPrefab(const scene::PrefabConfig& config) {
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
 PrefabLoader::_loadURDFPrefab(const scene::PrefabConfig& config) {
-    if (!config.assetDescriptor) {
+    if (!config.assetConfig) {
         _logger.error("Asset descriptor is null");
         return std::nullopt;
     }
-    auto path = config.assetDescriptor->path;
+    auto path = config.assetConfig->path;
     auto model = urdf::parseURDFFile(path);
     if (!model) {
         _logger.error("Failed to load URDF model: " + path);
         return std::nullopt;
     }
-    auto mainPath = config.assetDescriptor->getMainPath();
+    auto mainPath = config.assetConfig->getMainPath();
     std::vector<DrawableModel> models;
     Prefab prefab;
     prefab.id = config.id;
@@ -196,13 +196,13 @@ PrefabLoader::_loadURDFPrefab(const scene::PrefabConfig& config) {
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
 PrefabLoader::_loadGLBPrefab(const scene::PrefabConfig& config) {
-    if (!config.assetDescriptor) {
+    if (!config.assetConfig) {
         _logger.error("Asset descriptor is null");
         return std::nullopt;
     }
-    auto model = _modelLoader->loadModel(config.assetDescriptor->path);
+    auto model = _modelLoader->loadModel(config.assetConfig->path);
     if (!model.has_value()) {
-        _logger.error("Failed to load GLB model: " + config.assetDescriptor->path);
+        _logger.error("Failed to load GLB model: " + config.assetConfig->path);
         return std::nullopt;
     }
     std::vector<DrawableModel> models;

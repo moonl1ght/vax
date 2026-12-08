@@ -1,79 +1,60 @@
 {
     "name": "Cube Physics Demo Scene",
-    "shouldDrawGizmo": true,
-    "sceneType": "other",
-    "gizmoConfig": {
+    "editorConfig": {
+        "gizmoConfig": {
+            "cameraConfig": {
+                "name": "gizmoCamera"
+            }
+        },
         "cameraConfig": {
-            "name": "gizmoCamera"
+            "name": "mainCamera"
         }
     },
-    "entities": [
+    "prefabs": {
+        "ground": {
+            "prefabType": "preset",
+            "id": "ground"
+        }
+    },
+    "objects": [
         {
             "id": "ground",
             "type": "environment",
-            "prefabConfig": {
-                "prefabType": "preset",
-                "id": "ground",
-                "instanceInfos": [
-                    {
-                        "isSelected": false,
-                        "transform": {
-                            "position": [
-                                0,
-                                -0.1,
-                                0
-                            ],
-                            "rotation": [
-                                0,
-                                0,
-                                0
-                            ],
-                            "scale": [
-                                1,
-                                1,
-                                1
-                            ]
-                        }
+            "prefabId": "ground",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0,
+                            -0.1,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
                     }
-                ],
-                "primitiveDescriptor": {
-                    "primitiveType": "cube",
-                    "cubeDescriptor": {
-                        "width": 10,
-                        "height": 0.2,
-                        "depth": 10
-                    },
-                    "color": [
-                        1,
-                        1,
-                        1,
-                        1
-                    ],
-                    "materialConfig": {
-                        "name": "floorMaterial",
-                        "textureConfig": {
-                            "name": "floorCheckerboard",
-                            "generatedTextureConfig": {
-                                "type": "checkerboard",
-                                "width": 512,
-                                "height": 512,
-                                "cellSize": 64
-                            }
-                        }
-                    }
-                },
-                "physicsDescriptor": {
-                    "colliderType": "plane",
-                    "invMass": 0,
-                    "restitution": 0.5,
-                    "staticFriction": 0.5,
-                    "isStatic": true,
-                    "planeColliderConfig": {
-                        "normalX": 0,
-                        "normalY": 1,
-                        "normalZ": 0,
-                        "distance": 0.1
-                    }
+                }
+            ],
+            "physicsConfig": {
+                "colliderType": "plane",
+                "invMass": 0,
+                "restitution": 0.5,
+                "staticFriction": 0.5,
+                "dynamicFriction": 0.3,
+                "isStatic": true,
+                "planeColliderConfig": {
+                    "normalX": 0,
+                    "normalY": 1,
+                    "normalZ": 0,
+                    "distance": 0.1
                 }
             }
         }

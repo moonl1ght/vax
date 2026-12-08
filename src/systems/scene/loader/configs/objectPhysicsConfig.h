@@ -7,7 +7,7 @@
 #include <optional>
 
 namespace vax::scene {
-struct PhysicsObjectConfig final {
+struct ObjectPhysicsConfig final {
     enum class ColliderType { SPHERE, PLANE, BOX, NONE };
 
     struct SphereColliderConfig final {
@@ -76,48 +76,48 @@ struct PhysicsObjectConfig final {
 };
 
 NLOHMANN_JSON_SERIALIZE_ENUM(
-    PhysicsObjectConfig::ColliderType,
+    ObjectPhysicsConfig::ColliderType,
     {
-    {PhysicsObjectConfig::ColliderType::SPHERE, "sphere"},
-    {PhysicsObjectConfig::ColliderType::PLANE, "plane"},
-    {PhysicsObjectConfig::ColliderType::NONE, "none"},
+    {ObjectPhysicsConfig::ColliderType::SPHERE, "sphere"},
+    {ObjectPhysicsConfig::ColliderType::PLANE, "plane"},
+    {ObjectPhysicsConfig::ColliderType::NONE, "none"},
     }
 )
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PhysicsObjectConfig::SphereColliderConfig, radius)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ObjectPhysicsConfig::SphereColliderConfig, radius)
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PhysicsObjectConfig::BoxColliderConfig, sizeX, sizeY, sizeZ)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ObjectPhysicsConfig::BoxColliderConfig, sizeX, sizeY, sizeZ)
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    PhysicsObjectConfig::PlaneColliderConfig, normalX, normalY, normalZ, distance
+    ObjectPhysicsConfig::PlaneColliderConfig, normalX, normalY, normalZ, distance
 )
 
-inline void to_json(nlohmann::json& json, const PhysicsObjectConfig& descriptor) {
+inline void to_json(nlohmann::json& json, const ObjectPhysicsConfig& config) {
     json = {
-        {"colliderType", descriptor.colliderType},
-        {"invMass", descriptor.invMass},
-        {"restitution", descriptor.restitution},
-        {"staticFriction", descriptor.staticFriction},
-        {"dynamicFriction", descriptor.dynamicFriction},
-        {"isStatic", descriptor.isStatic},
-        {"sphereColliderConfig", descriptor.sphereColliderConfig},
-        {"planeColliderConfig", descriptor.planeColliderConfig},
-        {"boxColliderConfig", descriptor.boxColliderConfig},
+        {"colliderType", config.colliderType},
+        {"invMass", config.invMass},
+        {"restitution", config.restitution},
+        {"staticFriction", config.staticFriction},
+        {"dynamicFriction", config.dynamicFriction},
+        {"isStatic", config.isStatic},
+        {"sphereColliderConfig", config.sphereColliderConfig},
+        {"planeColliderConfig", config.planeColliderConfig},
+        {"boxColliderConfig", config.boxColliderConfig},
     };
 }
 
-inline void from_json(const nlohmann::json& json, PhysicsObjectConfig& config) {
-    PhysicsObjectConfig defaults;
+inline void from_json(const nlohmann::json& json, ObjectPhysicsConfig& config) {
+    ObjectPhysicsConfig defaults;
     config.invMass = json.value("invMass", defaults.invMass);
     config.restitution = json.value("restitution", defaults.restitution);
     config.staticFriction = json.value("staticFriction", defaults.staticFriction);
     config.dynamicFriction = json.value("dynamicFriction", defaults.dynamicFriction);
     config.isStatic = json.value("isStatic", defaults.isStatic);
     config.sphereColliderConfig =
-        json.value("sphereColliderConfig", std::optional<PhysicsObjectConfig::SphereColliderConfig>{});
+        json.value("sphereColliderConfig", std::optional<ObjectPhysicsConfig::SphereColliderConfig>{});
     config.planeColliderConfig =
-        json.value("planeColliderConfig", std::optional<PhysicsObjectConfig::PlaneColliderConfig>{});
-    config.boxColliderConfig = json.value("boxColliderConfig", std::optional<PhysicsObjectConfig::BoxColliderConfig>{});
+        json.value("planeColliderConfig", std::optional<ObjectPhysicsConfig::PlaneColliderConfig>{});
+    config.boxColliderConfig = json.value("boxColliderConfig", std::optional<ObjectPhysicsConfig::BoxColliderConfig>{});
 
     if (json.contains("colliderType")) {
         json.at("colliderType").get_to(config.colliderType);
@@ -125,13 +125,13 @@ inline void from_json(const nlohmann::json& json, PhysicsObjectConfig& config) {
     }
     int filledCount = config.sphereColliderConfig.has_value() + config.planeColliderConfig.has_value();
     if (filledCount != 1) {
-        config.colliderType = PhysicsObjectConfig::ColliderType::NONE;
+        config.colliderType = ObjectPhysicsConfig::ColliderType::NONE;
         return;
     }
     if (config.sphereColliderConfig) {
-        config.colliderType = PhysicsObjectConfig::ColliderType::SPHERE;
+        config.colliderType = ObjectPhysicsConfig::ColliderType::SPHERE;
     } else if (config.planeColliderConfig) {
-        config.colliderType = PhysicsObjectConfig::ColliderType::PLANE;
+        config.colliderType = ObjectPhysicsConfig::ColliderType::PLANE;
     }
 }
 } // namespace vax::scene

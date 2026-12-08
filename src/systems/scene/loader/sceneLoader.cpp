@@ -85,22 +85,25 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
     );
 
     std::vector<scene::PrefabConfig> prefabConfigs;
-    prefabConfigs.reserve(config.entities.size() + 1);
+    prefabConfigs.reserve(config.objects.size() + 1);
 
     scene::PrefabConfig gizmoConfig = {
         .prefabType = scene::PrefabConfig::PrefabType::ASSET,
         .id = "gizmo",
-        .assetDescriptor = scene::PrefabConfig::AssetDescriptor{
+        .assetConfig = scene::PrefabConfig::AssetConfig{
         .path = RES_PATH("assets/models/gizmo.glb"),
         },
     };
 
     prefabConfigs.push_back(gizmoConfig);
 
-    for (const auto& entity : config.entities) {
-        if (entity.prefabConfig.has_value()) {
-            prefabConfigs.push_back(*entity.prefabConfig);
+    for (const auto& object : config.objects) {
+        auto prefabConfig = config.prefabs.find(object.prefabId);
+        if (prefabConfig == config.prefabs.end()) {
+            _logger.warning("Prefab not found: ", object.prefabId);
+            continue;
         }
+        prefabConfigs.push_back(prefabConfig->second);
     }
     assetsLibrary->preload(prefabConfigs);
 
@@ -111,24 +114,23 @@ std::unique_ptr<SimulationScene>
 SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary) {
     auto world = std::make_unique<ecs::World>();
     world->updateDrawableModelsSize(assetsLibrary.drawableModelCount());
-    auto envEntities = config.forEachEntityOfType(scene::EntityConfig::Type::Environment);
+    auto envObjects = config.forEachObjectOfType(scene::ObjectConfig::Type::Environment);
     uint32_t envEntityTypeIndex = 0;
     physics::PhysicsComponentAdder physicsComponentAdder(*world.get());
-    for (const auto& envEntity : envEntities) {
-        auto prefabConfig = envEntity.prefabConfig;
-        const gfx::Prefab* prefab = assetsLibrary.findPrefab(prefabConfig->id);
+    for (const auto& envObject : envObjects) {
+        const gfx::Prefab* prefab = assetsLibrary.findPrefab(envObject.prefabId);
         if (prefab == nullptr) {
-            _logger.warning("Prefab not found: ", prefabConfig->id);
+            _logger.warning("Prefab not found: ", envObject.prefabId);
             continue;
         }
-        auto numberOfInstances = prefabConfig->instanceInfos.size();
+        auto numberOfInstances = envObject.instanceConfigs.size();
         for (uint32_t instanceIndex = 0; instanceIndex < numberOfInstances; ++instanceIndex) {
             gfx::PrefabSpawner::PrefabSpawnInfo spawnInfo = {
-                .rootTransform = prefabConfig->getTransformForInstance(instanceIndex),
+                .rootTransform = envObject.getTransformForInstance(instanceIndex),
                 .instanceIndex = instanceIndex,
             };
             ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(*world, *prefab, spawnInfo);
-            physicsComponentAdder.addPhysicsComponentsForEntity(*prefabConfig, entity);
+            physicsComponentAdder.addPhysicsComponentsForObject(envObject, entity);
         }
         ++envEntityTypeIndex;
     }

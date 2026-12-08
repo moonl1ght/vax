@@ -2,7 +2,7 @@
 
 using namespace vax::scene;
 
-PrefabConfig::AssetExtension PrefabConfig::AssetDescriptor::getAssetExtension() const {
+PrefabConfig::AssetExtension PrefabConfig::AssetConfig::getAssetExtension() const {
     auto dot = path.rfind('.');
     if (dot == std::string::npos)
         return AssetExtension::UNKNOWN;
@@ -18,7 +18,7 @@ PrefabConfig::AssetExtension PrefabConfig::AssetDescriptor::getAssetExtension() 
     return AssetExtension::UNKNOWN;
 }
 
-const std::string_view PrefabConfig::AssetDescriptor::getMainPath() const {
+const std::string_view PrefabConfig::AssetConfig::getMainPath() const {
     auto dot = path.rfind('/');
     if (dot == std::string::npos)
         return std::string_view("");
