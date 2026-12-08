@@ -18,15 +18,21 @@ class BodyStorage final {
 
     void addDynamicBody(const DynamicBody& dynamicBody) noexcept;
 
-    void
-    addDynamicSphere(const SphereShape& sphereShape, const Material& material, const DynamicBody& dynamicBody) noexcept;
+    template <typename T>
+    void addDynamicShape(const T& shape, const Material& material, const DynamicBody& dynamicBody) noexcept {
+        auto& shapeArray = std::get<ShapeArray<T>>(_dynamicShapeSet);
+        shapeArray.addShape(shape, material, _dynamicBodies.size());
+        _dynamicBodies.push_back(dynamicBody);
+    }
 
     void addStaticBody(const StaticBody& staticBody) noexcept;
 
-    void addStaticPlane(const PlaneShape& planeShape, const Material& material, const StaticBody& staticBody) noexcept;
-
-    void
-    addStaticSphere(const SphereShape& sphereShape, const Material& material, const StaticBody& staticBody) noexcept;
+    template <typename T>
+    void addStaticShape(const T& shape, const Material& material, const StaticBody& staticBody) noexcept {
+        auto& shapeArray = std::get<ShapeArray<T>>(_staticShapeSet);
+        shapeArray.addShape(shape, material, _staticBodies.size());
+        _staticBodies.push_back(staticBody);
+    }
 
     const std::vector<DynamicBody>& getDynamicBodies() const noexcept { return _dynamicBodies; }
 

@@ -40,13 +40,24 @@ class CollisionDetector final {
     float _epsilon;
 
     std::vector<AABB> _dynamicSphereAABBs;
+    std::vector<AABB> _dynamicBoxAABBs;
 
     std::vector<AABB> _staticSphereAABBs;
     std::vector<AABB> _staticPlaneAABBs;
+    std::vector<AABB> _staticBoxAABBs;
 
     std::vector<CollisionPair> _dynamicSphereToDynamicSphere;
+    std::vector<CollisionPair> _dynamicSphereToDynamicBox;
+
     std::vector<CollisionPair> _dynamicSphereToStaticSphere;
     std::vector<CollisionPair> _dynamicSphereToStaticPlane;
+    std::vector<CollisionPair> _dynamicSphereToStaticBox;
+
+    std::vector<CollisionPair> _dynamicBoxToDynamicBox;
+
+    std::vector<CollisionPair> _dynamicBoxToStaticBox;
+    std::vector<CollisionPair> _dynamicBoxToStaticPlane;
+    std::vector<CollisionPair> _dynamicBoxToStaticSphere;
 
     std::vector<ContactConstraint> _contactConstraints;
 };

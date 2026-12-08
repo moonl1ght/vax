@@ -190,17 +190,16 @@
                 }
             ],
             "physicsConfig": {
-                "colliderType": "plane",
+                "colliderType": "box",
                 "invMass": 0,
                 "restitution": 0.1,
                 "staticFriction": 0.5,
                 "dynamicFriction": 0.3,
                 "isStatic": true,
-                "planeColliderConfig": {
-                    "normalX": 0,
-                    "normalY": 1,
-                    "normalZ": 0,
-                    "distance": 0.1
+                "boxColliderConfig": {
+                    "sizeX": 6.0,
+                    "sizeY": 0.2,
+                    "sizeZ": 4.0
                 }
             }
         },
@@ -231,17 +230,16 @@
                 }
             ],
             "physicsConfig": {
-                "colliderType": "plane",
+                "colliderType": "box",
                 "invMass": 0,
                 "restitution": 0.1,
                 "staticFriction": 0.5,
                 "dynamicFriction": 0.3,
                 "isStatic": true,
-                "planeColliderConfig": {
-                    "normalX": 0,
-                    "normalY": 1,
-                    "normalZ": 0,
-                    "distance": 0.1
+                "boxColliderConfig": {
+                    "sizeX": 5.0,
+                    "sizeY": 0.2,
+                    "sizeZ": 4.0
                 }
             }
         },
@@ -272,17 +270,16 @@
                 }
             ],
             "physicsConfig": {
-                "colliderType": "plane",
+                "colliderType": "box",
                 "invMass": 0,
                 "restitution": 0.1,
                 "staticFriction": 0.5,
                 "dynamicFriction": 0.3,
                 "isStatic": true,
-                "planeColliderConfig": {
-                    "normalX": 0,
-                    "normalY": 1,
-                    "normalZ": 0,
-                    "distance": 0.1
+                "boxColliderConfig": {
+                    "sizeX": 8.0,
+                    "sizeY": 0.2,
+                    "sizeZ": 4.0
                 }
             }
         },
@@ -313,17 +310,16 @@
                 }
             ],
             "physicsConfig": {
-                "colliderType": "plane",
+                "colliderType": "box",
                 "invMass": 0,
                 "restitution": 0.1,
                 "staticFriction": 0.5,
                 "dynamicFriction": 0.3,
                 "isStatic": true,
-                "planeColliderConfig": {
-                    "normalX": -1,
-                    "normalY": 0,
-                    "normalZ": 0,
-                    "distance": 0.1
+                "boxColliderConfig": {
+                    "sizeX": 0.2,
+                    "sizeY": 3.0,
+                    "sizeZ": 4.0
                 }
             }
         },

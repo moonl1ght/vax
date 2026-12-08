@@ -40,10 +40,21 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
             return false;
         }
         break;
+    }
+    case scene::ObjectPhysicsConfig::ColliderType::BOX: {
+        if (objectConfig.physicsConfig->boxColliderConfig.has_value()) {
+            ecs::BoxColliderComponent boxColliderComponent =
+                objectConfig.physicsConfig->boxColliderConfig->getBoxColliderComponent();
+            _world.get().addComponentFor<ecs::BoxColliderComponent>(entity, boxColliderComponent);
+        } else {
+            _logger.error("Box collider descriptor is not set for entity: ", objectConfig.id);
+            return false;
+        }
+        break;
+    }
     default: {
         _logger.error("Unknown collider type: ", static_cast<int>(objectConfig.physicsConfig->colliderType));
         return false;
-    }
     }
     };
     return true;

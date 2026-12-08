@@ -46,6 +46,14 @@ struct PlaneShape final {
     }
 };
 
+struct BoxShape final {
+    glm::vec3 size;
+
+    static BoxShape fromBoxCollider(const ecs::BoxColliderComponent& boxCollider) noexcept {
+        return BoxShape{.size = boxCollider.size};
+    }
+};
+
 template <typename T> class ShapeArray final {
   public:
     ShapeArray() = default;
@@ -78,8 +86,8 @@ template <typename T> class ShapeArray final {
     std::vector<uint32_t> _bodyIndices = {};
 };
 
-typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<PlaneShape>> StaticShapeSet;
+typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<PlaneShape>, ShapeArray<BoxShape>> StaticShapeSet;
 
-typedef std::tuple<ShapeArray<SphereShape>> DynamicShapeSet;
+typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<BoxShape>> DynamicShapeSet;
 
 } // namespace vax::physics

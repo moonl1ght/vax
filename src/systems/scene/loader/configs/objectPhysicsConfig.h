@@ -80,6 +80,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     {
     {ObjectPhysicsConfig::ColliderType::SPHERE, "sphere"},
     {ObjectPhysicsConfig::ColliderType::PLANE, "plane"},
+    {ObjectPhysicsConfig::ColliderType::BOX, "box"},
     {ObjectPhysicsConfig::ColliderType::NONE, "none"},
     }
 )

@@ -33,10 +33,10 @@ void PhysicsEngine::_loadPhysics() noexcept {
             const SphereShape shape = SphereShape::fromSphereCollider(sphereColliderComponent);
             const Material material = Material::fromRigidBody(rigidBodyComponent);
             if (rigidBodyComponent.isStatic()) [[unlikely]] {
-                _bodyStorage.addStaticSphere(shape, material, StaticBody::fromTransform(entity, transformComponent));
+                _bodyStorage.addStaticShape(shape, material, StaticBody::fromTransform(entity, transformComponent));
                 return;
             }
-            _bodyStorage.addDynamicSphere(
+            _bodyStorage.addDynamicShape(
                 shape, material, DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent)
             );
         }
@@ -53,10 +53,29 @@ void PhysicsEngine::_loadPhysics() noexcept {
             if (!rigidBodyComponent.isStatic()) [[unlikely]] {
                 _logger.warning("Plane collider can only be static, treating as static. Entity:", entity.index);
             }
-            _bodyStorage.addStaticPlane(
+            _bodyStorage.addStaticShape(
                 PlaneShape::fromPlaneCollider(planeColliderComponent),
                 Material::fromRigidBody(rigidBodyComponent),
                 StaticBody::fromTransform(entity, transformComponent)
+            );
+        }
+    );
+
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::RigidBodyComponent, ecs::BoxColliderComponent>(
+        [&](ecs::Entity entity,
+            ecs::TransformComponent& transformComponent,
+            ecs::RigidBodyComponent& rigidBodyComponent,
+            ecs::BoxColliderComponent& boxColliderComponent) {
+            if (_world->hasComponent<ecs::StaticRigidBodyComponent>(entity)) [[unlikely]] {
+                return;
+            }
+            if (!rigidBodyComponent.isStatic()) [[unlikely]] {
+                _logger.warning("Box collider can only be static, treating as static. Entity:", entity.index);
+            }
+            _bodyStorage.addDynamicShape(
+                BoxShape::fromBoxCollider(boxColliderComponent),
+                Material::fromRigidBody(rigidBodyComponent),
+                DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent)
             );
         }
     );
@@ -66,7 +85,7 @@ void PhysicsEngine::_loadPhysics() noexcept {
             ecs::TransformComponent& transformComponent,
             ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
             ecs::SphereColliderComponent& sphereColliderComponent) {
-            _bodyStorage.addStaticSphere(
+            _bodyStorage.addStaticShape(
                 SphereShape::fromSphereCollider(sphereColliderComponent),
                 Material::fromStaticRigidBody(staticRigidBodyComponent),
                 StaticBody::fromTransform(entity, transformComponent)
@@ -79,8 +98,21 @@ void PhysicsEngine::_loadPhysics() noexcept {
             ecs::TransformComponent& transformComponent,
             ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
             ecs::PlaneColliderComponent& planeColliderComponent) {
-            _bodyStorage.addStaticPlane(
+            _bodyStorage.addStaticShape(
                 PlaneShape::fromPlaneCollider(planeColliderComponent),
+                Material::fromStaticRigidBody(staticRigidBodyComponent),
+                StaticBody::fromTransform(entity, transformComponent)
+            );
+        }
+    );
+
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::BoxColliderComponent>(
+        [&](ecs::Entity entity,
+            ecs::TransformComponent& transformComponent,
+            ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
+            ecs::BoxColliderComponent& boxColliderComponent) {
+            _bodyStorage.addStaticShape(
+                BoxShape::fromBoxCollider(boxColliderComponent),
                 Material::fromStaticRigidBody(staticRigidBodyComponent),
                 StaticBody::fromTransform(entity, transformComponent)
             );
