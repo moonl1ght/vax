@@ -1,0 +1,6 @@
+{
+    "gravity": -9.81,
+    "substeps": 8,
+    "frequency": 120,
+    "epsilon": 1e-6
+}

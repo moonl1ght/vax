@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nlohmann/json.hpp>
+
 namespace vax::physics {
 
 constexpr static float EARTH_GRAVITY = -9.81f;
@@ -15,5 +17,7 @@ struct PhysicsConfig final {
     int frequency = 120;
     float epsilon = 1e-6f;
 };
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PhysicsConfig, gravity, substeps, frequency, epsilon);
 
 } // namespace vax::physics

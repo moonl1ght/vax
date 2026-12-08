@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "objectPhysicsConfig.h"
 #include "transformConfig.h"
 
 namespace vax::scene {
@@ -21,11 +20,20 @@ struct ObjectConfig final {
         Agent,
     };
 
+    enum class ColliderType {
+        Box,
+        Sphere,
+        Plane,
+        None,
+    };
+
     std::string id;
     Type type = Type::Environment;
     std::string prefabId;
+    ColliderType colliderType = ColliderType::None;
+    std::string colliderId;
+    std::string physicsBodyId;
     std::vector<InstanceConfig> instanceConfigs;
-    std::optional<ObjectPhysicsConfig> physicsConfig;
 
     vax::math::Transform getTransformForInstance(uint32_t instanceIndex) const {
         if (instanceConfigs.empty()) {
@@ -43,6 +51,18 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     }
 )
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ObjectConfig, id, type, prefabId, instanceConfigs, physicsConfig)
+NLOHMANN_JSON_SERIALIZE_ENUM(
+    ObjectConfig::ColliderType,
+    {
+    {ObjectConfig::ColliderType::Box, "box"},
+    {ObjectConfig::ColliderType::Sphere, "sphere"},
+    {ObjectConfig::ColliderType::Plane, "plane"},
+    {ObjectConfig::ColliderType::None, "none"},
+    }
+)
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
+    ObjectConfig, id, type, prefabId, colliderType, colliderId, physicsBodyId, instanceConfigs
+)
 
 } // namespace vax::scene

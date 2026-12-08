@@ -167,6 +167,9 @@
             "id": "slopeGentle",
             "type": "environment",
             "prefabId": "slopeGentle",
+            "colliderType": "box",
+            "colliderId": "slopeGentle",
+            "physicsBodyId": "static",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -188,25 +191,15 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "box",
-                "invMass": 0,
-                "restitution": 0.1,
-                "staticFriction": 0.5,
-                "dynamicFriction": 0.3,
-                "isStatic": true,
-                "boxColliderConfig": {
-                    "sizeX": 6.0,
-                    "sizeY": 0.2,
-                    "sizeZ": 4.0
-                }
-            }
+            ]
         },
         {
             "id": "slopeSteep",
             "type": "environment",
             "prefabId": "slopeSteep",
+            "colliderType": "box",
+            "colliderId": "slopeSteep",
+            "physicsBodyId": "static",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -228,25 +221,15 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "box",
-                "invMass": 0,
-                "restitution": 0.1,
-                "staticFriction": 0.5,
-                "dynamicFriction": 0.3,
-                "isStatic": true,
-                "boxColliderConfig": {
-                    "sizeX": 5.0,
-                    "sizeY": 0.2,
-                    "sizeZ": 4.0
-                }
-            }
+            ]
         },
         {
             "id": "flat",
             "type": "environment",
             "prefabId": "flat",
+            "colliderType": "box",
+            "colliderId": "flat",
+            "physicsBodyId": "static",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -268,25 +251,15 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "box",
-                "invMass": 0,
-                "restitution": 0.1,
-                "staticFriction": 0.5,
-                "dynamicFriction": 0.3,
-                "isStatic": true,
-                "boxColliderConfig": {
-                    "sizeX": 8.0,
-                    "sizeY": 0.2,
-                    "sizeZ": 4.0
-                }
-            }
+            ]
         },
         {
             "id": "wall",
             "type": "environment",
             "prefabId": "wall",
+            "colliderType": "box",
+            "colliderId": "wall",
+            "physicsBodyId": "static",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -308,25 +281,15 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "box",
-                "invMass": 0,
-                "restitution": 0.1,
-                "staticFriction": 0.5,
-                "dynamicFriction": 0.3,
-                "isStatic": true,
-                "boxColliderConfig": {
-                    "sizeX": 0.2,
-                    "sizeY": 3.0,
-                    "sizeZ": 4.0
-                }
-            }
+            ]
         },
         {
             "id": "cube",
             "type": "environment",
             "prefabId": "cube",
+            "colliderType": "box",
+            "colliderId": "cube",
+            "physicsBodyId": "cube",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -348,20 +311,54 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "box",
-                "invMass": 1,
-                "restitution": 0.1,
-                "staticFriction": 0.1,
-                "dynamicFriction": 0.0,
-                "isStatic": false,
-                "boxColliderConfig": {
-                    "sizeX": 1.0,
-                    "sizeY": 1.0,
-                    "sizeZ": 1.0
-                }
-            }
+            ]
         }
-    ]
+    ],
+    "physicsBodies": {
+        "static": {
+            "invMass": 0,
+            "restitution": 0.1,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.3,
+            "isStatic": true
+        },
+        "cube": {
+            "invMass": 1,
+            "restitution": 0.1,
+            "staticFriction": 0.1,
+            "dynamicFriction": 0.0,
+            "isStatic": false
+        }
+    },
+    "colliders": {
+        "boxes": {
+            "slopeGentle": {
+                "sizeX": 6.0,
+                "sizeY": 0.2,
+                "sizeZ": 4.0
+            },
+            "slopeSteep": {
+                "sizeX": 5.0,
+                "sizeY": 0.2,
+                "sizeZ": 4.0
+            },
+            "flat": {
+                "sizeX": 8.0,
+                "sizeY": 0.2,
+                "sizeZ": 4.0
+            },
+            "wall": {
+                "sizeX": 0.2,
+                "sizeY": 3.0,
+                "sizeZ": 4.0
+            },
+            "cube": {
+                "sizeX": 1.0,
+                "sizeY": 1.0,
+                "sizeZ": 1.0
+            }
+        },
+        "spheres": {},
+        "planes": {}
+    }
 }

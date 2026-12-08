@@ -5,55 +5,60 @@ using namespace vax;
 using namespace vax::physics;
 
 bool PhysicsComponentAdder::addPhysicsComponentsForObject(
-    const scene::ObjectConfig& objectConfig, ecs::Entity entity
+    const scene::SceneConfig& sceneConfig, const scene::ObjectConfig& objectConfig, ecs::Entity entity
 ) noexcept {
-    if (!objectConfig.physicsConfig.has_value()) {
+    if (objectConfig.physicsBodyId.empty()) {
         return true;
     }
-    if (objectConfig.physicsConfig->isStatic) {
+    auto physicsBodyConfig = sceneConfig.physicsBodies.find(objectConfig.physicsBodyId);
+    if (physicsBodyConfig == sceneConfig.physicsBodies.end()) {
+        _logger.error("Physics body config not found for object: ", objectConfig.id);
+        return false;
+    }
+
+    if (physicsBodyConfig->second.isStatic) {
         ecs::StaticRigidBodyComponent staticRigidBodyComponent =
-            objectConfig.physicsConfig->getStaticRigidBodyComponent();
+            physicsBodyConfig->second.getStaticRigidBodyComponent();
         _world.get().addComponentFor<ecs::StaticRigidBodyComponent>(entity, staticRigidBodyComponent);
     } else {
-        ecs::RigidBodyComponent rigidBodyComponent = objectConfig.physicsConfig->getRigidBodyComponent();
+        ecs::RigidBodyComponent rigidBodyComponent = physicsBodyConfig->second.getRigidBodyComponent();
         _world.get().addComponentFor<ecs::RigidBodyComponent>(entity, rigidBodyComponent);
     }
-    switch (objectConfig.physicsConfig->colliderType) {
-    case scene::ObjectPhysicsConfig::ColliderType::SPHERE: {
-        if (objectConfig.physicsConfig->sphereColliderConfig.has_value()) {
-            ecs::SphereColliderComponent sphereColliderComponent =
-                objectConfig.physicsConfig->sphereColliderConfig->getSphereColliderComponent();
-            _world.get().addComponentFor<ecs::SphereColliderComponent>(entity, sphereColliderComponent);
-        } else {
-            _logger.error("Sphere collider descriptor is not set for entity: ", objectConfig.id);
+
+    switch (objectConfig.colliderType) {
+    case scene::ObjectConfig::ColliderType::Sphere: {
+        auto sphereColliderConfig = sceneConfig.colliders.spheres.find(objectConfig.colliderId);
+        if (sphereColliderConfig == sceneConfig.colliders.spheres.end()) {
+            _logger.error("Sphere collider config not found for object: ", objectConfig.id);
             return false;
         }
+        ecs::SphereColliderComponent sphereColliderComponent =
+            sphereColliderConfig->second.getSphereColliderComponent();
+        _world.get().addComponentFor<ecs::SphereColliderComponent>(entity, sphereColliderComponent);
         break;
     }
-    case scene::ObjectPhysicsConfig::ColliderType::PLANE: {
-        if (objectConfig.physicsConfig->planeColliderConfig.has_value()) {
-            ecs::PlaneColliderComponent planeColliderComponent =
-                objectConfig.physicsConfig->planeColliderConfig->getPlaneColliderComponent();
-            _world.get().addComponentFor<ecs::PlaneColliderComponent>(entity, planeColliderComponent);
-        } else {
-            _logger.error("Plane collider descriptor is not set for entity: ", objectConfig.id);
+    case scene::ObjectConfig::ColliderType::Plane: {
+        auto planeColliderConfig = sceneConfig.colliders.planes.find(objectConfig.colliderId);
+        if (planeColliderConfig == sceneConfig.colliders.planes.end()) {
+            _logger.error("Plane collider config not found for object: ", objectConfig.id);
             return false;
         }
+        ecs::PlaneColliderComponent planeColliderComponent = planeColliderConfig->second.getPlaneColliderComponent();
+        _world.get().addComponentFor<ecs::PlaneColliderComponent>(entity, planeColliderComponent);
         break;
     }
-    case scene::ObjectPhysicsConfig::ColliderType::BOX: {
-        if (objectConfig.physicsConfig->boxColliderConfig.has_value()) {
-            ecs::BoxColliderComponent boxColliderComponent =
-                objectConfig.physicsConfig->boxColliderConfig->getBoxColliderComponent();
-            _world.get().addComponentFor<ecs::BoxColliderComponent>(entity, boxColliderComponent);
-        } else {
-            _logger.error("Box collider descriptor is not set for entity: ", objectConfig.id);
+    case scene::ObjectConfig::ColliderType::Box: {
+        auto boxColliderConfig = sceneConfig.colliders.boxes.find(objectConfig.colliderId);
+        if (boxColliderConfig == sceneConfig.colliders.boxes.end()) {
+            _logger.error("Box collider config not found for object: ", objectConfig.id);
             return false;
         }
+        ecs::BoxColliderComponent boxColliderComponent = boxColliderConfig->second.getBoxColliderComponent();
+        _world.get().addComponentFor<ecs::BoxColliderComponent>(entity, boxColliderComponent);
         break;
     }
     default: {
-        _logger.error("Unknown collider type: ", static_cast<int>(objectConfig.physicsConfig->colliderType));
+        _logger.error("Unknown collider type: ", static_cast<int>(objectConfig.colliderType));
         return false;
     }
     };

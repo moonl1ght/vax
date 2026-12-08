@@ -130,7 +130,7 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::
                 .instanceIndex = instanceIndex,
             };
             ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(*world, *prefab, spawnInfo);
-            physicsComponentAdder.addPhysicsComponentsForObject(envObject, entity);
+            physicsComponentAdder.addPhysicsComponentsForObject(config, envObject, entity);
         }
         ++envEntityTypeIndex;
     }

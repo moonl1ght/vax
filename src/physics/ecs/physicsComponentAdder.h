@@ -2,6 +2,7 @@
 
 #include "logger.h"
 #include "objectConfig.h"
+#include "sceneConfig.h"
 #include "world.h"
 
 namespace vax::physics {
@@ -18,7 +19,9 @@ class PhysicsComponentAdder final {
     PhysicsComponentAdder& operator=(const PhysicsComponentAdder&) = delete;
     PhysicsComponentAdder& operator=(PhysicsComponentAdder&&) = delete;
 
-    bool addPhysicsComponentsForObject(const scene::ObjectConfig& objectConfig, ecs::Entity entity) noexcept;
+    bool addPhysicsComponentsForObject(
+        const scene::SceneConfig& sceneConfig, const scene::ObjectConfig& objectConfig, ecs::Entity entity
+    ) noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("PhysicsComponentAdder");

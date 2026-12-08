@@ -77,6 +77,9 @@
             "id": "ground",
             "type": "environment",
             "prefabId": "ground",
+            "colliderType": "plane",
+            "colliderId": "ground",
+            "physicsBodyId": "static",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -98,26 +101,15 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "plane",
-                "invMass": 0,
-                "restitution": 0.5,
-                "staticFriction": 0.5,
-                "dynamicFriction": 0.3,
-                "isStatic": true,
-                "planeColliderConfig": {
-                    "normalX": 0,
-                    "normalY": 1,
-                    "normalZ": 0,
-                    "distance": 0.1
-                }
-            }
+            ]
         },
         {
             "id": "cube",
             "type": "environment",
             "prefabId": "cube",
+            "colliderType": "box",
+            "colliderId": "cube",
+            "physicsBodyId": "cube",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -139,20 +131,41 @@
                         ]
                     }
                 }
-            ],
-            "physicsConfig": {
-                "colliderType": "box",
-                "invMass": 1,
-                "restitution": 0.1,
-                "staticFriction": 0.5,
-                "dynamicFriction": 0.3,
-                "isStatic": false,
-                "boxColliderConfig": {
-                    "sizeX": 1.0,
-                    "sizeY": 1.0,
-                    "sizeZ": 1.0
-                }
+            ]
+        }
+    ],
+    "physicsBodies": {
+        "static": {
+            "invMass": 0,
+            "restitution": 0.5,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.3,
+            "isStatic": true
+        },
+        "cube": {
+            "invMass": 1,
+            "restitution": 0.1,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.3,
+            "isStatic": false
+        }
+    },
+    "colliders": {
+        "boxes": {
+            "cube": {
+                "sizeX": 1.0,
+                "sizeY": 1.0,
+                "sizeZ": 1.0
+            }
+        },
+        "spheres": {},
+        "planes": {
+            "ground": {
+                "normalX": 0,
+                "normalY": 1,
+                "normalZ": 0,
+                "distance": 0.1
             }
         }
-    ]
+    }
 }
