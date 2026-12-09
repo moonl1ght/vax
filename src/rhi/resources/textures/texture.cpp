@@ -1,6 +1,5 @@
 #include "texture.h"
 #include "imageUtils.h"
-#include "textureTaskScheduler.h"
 
 using namespace vax::rhi;
 using namespace vax;
@@ -65,23 +64,5 @@ std::optional<VkDescriptorImageInfo> Texture::descriptorImageInfo() const {
         .imageView = _imageView,
         .imageLayout = sampledImageLayoutFor(_aspectMask),
         }
-    );
-}
-
-void Texture::loadStagingBuffer(vax::rhi::CommandBuffer& commandBuffer) {
-    if (!_stagingBuffer.has_value()) {
-        return;
-    }
-    auto taskSchedulerInline = TextureTaskSchedulerInline(_device.get(), commandBuffer);
-    taskSchedulerInline.transitionTextureLayout(
-        *this, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT
-    );
-    if (_stagingCopyRegions.empty()) {
-        taskSchedulerInline.copyBufferToTexture(*_stagingBuffer, *this);
-    } else {
-        taskSchedulerInline.copyBufferToTexture(*_stagingBuffer, *this, _stagingCopyRegions);
-    }
-    taskSchedulerInline.transitionTextureLayout(
-        *this, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT
     );
 }

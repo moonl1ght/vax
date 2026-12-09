@@ -6,7 +6,8 @@
 #include "pipeline.h"
 
 namespace vax::rhi {
-class CommandBuffer {
+
+class CommandBuffer final {
   public:
     VkCommandBuffer vkCommandBuffer = VK_NULL_HANDLE;
 
@@ -70,4 +71,5 @@ class CommandBuffer {
     std::reference_wrapper<const vax::rhi::Device> _device;
     bool _isBegun = false;
 };
+
 } // namespace vax::rhi

@@ -20,14 +20,19 @@ namespace vax::rhi {
 
 class Texture final {
   public:
+    friend class vax::rhi::TextureManager;
+    friend class vax::rhi::TextureFactory;
+
     enum class RegistrationType : uint32_t {
         SampledImage = 0,
         StorageImage = 1,
         Both = 2,
     };
 
-    friend class vax::rhi::TextureManager;
-    friend class vax::rhi::TextureFactory;
+    struct StagingBuffer {
+        Buffer<void> buffer;
+        std::vector<VkBufferImageCopy> copyRegions;
+    };
 
     Texture(
         const vax::rhi::Device& device,
@@ -94,19 +99,13 @@ class Texture final {
 
     uint32_t height() const { return _size.height; }
 
-    void setStagingBuffer(Buffer<void> stagingBuffer, std::vector<VkBufferImageCopy> copyRegions = {}) {
-        _stagingBuffer = std::move(stagingBuffer);
-        _stagingCopyRegions = std::move(copyRegions);
-    }
+    void setStagingBuffer(StagingBuffer stagingBuffer) { _stagingBuffer = std::move(stagingBuffer); }
 
     bool hasStagingBuffer() const { return _stagingBuffer.has_value(); }
 
-    void loadStagingBuffer(vax::rhi::CommandBuffer& commandBuffer);
+    const std::optional<StagingBuffer>& getStagingBuffer() const { return _stagingBuffer; }
 
-    void resetStagingBuffer() {
-        _stagingBuffer = std::nullopt;
-        _stagingCopyRegions.clear();
-    }
+    void resetStagingBuffer() { _stagingBuffer = std::nullopt; }
 
     RegistrationType registrationType() const noexcept { return _registrationType; }
 
@@ -137,8 +136,7 @@ class Texture final {
     VkImageView _imageView = VK_NULL_HANDLE;
     VmaAllocation _allocation = VK_NULL_HANDLE;
 
-    std::optional<Buffer<void>> _stagingBuffer = std::nullopt;
-    std::vector<VkBufferImageCopy> _stagingCopyRegions;
+    std::optional<StagingBuffer> _stagingBuffer = std::nullopt;
 
     SampledImageShaderHandle _sampledShaderHandle = {};
     StorageImageShaderHandle _storageShaderHandle = {};

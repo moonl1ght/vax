@@ -30,12 +30,17 @@ bool vax::rhi::CommandBuffer::end() {
 }
 
 void vax::rhi::CommandBuffer::submitAndWait(GPUQueue& queue) {
-    VkSubmitInfo submitInfo{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-        .commandBufferCount = 1,
-        .pCommandBuffers = &vkCommandBuffer,
+    const VkCommandBufferSubmitInfo cmdInfo{
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
+        .commandBuffer = vkCommandBuffer,
+        .deviceMask = 0,
     };
-    queue.submitV1(submitInfo, VK_NULL_HANDLE);
+    VkSubmitInfo2 submitInfo{
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+        .commandBufferInfoCount = 1,
+        .pCommandBufferInfos = &cmdInfo,
+    };
+    queue.submit(submitInfo, VK_NULL_HANDLE);
     queue.waitIdle();
 }
 

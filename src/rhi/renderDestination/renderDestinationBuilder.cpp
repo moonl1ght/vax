@@ -1,6 +1,7 @@
 #include "renderDestinationBuilder.h"
 #include "gpuQueue.h"
-#include "textureTaskScheduler.h"
+#include "imageBarrier.h"
+#include "textureLayoutTransition.h"
 #include "vkUtils.h"
 
 using namespace vax::rhi;
@@ -156,8 +157,6 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
         frameCount = static_cast<uint32_t>(_swapchainAttachment->swapchain->swapchainImageViews.size());
     }
 
-    auto textureTaskScheduler = TextureTaskScheduler(_device.get(), commandManager);
-
     std::unordered_map<std::string, std::vector<RenderDestination::ColorAttachment>> frameColorAttachments;
     frameColorAttachments.reserve(frameCount);
     for (uint32_t i = 0; i < frameCount; ++i) {
@@ -190,13 +189,18 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
                 _logger.error("Failed to create color texture!");
                 return nullptr;
             }
-            textureTaskScheduler.transitionTextureLayoutAndSubmit(
-                submitQueue,
-                *colorTexture,
-                VK_IMAGE_LAYOUT_UNDEFINED,
-                colorAttachment.imageLayout,
-                VK_IMAGE_ASPECT_COLOR_BIT
-            );
+            auto commandBuffer = commandManager.createSingleTimeCommandBuffer();
+            rhi::ImageBarrier::Layout layout{
+                .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = colorAttachment.imageLayout
+            };
+            rhi::TextureLayoutTransition textureLayoutTransition;
+            if (!commandBuffer.begin()) {
+                _logger.error("Failed to begin command buffer!");
+                return nullptr;
+            }
+            textureLayoutTransition.transition(commandBuffer, *colorTexture, layout);
+            commandBuffer.end();
+            commandBuffer.submitAndWait(submitQueue);
             VkRenderingAttachmentInfo colorAttachmentInfo{
                 .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
                 .imageView = colorTexture->imageView(),
@@ -257,14 +261,18 @@ bool RenderDestinationBuilder::_createDepthAttachments(
         _logger.error("Failed to create depth texture!");
         return false;
     }
-    auto textureTaskScheduler = TextureTaskScheduler(_device.get(), commandManager);
-    textureTaskScheduler.transitionTextureLayoutAndSubmit(
-        submitQueue,
-        *depthTexture,
-        VK_IMAGE_LAYOUT_UNDEFINED,
-        VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-        VK_IMAGE_ASPECT_DEPTH_BIT
-    );
+    rhi::TextureLayoutTransition textureLayoutTransition;
+    auto commandBuffer = commandManager.createSingleTimeCommandBuffer();
+    if (!commandBuffer.begin()) {
+        _logger.error("Failed to begin command buffer!");
+        return false;
+    }
+    rhi::ImageBarrier::Layout layout{
+        .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = _depthAttachment->imageLayout
+    };
+    textureLayoutTransition.transition(commandBuffer, *depthTexture, layout);
+    commandBuffer.end();
+    commandBuffer.submitAndWait(submitQueue);
     VkRenderingAttachmentInfo depthAttachmentInfo{
         .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
         .imageView = depthTexture->imageView(),

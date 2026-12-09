@@ -4,7 +4,6 @@
 #include "./deps/stb_image.h"
 #include "buffer.h"
 #include "glTokens.h"
-#include "textureTaskScheduler.h"
 #include <ktx.h>
 
 using namespace vax::rhi;
@@ -221,7 +220,7 @@ std::unique_ptr<Texture> TextureLoader::_loadKTXTexture(std::string path) const 
         return nullptr;
     }
 
-    texture->setStagingBuffer(std::move(*stagingBuffer), std::move(copyRegions));
+    texture->setStagingBuffer(Texture::StagingBuffer{std::move(*stagingBuffer), std::move(copyRegions)});
     return texture;
 }
 
@@ -255,6 +254,6 @@ TextureLoader::_loadTexture(std::string name, const unsigned char* pixels, int t
         return nullptr;
     }
 
-    texture->setStagingBuffer(std::move(*stagingBuffer));
+    texture->setStagingBuffer(Texture::StagingBuffer{std::move(*stagingBuffer), {}});
     return texture;
 }

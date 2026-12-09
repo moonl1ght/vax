@@ -23,8 +23,6 @@ class GPUQueue final {
 
     void waitIdle() const noexcept;
 
-    bool submitV1(const VkSubmitInfo& submit_info, VkFence fence = VK_NULL_HANDLE) const noexcept;
-
     bool submit(const VkSubmitInfo2& submit_info, VkFence fence = VK_NULL_HANDLE) const noexcept;
 
     bool isShared() const noexcept { return _borrowCount > 0; }

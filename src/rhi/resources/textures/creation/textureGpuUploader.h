@@ -2,8 +2,10 @@
 
 #include "logger.h"
 #include "texture.h"
+#include "textureTransfer.h"
 
 namespace vax::rhi {
+
 class TextureGpuUploader final {
   public:
     explicit TextureGpuUploader() noexcept {};
@@ -21,7 +23,10 @@ class TextureGpuUploader final {
                 _logger.warning("Texture is null");
                 continue;
             }
-            texture->loadStagingBuffer(commandBuffer);
+
+            TextureTransfer textureTransfer;
+
+            textureTransfer.loadStagingBuffer(commandBuffer, *texture);
         }
     }
 
@@ -40,4 +45,5 @@ class TextureGpuUploader final {
 
     std::vector<Texture*> _textures;
 };
+
 } // namespace vax::rhi

@@ -13,17 +13,6 @@ void GPUQueue::waitIdle() const noexcept {
     }
 }
 
-bool GPUQueue::submitV1(const VkSubmitInfo& submit_info, VkFence fence) const noexcept {
-    VkResult result;
-    if (isShared()) {
-        std::lock_guard lock(*_mutex);
-        result = vkQueueSubmit(_queue, 1, &submit_info, fence);
-    } else {
-        result = vkQueueSubmit(_queue, 1, &submit_info, fence);
-    }
-    return result == VK_SUCCESS;
-}
-
 bool GPUQueue::submit(const VkSubmitInfo2& submit_info, VkFence fence) const noexcept {
     VkResult result;
     if (isShared()) {
