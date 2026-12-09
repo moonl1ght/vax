@@ -18,7 +18,7 @@ struct BufferBarrier final {
             .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
             .pNext = nullptr,
             .srcStageMask = barrierRoute.source.stageMask,
-            .srcAccessMask = barrierRoute.source.acessMask,
+            .srcAccessMask = barrierRoute.source.accessMask,
             .dstStageMask = barrierRoute.destination.stageMask,
             .dstAccessMask = barrierRoute.destination.accessMask,
             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
