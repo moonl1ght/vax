@@ -23,7 +23,7 @@ TextureLibrary::Stats TextureLibrary::getStats() const noexcept {
         Stats::TextureInfo textureInfo{
             .id = texture.first,
             .name = texture.second->name(),
-            .format = texture.second->format(),
+            .format = texture.second->getFormat(),
             .size = texture.second->size(),
             .sizeInBytes = texture.second->getSizeInBytes(),
         };

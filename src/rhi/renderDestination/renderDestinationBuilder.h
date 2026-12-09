@@ -43,6 +43,15 @@ class RenderDestinationBuilder final {
         Swapchain& swapchain
     ) noexcept;
 
+    static std::unique_ptr<RenderDestination> swapchainOverlay(
+        const Device& device,
+        DescriptorRegistry& descriptorRegistry,
+        CommandManager& commandManager,
+        GPUQueue& submitQueue,
+        Swapchain& swapchain,
+        VkAttachmentLoadOp loadOp
+    ) noexcept;
+
     static std::unique_ptr<RenderDestination> editorOffscreen(
         const Device& device,
         DescriptorRegistry& descriptorRegistry,

@@ -42,6 +42,8 @@ class RenderPass : public PassNode {
 
     void setOutputImageIndex(size_t outputImageIndex) { _outputImageIndex = outputImageIndex; }
 
+    void setWaitForPreviousColorWrites(bool wait) { _waitForPreviousColorWrites = wait; }
+
   protected:
     dev::Logger _logger;
     std::reference_wrapper<vax::rhi::Device> _device;
@@ -55,6 +57,7 @@ class RenderPass : public PassNode {
     bool _renderToSwapchain = false;
     vax::math::Position2DFloat _offset = {0.0f, 0.0f};
     size_t _outputImageIndex = 0;
+    bool _waitForPreviousColorWrites = false;
 
     template <typename Work> void _pass(RunPassInfo& runPassInfo, Work work) {
         auto imageIndex = _renderToSwapchain ? runPassInfo.imageIndices[_outputImageIndex] : runPassInfo.frameIndex;
@@ -67,6 +70,21 @@ class RenderPass : public PassNode {
                 .pLabelName = _debugName.data(),
             };
             rhi::pfnCmdBeginDebugUtilsLabelEXT(runPassInfo.commandBuffer.vkCommandBuffer, &label);
+        }
+        if (_waitForPreviousColorWrites) {
+            VkMemoryBarrier2 colorBarrier{
+                .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+                .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                .dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+            };
+            VkDependencyInfo dependencyInfo{
+                .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                .memoryBarrierCount = 1,
+                .pMemoryBarriers = &colorBarrier,
+            };
+            vkCmdPipelineBarrier2(runPassInfo.commandBuffer.vkCommandBuffer, &dependencyInfo);
         }
         VkRenderingInfo renderingInfo{
             .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,

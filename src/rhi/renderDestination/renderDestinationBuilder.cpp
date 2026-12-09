@@ -36,6 +36,26 @@ std::unique_ptr<RenderDestination> RenderDestinationBuilder::defaultSwapchain(
         .build(commandManager, submitQueue);
 }
 
+std::unique_ptr<RenderDestination> RenderDestinationBuilder::swapchainOverlay(
+    const Device& device,
+    DescriptorRegistry& descriptorRegistry,
+    CommandManager& commandManager,
+    GPUQueue& submitQueue,
+    Swapchain& swapchain,
+    VkAttachmentLoadOp loadOp
+) noexcept {
+    auto builder = RenderDestinationBuilder(device, descriptorRegistry, 0);
+    SwapchainAttachmentCreateInfo swapchainColorAttachment = {
+        .name = "swapchain",
+        .swapchain = &swapchain,
+        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = loadOp,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
+    };
+    return builder.setSwapchainAttachment(swapchainColorAttachment).build(commandManager, submitQueue);
+}
+
 std::unique_ptr<RenderDestination> RenderDestinationBuilder::editorOffscreen(
     const Device& device,
     DescriptorRegistry& descriptorRegistry,
@@ -151,6 +171,7 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
                 .clearValue = _swapchainAttachment->clearValue,
             };
             RenderDestination::ColorAttachment renderDestinationColorAttachment;
+            renderDestinationColorAttachment.format = _swapchainAttachment->swapchain->swapchainImageFormat;
             renderDestinationColorAttachment.texture = nullptr;
             renderDestinationColorAttachment.renderingAttachmentInfo = colorAttachmentInfo;
             frameColorAttachments["swapchain"].push_back(std::move(renderDestinationColorAttachment));
@@ -184,6 +205,7 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
                 .storeOp = colorAttachment.storeOp,
                 .clearValue = colorAttachment.clearValue,
             };
+            renderDestinationColorAttachment.format = colorAttachment.format;
             renderDestinationColorAttachment.texture = std::move(colorTexture);
             renderDestinationColorAttachment.renderingAttachmentInfo = colorAttachmentInfo;
             frameColorAttachments[colorAttachment.name].push_back(std::move(renderDestinationColorAttachment));
@@ -252,6 +274,7 @@ bool RenderDestinationBuilder::_createDepthAttachments(
         .clearValue = _depthAttachment->clearValue,
     };
     RenderDestination::ColorAttachment renderDestinationDepthAttachment;
+    renderDestinationDepthAttachment.format = *supportedDepthFormat;
     renderDestinationDepthAttachment.texture = std::move(depthTexture);
     renderDestinationDepthAttachment.renderingAttachmentInfo = depthAttachmentInfo;
     depthAttachments.push_back(std::move(renderDestinationDepthAttachment));

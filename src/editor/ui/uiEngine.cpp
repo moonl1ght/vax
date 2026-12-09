@@ -11,7 +11,7 @@
 
 using namespace vax::editor;
 
-void UIEngine::setup(VkRenderPass renderPass) {
+void UIEngine::setup(VkFormat colorFormat, VkFormat depthFormat) {
     ImGui::CreateContext();
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_ViewportsEnable | ImGuiConfigFlags_DockingEnable;
 
@@ -39,7 +39,14 @@ void UIEngine::setup(VkRenderPass renderPass) {
             dev::Logger("ImGuiVulkan").error("VkResult = ", static_cast<int>(err));
         }
     };
-    init_info.RenderPass = renderPass;
+    init_info.ApiVersion = _vkEngine.get().vulkanApiVersion;
+    init_info.UseDynamicRendering = true;
+    init_info.PipelineRenderingCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+        .colorAttachmentCount = 1,
+        .pColorAttachmentFormats = &colorFormat,
+        .depthAttachmentFormat = depthFormat,
+    };
     init_info.MinImageCount = 2;
     init_info.ImageCount = static_cast<uint32_t>(_window.get().vkWindow()->swapchain()->swapchainImages.size());
     init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;

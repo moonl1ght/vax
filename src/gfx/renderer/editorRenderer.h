@@ -60,6 +60,8 @@ class EditorRenderer final : public gfx::BaseRenderer {
 
     bool _buildPipelines() noexcept;
 
+    bool _setupUI() noexcept;
+
     bool _prepareDrawRanges(scene::EditorScene* scene) noexcept;
 };
 

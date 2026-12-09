@@ -28,7 +28,7 @@ class UIEngine final {
     void updateUiEnd();
 
     void render(VkCommandBuffer commandBuffer);
-    void setup(VkRenderPass renderPass);
+    void setup(VkFormat colorFormat, VkFormat depthFormat);
     void cleanup();
     void processEvents(SDL_Event& event);
 

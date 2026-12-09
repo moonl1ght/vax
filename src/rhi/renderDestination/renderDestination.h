@@ -14,6 +14,7 @@ class RenderDestination final {
     friend class RenderDestinationBuilder;
 
     struct ColorAttachment final {
+        VkFormat format;
         std::unique_ptr<Texture> texture = nullptr;
         VkRenderingAttachmentInfo renderingAttachmentInfo = {};
     };
@@ -101,14 +102,14 @@ class RenderDestination final {
                 auto& currentColorAttachment = colorAttachments[i];
                 _colorRenderingAttachmentInfos[i].push_back(currentColorAttachment.renderingAttachmentInfo);
                 _colorTextures[name].push_back(std::move(currentColorAttachment.texture));
-                _colorFormats[name] = currentColorAttachment.texture->format();
+                _colorFormats[name] = currentColorAttachment.format;
             }
         }
 
         for (auto& depthAttachment : depthAttachments) {
             _depthTextures.push_back(std::move(depthAttachment.texture));
             _depthRenderingAttachmentInfos.push_back(depthAttachment.renderingAttachmentInfo);
-            _depthFormat = depthAttachment.texture->format();
+            _depthFormat = depthAttachment.format;
         }
         return true;
     }

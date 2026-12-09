@@ -80,7 +80,7 @@ class Texture final {
 
     const std::string& id() const { return _id; }
 
-    VkFormat format() const { return _format; }
+    VkFormat getFormat() const noexcept { return _format; }
 
     VkImage image() const { return _image; }
 

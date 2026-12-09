@@ -15,6 +15,9 @@ bool EditorRenderer::setup() noexcept {
     if (!_buildPipelines()) [[unlikely]] {
         return false;
     }
+    if (!_setupUI()) [[unlikely]] {
+        return false;
+    }
     _renderPassGraphBuilder = std::make_unique<RenderPassGraphBuilder>(
         *_vkEngine.get().device,
         _windowController.get(),
@@ -136,6 +139,21 @@ bool EditorRenderer::_buildRenderTarget() noexcept {
     return true;
 }
 
+bool EditorRenderer::_setupUI() noexcept {
+    auto uiDestination = _renderTarget->getRenderDestination("swapchain_ui");
+    if (!uiDestination) [[unlikely]] {
+        _logger.error("Swapchain UI render destination not found!");
+        return false;
+    }
+    auto colorFormats = uiDestination->getColorFormats();
+    if (colorFormats.size() != 1) [[unlikely]] {
+        _logger.error("Swapchain UI render destination must have exactly one color attachment!");
+        return false;
+    }
+    _uiEngine.get().setup(colorFormats.front(), uiDestination->getDepthFormat());
+    return true;
+}
+
 bool EditorRenderer::_buildPipelines() noexcept {
     auto& pipelineManager = *_vkEngine.get().pipelineManager;
     if (!pipelineManager.load(SRC_PATH("gfx/shaders/"))) [[unlikely]] {
@@ -244,8 +262,8 @@ void EditorRenderer::_drawScene(
     }
 
     PassNode::FrameTextureHandles frameTextures{};
-    auto mainRenderDestination = _renderTarget->getRenderDestination("main");
-    if (_currentFrame < mainRenderDestination->getColorTextures("main")->size()) {
+    auto mainRenderDestination = _renderTarget->getRenderDestination("scene_offscreen");
+    if (_currentFrame < mainRenderDestination->getColorTextures("color")->size()) {
         frameTextures.mainColor =
             mainRenderDestination->getColorTextures("color")->at(_currentFrame)->sampledShaderHandle();
         frameTextures.mainMask =

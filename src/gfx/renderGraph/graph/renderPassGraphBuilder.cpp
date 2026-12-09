@@ -12,10 +12,7 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildUIOnlyGraph(const 
     auto swapchain = _windowController.get().getWindow(0)->vkWindow()->swapchain();
 
     auto uiPass = std::make_unique<RenderPass>(
-        "ui_pass",
-        _device.get(),
-        "ui_pass",
-        renderTarget.getRenderDestination("swapchain")
+        "ui_pass", _device.get(), "ui_pass", renderTarget.getRenderDestination("swapchain_ui_clear")
     );
     uiPass->setRenderToSwapchain(true);
     uiPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
@@ -46,6 +43,15 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     auto finalblendStep = _renderSteps["finalblend"];
     finalblendPass->addStep(finalblendStep);
 
+    auto uiPass = std::make_unique<RenderPass>(
+        "ui_pass", _device.get(), "ui_pass", renderTarget.getRenderDestination("swapchain_ui")
+    );
+    uiPass->setRenderToSwapchain(true);
+    uiPass->setWaitForPreviousColorWrites(true);
+    uiPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
+    uiPass->addStep(_renderSteps["ui"]);
+
+    finalblendPass->next = std::move(uiPass);
     mainPass->next = std::move(finalblendPass);
 
     return std::make_unique<RenderPassGraph>(std::move(mainPass));
@@ -73,8 +79,8 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
     auto finalblendStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     finalblendStep->setPipelineName("finalblend");
     finalblendStep->setDrawWork([&pipelineManager = _pipelineManager.get(),
-                                 &resourceManager = _resourceManager.get(),
-                                 &uiEngine = _uiEngine.get()](RenderPass::RunPassInfo& info, DrawContext& ctx) {
+                                 &resourceManager =
+                                     _resourceManager.get()](RenderPass::RunPassInfo& info, DrawContext& ctx) {
         const auto& sampler =
             resourceManager.samplerManager().getGlobalSampler(SamplerManager::GlobalSampler::PBRSampler);
         if (!sampler) {
@@ -90,7 +96,6 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
         };
         _pushConstants(info.commandBuffer, pipelineManager, push);
         vkCmdDraw(info.commandBuffer.vkCommandBuffer, 3, 1, 0, 0);
-        uiEngine.render(info.commandBuffer.vkCommandBuffer);
     });
 
     _renderSteps["finalblend"] = std::move(finalblendStep);

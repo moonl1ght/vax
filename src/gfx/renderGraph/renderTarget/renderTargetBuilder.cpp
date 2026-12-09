@@ -42,10 +42,28 @@ std::unique_ptr<RenderTarget> RenderTargetBuilder::buildForEditor(Swapchain& swa
         return nullptr;
     }
 
+    auto swapchainUIDestination = RenderDestinationBuilder::swapchainOverlay(
+        _device.get(), _descriptorRegistry.get(), _commandManager.get(), queue, swapchain, VK_ATTACHMENT_LOAD_OP_LOAD
+    );
+    if (!swapchainUIDestination) {
+        _logger.error("Failed to create swapchain UI render destination!");
+        return nullptr;
+    }
+
+    auto swapchainUIClearDestination = RenderDestinationBuilder::swapchainOverlay(
+        _device.get(), _descriptorRegistry.get(), _commandManager.get(), queue, swapchain, VK_ATTACHMENT_LOAD_OP_CLEAR
+    );
+    if (!swapchainUIClearDestination) {
+        _logger.error("Failed to create swapchain UI clear render destination!");
+        return nullptr;
+    }
+
     std::unordered_map<std::string, std::unique_ptr<RenderDestination>> destinations;
 
     destinations["scene_offscreen"] = std::move(sceneOffscreenDestination);
     destinations["swapchain"] = std::move(swapchainDestination);
+    destinations["swapchain_ui"] = std::move(swapchainUIDestination);
+    destinations["swapchain_ui_clear"] = std::move(swapchainUIClearDestination);
     destinations["shadow_sun"] = std::move(shadowSunDestination);
 
     return std::make_unique<RenderTarget>(std::move(destinations));
