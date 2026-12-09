@@ -36,7 +36,7 @@ void vax::rhi::CommandBuffer::submitAndWait(GPUQueue& queue) {
         .deviceMask = 0,
     };
     VkSubmitInfo2 submitInfo{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
         .commandBufferInfoCount = 1,
         .pCommandBufferInfos = &cmdInfo,
     };
