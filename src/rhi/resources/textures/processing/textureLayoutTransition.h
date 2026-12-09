@@ -1,6 +1,5 @@
 #pragma once
 
-#include "barrierRoute.h"
 #include "commandBuffer.h"
 #include "imageBarrier.h"
 #include "texture.h"
@@ -12,8 +11,8 @@ struct TextureLayoutTransition final {
     void transition(
         CommandBuffer& commandBuffer,
         Texture& texture,
-        ImageBarrier::Layout layout,
-        BarrierRoute barrierRoute = BarrierRoute::global(),
+        ImageBarrier::Gate source,
+        ImageBarrier::Gate destination,
         VkImageAspectFlags aspectMask = VK_IMAGE_ASPECT_COLOR_BIT
     ) const noexcept;
 };

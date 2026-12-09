@@ -190,15 +190,22 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
                 return nullptr;
             }
             auto commandBuffer = commandManager.createSingleTimeCommandBuffer();
-            rhi::ImageBarrier::Layout layout{
-                .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = colorAttachment.imageLayout
+            rhi::ImageBarrier::Gate source{
+                .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+                .accessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT,
+                .layout = VK_IMAGE_LAYOUT_UNDEFINED,
+            };
+            rhi::ImageBarrier::Gate destination{
+                .stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+                .accessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                .layout = colorAttachment.imageLayout,
             };
             rhi::TextureLayoutTransition textureLayoutTransition;
             if (!commandBuffer.begin()) {
                 _logger.error("Failed to begin command buffer!");
                 return nullptr;
             }
-            textureLayoutTransition.transition(commandBuffer, *colorTexture, layout);
+            textureLayoutTransition.transition(commandBuffer, *colorTexture, source, destination);
             commandBuffer.end();
             commandBuffer.submitAndWait(submitQueue);
             VkRenderingAttachmentInfo colorAttachmentInfo{
@@ -267,10 +274,17 @@ bool RenderDestinationBuilder::_createDepthAttachments(
         _logger.error("Failed to begin command buffer!");
         return false;
     }
-    rhi::ImageBarrier::Layout layout{
-        .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = _depthAttachment->imageLayout
+    rhi::ImageBarrier::Gate source{
+        .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+        .accessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT,
+        .layout = VK_IMAGE_LAYOUT_UNDEFINED,
     };
-    textureLayoutTransition.transition(commandBuffer, *depthTexture, layout);
+    rhi::ImageBarrier::Gate destination{
+        .stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+        .accessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+        .layout = _depthAttachment->imageLayout,
+    };
+    textureLayoutTransition.transition(commandBuffer, *depthTexture, source, destination);
     commandBuffer.end();
     commandBuffer.submitAndWait(submitQueue);
     VkRenderingAttachmentInfo depthAttachmentInfo{

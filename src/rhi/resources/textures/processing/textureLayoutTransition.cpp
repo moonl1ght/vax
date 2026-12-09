@@ -1,15 +1,13 @@
 #include "textureLayoutTransition.h"
 #include "barrier.h"
-#include "barrierRoute.h"
-
 using namespace vax;
 using namespace vax::rhi;
 
 void TextureLayoutTransition::transition(
     CommandBuffer& commandBuffer,
     Texture& texture,
-    ImageBarrier::Layout layout,
-    BarrierRoute barrierRoute,
+    ImageBarrier::Gate source,
+    ImageBarrier::Gate destination,
     VkImageAspectFlags aspectMask
 ) const noexcept {
     rhi::Barrier barrier;
@@ -20,7 +18,7 @@ void TextureLayoutTransition::transition(
         .baseArrayLayer = 0,
         .layerCount = 1,
     };
-    rhi::ImageBarrier imageBarrier(barrierRoute, layout, texture.image(), subresourceRange);
+    rhi::ImageBarrier imageBarrier(source, destination, texture.image(), subresourceRange);
     barrier.addImageMemoryBarrier(imageBarrier);
     barrier.put(commandBuffer, VK_DEPENDENCY_BY_REGION_BIT);
 }

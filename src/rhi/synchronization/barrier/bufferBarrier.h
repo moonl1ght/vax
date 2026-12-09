@@ -1,28 +1,28 @@
 #pragma once
 
-#include "barrierRoute.h"
 #include "vulkanCommon.h"
 
 namespace vax::rhi {
 
 struct BufferBarrier final {
+    struct Gate final {
+        VkPipelineStageFlags2 stageMask;
+        VkAccessFlags2 accessMask;
+        uint32_t queueFamilyIndex;
+    };
+
     explicit BufferBarrier(
-        VkBuffer buffer,
-        BarrierRoute barrierRoute,
-        uint32_t srcQueueFamilyIndex,
-        uint32_t dstQueueFamilyIndex,
-        VkDeviceSize offset,
-        VkDeviceSize size
+        VkBuffer buffer, Gate source, Gate destination, VkDeviceSize offset, VkDeviceSize size
     ) noexcept {
         VkBufferMemoryBarrier2 barrier{
             .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
             .pNext = nullptr,
-            .srcStageMask = barrierRoute.source.stageMask,
-            .srcAccessMask = barrierRoute.source.accessMask,
-            .dstStageMask = barrierRoute.destination.stageMask,
-            .dstAccessMask = barrierRoute.destination.accessMask,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .srcStageMask = source.stageMask,
+            .srcAccessMask = source.accessMask,
+            .dstStageMask = destination.stageMask,
+            .dstAccessMask = destination.accessMask,
+            .srcQueueFamilyIndex = source.queueFamilyIndex,
+            .dstQueueFamilyIndex = destination.queueFamilyIndex,
             .buffer = buffer,
             .offset = offset,
             .size = size,

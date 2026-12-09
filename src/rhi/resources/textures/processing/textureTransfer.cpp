@@ -1,4 +1,5 @@
 #include "textureTransfer.h"
+#include "imageBarrier.h"
 #include "textureLayoutTransition.h"
 
 using namespace vax;
@@ -43,11 +44,14 @@ void TextureTransfer::loadStagingBuffer(rhi::CommandBuffer& commandBuffer, rhi::
         return;
     }
     rhi::TextureLayoutTransition textureLayoutTransition;
-    textureLayoutTransition.transition(commandBuffer, texture, ImageBarrier::Layout::undefinedToTransfer());
+    auto undefinedGate = ImageBarrier::Gate::globalUndefined();
+    auto transferGate = ImageBarrier::Gate::globalTransfer();
+    auto shaderReadOnlyGate = ImageBarrier::Gate::globalShaderReadOnly();
+    textureLayoutTransition.transition(commandBuffer, texture, undefinedGate, transferGate);
     if (stagingBuffer->copyRegions.empty()) {
         copyBufferToTexture(commandBuffer, stagingBuffer->buffer, texture);
     } else {
         copyBufferToTexture(commandBuffer, stagingBuffer->buffer, texture, stagingBuffer->copyRegions);
     }
-    textureLayoutTransition.transition(commandBuffer, texture, ImageBarrier::Layout::transferToShaderReadOnly());
+    textureLayoutTransition.transition(commandBuffer, texture, transferGate, shaderReadOnlyGate);
 }

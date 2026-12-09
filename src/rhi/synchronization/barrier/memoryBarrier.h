@@ -1,19 +1,23 @@
 #pragma once
 
-#include "barrierRoute.h"
 #include "vulkanCommon.h"
 
 namespace vax::rhi {
 
 struct MemoryBarrier final {
-    explicit MemoryBarrier(BarrierRoute barrierRoute) noexcept {
+    struct Gate final {
+        VkPipelineStageFlags2 stageMask;
+        VkAccessFlags2 accessMask;
+    };
+
+    explicit MemoryBarrier(Gate source, Gate destination) noexcept {
         VkMemoryBarrier2 barrier{
             .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
             .pNext = nullptr,
-            .srcStageMask = barrierRoute.source.stageMask,
-            .srcAccessMask = barrierRoute.source.accessMask,
-            .dstStageMask = barrierRoute.destination.stageMask,
-            .dstAccessMask = barrierRoute.destination.accessMask,
+            .srcStageMask = source.stageMask,
+            .srcAccessMask = source.accessMask,
+            .dstStageMask = destination.stageMask,
+            .dstAccessMask = destination.accessMask,
         };
         _barrier = barrier;
     }
