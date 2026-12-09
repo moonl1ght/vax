@@ -35,10 +35,6 @@ bool RenderEngine::setup(editor::Editor* editor) noexcept {
         return false;
     }
     editor->createUIEngine(*_vkEngine);
-    _editorRenderer_old = std::make_unique<gfx::EditorRenderer_old>(
-        *_vkEngine, *_resourceManager, editor->uiEngine(), editor->windowController()
-    );
-    _editorRenderer_old->setup(*_resourceManager);
     _editorRenderer = std::make_unique<gfx::EditorRenderer>(
         *_vkEngine, *_resourceManager, editor->windowController(), editor->uiEngine()
     );
@@ -51,7 +47,6 @@ void RenderEngine::waitIdle() noexcept { _vkEngine->device->waitIdle(); }
 
 void RenderEngine::cleanup() noexcept {
     _logger.info("Starting rendering engine cleanup...");
-    _editorRenderer_old = nullptr;
     _editorRenderer = nullptr;
     _simulationRenderer = nullptr;
     _resourceManager = nullptr;

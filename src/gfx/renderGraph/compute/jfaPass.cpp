@@ -1,5 +1,6 @@
 #include "jfaPass.h"
 #include "jfa.h"
+#include "renderDestination.h"
 #include "textureFactory.h"
 #include <vulkan/vulkan_core.h>
 
@@ -17,14 +18,13 @@ void JFAPass::update(vax::rhi::RenderDestination* inputRenderDestination) {
     _inputRenderDestination = inputRenderDestination;
 
     auto& descriptorRegistry = _pipelineManager.get().descriptorRegistry();
-    _inputMaskTextures = &inputRenderDestination->maskTextures();
-    _inputDepthTextures = inputRenderDestination->depthTexture().get();
-    _createTextures(inputRenderDestination->maskTextures(), inputRenderDestination->depthTexture());
+    _inputMaskTextures = inputRenderDestination->getColorTextures("mask");
+    _inputDepthTextures = inputRenderDestination->getColorTextures("depth");
+    _createTextures(*_inputMaskTextures, _inputDepthTextures->at(0));
 }
 
 void JFAPass::_createTextures(
-    const std::vector<std::unique_ptr<vax::rhi::Texture>>& maskTextures,
-    const std::unique_ptr<vax::rhi::Texture>& depthTexture
+    const std::vector<std::unique_ptr<rhi::Texture>>& maskTextures, const std::unique_ptr<rhi::Texture>& depthTexture
 ) {
     _jfaTexturesA.clear();
     _jfaTexturesB.clear();
@@ -94,7 +94,7 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         runPassInfo.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, _initPipeline.value().vkPipeline
     );
     auto inputMask = _inputMaskTextures->at(runPassInfo.frameIndex)->sampledShaderHandle();
-    auto inputDepth = _inputDepthTextures->sampledShaderHandle();
+    auto inputDepth = _inputDepthTextures->at(0)->sampledShaderHandle();
     auto output = _jfaTexturesA[runPassInfo.frameIndex]->storageShaderHandle();
     JFAInitPushConstants initPushConstants{.inputMask = inputMask, .inputDepth = inputDepth, .output = output};
     vkCmdPushConstants(

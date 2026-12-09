@@ -93,10 +93,6 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& p
             break;
         }
         case PipelineDescriptor::Type::GRAPHICS: {
-            if (pipelineDescriptor.renderPassDescriptor == nullptr) {
-                _logger.error("Graphics pipeline has no render pass descriptor: ", pipelineDescriptor.name);
-                break;
-            }
             GraphicsPipelineBuilder pipelineBuilder(_device.get());
             std::vector<ShaderModule> shaderModules;
             shaderModules.reserve(pipelineModule->functions.size());
@@ -116,7 +112,9 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& p
                 break;
             }
             pipelineBuilder.setDepthStencilState(pipelineDescriptor.depthStencilState);
-            pipelineBuilder.setRenderPass(pipelineDescriptor.renderPassDescriptor);
+            if (pipelineDescriptor.attachmentFormats.has_value()) {
+                pipelineBuilder.setAttachmentFormats(pipelineDescriptor.attachmentFormats.value());
+            }
             auto pipeline = pipelineBuilder.build(pipelineDescriptor.name, _pipelineLayout);
             if (!pipeline) {
                 _logger.error("Failed to create graphics pipeline!");

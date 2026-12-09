@@ -1,9 +1,7 @@
 #pragma once
 
 #include "pipelineManager.h"
-#include "renderPass.h"
 #include "renderPassGraph.h"
-#include "renderPassGraphDescriptor.h"
 #include "renderStep.h"
 #include "renderTarget.h"
 #include "uiEngine.h"
@@ -38,17 +36,6 @@ class RenderPassGraphBuilder final {
     std::unique_ptr<RenderPassGraph> buildUIOnlyGraph(const gfx::RenderTarget& renderTarget);
 
     std::unique_ptr<RenderPassGraph> buildEditorSceneGraph(const gfx::RenderTarget& renderTarget);
-
-    std::unique_ptr<RenderPassGraph> buildUIOnlyGraph(
-        const std::unordered_map<std::string, std::shared_ptr<vax::rhi::RenderPassDescriptor>>& renderPassDescriptors,
-        const std::unordered_map<std::string, std::shared_ptr<vax::rhi::RenderDestination>>& renderDestinations
-    );
-
-    std::unique_ptr<RenderPassGraph> buildSceneGraph(
-        const RenderPassGraphDescriptor& graphDescriptor,
-        const std::unordered_map<std::string, std::shared_ptr<vax::rhi::RenderPassDescriptor>>& renderPassDescriptors,
-        const std::unordered_map<std::string, std::shared_ptr<vax::rhi::RenderDestination>>& renderDestinations
-    );
 
   private:
     std::reference_wrapper<vax::rhi::Device> _device;

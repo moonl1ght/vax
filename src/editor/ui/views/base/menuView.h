@@ -1,7 +1,6 @@
 #pragma once
 
 #include "IconsFontAwesome6.h"
-#include "editorRenderer_old.h"
 #include "frameProfiler.h"
 #include "settingsView.h"
 #include "simSettingsView.h"
@@ -21,10 +20,10 @@ class MenuView : public View {
         std::function<void()> onToggle;
     };
 
-    MenuView(vax::gfx::EditorRenderer_old& editorRenderer, vax::gfx::EditorRenderer* editorRenderer_new)
-        : View(editorRenderer, editorRenderer_new) {
-        _statsView = std::make_unique<StatsView>(editorRenderer, editorRenderer_new);
-        _settingsView = std::make_unique<SettingsView>(editorRenderer, editorRenderer_new);
+    MenuView(vax::gfx::EditorRenderer& editorRenderer)
+        : View(editorRenderer) {
+        _statsView = std::make_unique<StatsView>(editorRenderer);
+        _settingsView = std::make_unique<SettingsView>(editorRenderer);
         _frameProfiler = std::make_unique<dev::FrameProfiler>();
         _statsView->linkFrameProfiler(_frameProfiler.get());
     }
@@ -36,9 +35,6 @@ class MenuView : public View {
 
     ~MenuView() override {
         _editorRenderer.get().unlinkFrameProfiler(_frameProfiler.get());
-        if (_editorRenderer_new) {
-            _editorRenderer_new->unlinkFrameProfiler(_frameProfiler.get());
-        }
     }
 
     void updateUI(const vax::time::FrameTime& frameTime) override {
@@ -53,9 +49,6 @@ class MenuView : public View {
 
     void viewWillShow() override {
         _editorRenderer.get().linkFrameProfiler(_frameProfiler.get());
-        if (_editorRenderer_new) {
-            _editorRenderer_new->linkFrameProfiler(_frameProfiler.get());
-        }
         View::viewWillShow();
     }
 

@@ -1,11 +1,10 @@
 #pragma once
 
 #include "shaderModuleDescriptor.h"
+#include <optional>
 #include <string>
 
 namespace vax::rhi {
-
-struct RenderPassDescriptor;
 
 struct DepthStencilState {
     bool depthTestEnable = true;
@@ -16,6 +15,11 @@ struct DepthStencilState {
 };
 
 struct PipelineDescriptor final {
+    struct AttachmentFormats final {
+        std::vector<VkFormat> colorFormats;
+        VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+    };
+
     enum class Type {
         GRAPHICS,
         COMPUTE,
@@ -25,7 +29,7 @@ struct PipelineDescriptor final {
     std::string name;
     ShaderModuleDescriptor shaderModuleDescriptor;
     DepthStencilState depthStencilState = {};
-    RenderPassDescriptor* renderPassDescriptor = nullptr;
+    std::optional<AttachmentFormats> attachmentFormats = std::nullopt;
 };
 
 constexpr std::unordered_map<std::string, PipelineDescriptor> defaultPipelines() {

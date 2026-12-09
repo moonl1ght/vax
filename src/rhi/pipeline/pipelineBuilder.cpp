@@ -110,7 +110,7 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
             VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };
     std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments(
-        _renderPassDescriptor->colorAttachmentCount, colorBlendAttachment
+        _attachmentFormats.colorFormats.size(), colorBlendAttachment
     );
     VkPipelineColorBlendStateCreateInfo colorBlending{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
@@ -133,8 +133,15 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
         .vertexAttributeDescriptionCount = 0,
         .pVertexAttributeDescriptions = nullptr,
     };
+    VkPipelineRenderingCreateInfo renderingInfo{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+        .colorAttachmentCount = static_cast<uint32_t>(_attachmentFormats.colorFormats.size()),
+        .pColorAttachmentFormats = _attachmentFormats.colorFormats.data(),
+        .depthAttachmentFormat = _attachmentFormats.depthFormat,
+    };
     VkGraphicsPipelineCreateInfo pipelineInfo{
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+        .pNext = &renderingInfo,
         .stageCount = static_cast<uint32_t>(_shaderStages.size()),
         .pStages = _shaderStages.data(),
         .pVertexInputState = &vertexInputInfo,
@@ -146,7 +153,7 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
         .pColorBlendState = &colorBlending,
         .pDynamicState = &dynamicState,
         .layout = pipelineLayout,
-        .renderPass = _renderPassDescriptor->getVkRenderPass(),
+        .renderPass = VK_NULL_HANDLE,
         .subpass = 0,
         .basePipelineHandle = VK_NULL_HANDLE,
     };

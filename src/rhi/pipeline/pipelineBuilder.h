@@ -2,7 +2,6 @@
 
 #include "device.h"
 #include "pipelineDescriptor.h"
-#include "renderPassDescriptor.h"
 #include "shaderModule.h"
 #include <optional>
 #include <vector>
@@ -57,24 +56,29 @@ class ComputePipelineBuilder final {
 
 class GraphicsPipelineBuilder final {
   public:
-    explicit GraphicsPipelineBuilder(const vax::rhi::Device& device)
+    explicit GraphicsPipelineBuilder(const vax::rhi::Device& device) noexcept
         : _device(device) {};
 
     std::optional<VkPipeline> build(std::string name, VkPipelineLayout pipelineLayout) noexcept;
 
     void addShaderStage(VkShaderStageFlagBits stage, VkShaderModule module, const char* name) noexcept;
+
     void setInputAssembly(VkPrimitiveTopology topology) noexcept { _topology = topology; }
-    void setRenderPass(RenderPassDescriptor* renderPassDescriptor) noexcept {
-        _renderPassDescriptor = renderPassDescriptor;
-    }
+
     void setDepthStencilState(DepthStencilState depthStencilState) noexcept { _depthStencilState = depthStencilState; }
+
+    void setAttachmentFormats(PipelineDescriptor::AttachmentFormats attachmentFormats) noexcept {
+        _attachmentFormats = attachmentFormats;
+    }
 
   private:
     dev::Logger _logger = dev::Logger("GraphicsPipelineBuilder");
+
     std::reference_wrapper<const vax::rhi::Device> _device;
     std::vector<VkPipelineShaderStageCreateInfo> _shaderStages;
     VkPrimitiveTopology _topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-    RenderPassDescriptor* _renderPassDescriptor = nullptr;
     DepthStencilState _depthStencilState = {};
+    PipelineDescriptor::AttachmentFormats _attachmentFormats = {};
 };
+
 } // namespace vax::rhi

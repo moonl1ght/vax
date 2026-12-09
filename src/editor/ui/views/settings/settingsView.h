@@ -1,14 +1,13 @@
 #pragma once
 
-#include "editorRenderer_old.h"
 #include "view.h"
 
 namespace vax::editor {
 
 class SettingsView final : public View {
   public:
-    SettingsView(vax::gfx::EditorRenderer_old& editorRenderer, vax::gfx::EditorRenderer* editorRenderer_new)
-        : View(editorRenderer, editorRenderer_new) {}
+    SettingsView(vax::gfx::EditorRenderer& editorRenderer)
+        : View(editorRenderer) {}
 
     ~SettingsView() override = default;
 

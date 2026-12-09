@@ -9,13 +9,7 @@
 using namespace vax;
 using namespace vax::editor;
 
-std::unique_ptr<MainView> ViewBuilder::buildMainView() { return std::make_unique<MainView>(_editorRenderer_old.get()); }
-
-std::unique_ptr<GridWorldView> ViewBuilder::buildGridWorldView() {
-    return std::make_unique<GridWorldView>(
-        _windowController.get(), _editorRenderer_old.get(), _renderEngine.get(), _inputController.get()
-    );
-}
+std::unique_ptr<MainView> ViewBuilder::buildMainView() { return std::make_unique<MainView>(_editorRenderer.get()); }
 
 std::unique_ptr<editor::EditorView> ViewBuilder::buildEditorView(const std::string& projectPath) {
     auto& renderEngine = _renderEngine.get();
@@ -29,7 +23,7 @@ std::unique_ptr<editor::EditorView> ViewBuilder::buildEditorView(const std::stri
     );
     _inputController.get().addObserver(editorController.get());
     auto editorView = std::make_unique<editor::EditorView>(
-        _editorRenderer_old.get(), &renderEngine.getEditorRenderer(), std::move(editorController), projectPath
+        _editorRenderer.get(), std::move(editorController), projectPath
     );
     editorView->linkRenderEngine(&_renderEngine.get());
     return editorView;

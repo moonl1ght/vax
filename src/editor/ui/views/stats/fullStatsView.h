@@ -2,7 +2,6 @@
 
 #include "buffer.h"
 #include "debouncer.h"
-#include "editorRenderer_old.h"
 #include "frameProfiler.h"
 #include "systemInfo.h"
 #include "view.h"
@@ -18,8 +17,8 @@ namespace vax::editor {
 
 class FullStatsView final : public View {
   public:
-    FullStatsView(vax::gfx::EditorRenderer_old& editorRenderer, vax::gfx::EditorRenderer* editorRenderer_new)
-        : View(editorRenderer, editorRenderer_new) {}
+    FullStatsView(vax::gfx::EditorRenderer& editorRenderer)
+        : View(editorRenderer) {}
 
     ~FullStatsView() override = default;
 

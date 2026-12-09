@@ -86,7 +86,7 @@ SwapChainSupportDetails querySwapChainSupport(const VkPhysicalDevice& device, co
 
 QueueFamilyIndices findQueueFamilies(const VkPhysicalDevice& device, const VkSurfaceKHR& surface);
 
-VkFormat findSupportedFormat(
+std::optional<VkFormat> findSupportedFormat(
     VkPhysicalDevice physicalDevice,
     const std::vector<VkFormat>& candidates,
     VkImageTiling tiling,

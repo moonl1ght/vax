@@ -11,8 +11,8 @@
 namespace vax::editor {
 class MainView final : public MenuView {
   public:
-    MainView(vax::gfx::EditorRenderer_old& editorRenderer)
-        : MenuView(editorRenderer, nullptr) {};
+    MainView(vax::gfx::EditorRenderer& editorRenderer)
+        : MenuView(editorRenderer) {};
 
     ~MainView() override = default;
 
@@ -31,8 +31,6 @@ class MainView final : public MenuView {
 
     std::mutex _pickedProjectMutex;
     std::optional<std::string> _pickedProject;
-
-    void _showGridWorldDemo();
 
     void _openProjectDialog(const char* defaultLocation) noexcept;
 

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "renderPassNode.h"
+#include "passNode.h"
 #include <memory>
 
 namespace vax::gfx {
 
 class RenderPassGraph final {
   public:
-    RenderPassGraph(std::unique_ptr<RenderPassNode> rootNode)
+    RenderPassGraph(std::unique_ptr<PassNode> rootNode)
         : _rootNode(std::move(rootNode)) {};
 
     RenderPassGraph(const RenderPassGraph&) = delete;
@@ -17,14 +17,14 @@ class RenderPassGraph final {
 
     ~RenderPassGraph() = default;
 
-    void run(RenderPassNode::RunPassInfo& runPassInfo);
+    void run(PassNode::RunPassInfo& runPassInfo);
 
-    RenderPassNode* findNode(const std::string& name) const;
+    PassNode* findNode(const std::string& name) const;
 
     void setNodeEnabled(const std::string& name, bool enabled);
 
   private:
-    std::unique_ptr<RenderPassNode> _rootNode;
+    std::unique_ptr<PassNode> _rootNode;
 };
 
 } // namespace vax::gfx

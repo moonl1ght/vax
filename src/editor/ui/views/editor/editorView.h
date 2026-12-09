@@ -12,15 +12,14 @@ namespace vax::editor {
 class EditorView final : public MenuView {
   public:
     EditorView(
-        vax::gfx::EditorRenderer_old& editorRenderer,
-        vax::gfx::EditorRenderer* editorRenderer_new,
+        vax::gfx::EditorRenderer& editorRenderer,
         std::unique_ptr<EditorController> editorController,
         const std::string& projectPath
     ) noexcept
-        : MenuView(editorRenderer, editorRenderer_new)
+        : MenuView(editorRenderer)
         , _editorController(std::move(editorController))
         , _projectPath(projectPath)
-        , _loadingView(std::make_unique<LoadingView>(editorRenderer, editorRenderer_new)) {}
+        , _loadingView(std::make_unique<LoadingView>(editorRenderer)) {}
 
     ~EditorView() override = default;
 

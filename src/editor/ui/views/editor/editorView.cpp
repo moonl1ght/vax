@@ -39,9 +39,8 @@ void EditorView::viewWillShow() {
             _logger.error("Failed to load project: ", _projectPath);
         }
         _statsView->linkAssetsLibrary(_editorController->getAssetsLibrary());
-        _simulationView = std::make_unique<SimulationView>(
-            _editorRenderer.get(), _editorRenderer_new, *_editorController->getSimulationEngine()
-        );
+        _simulationView =
+            std::make_unique<SimulationView>(_editorRenderer.get(), *_editorController->getSimulationEngine());
         _menuItems.push_back({"Simulation", true, [this]() {
                                   _simulationView->setShown(!_simulationView->isShown());
                               }});

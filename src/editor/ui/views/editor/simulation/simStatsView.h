@@ -1,7 +1,6 @@
 #pragma once
 
 #include "debouncer.h"
-#include "editorRenderer_old.h"
 #include "simControls.h"
 #include "simulationEngine.h"
 #include "simulationStats.h"
@@ -13,12 +12,9 @@ namespace vax::editor {
 class SimStatsView final : public View {
   public:
     SimStatsView(
-        vax::gfx::EditorRenderer_old& editorRenderer,
-        vax::gfx::EditorRenderer* editorRenderer_new,
-        sim::SimulationEngine& simulationEngine,
-        SimControls& simControls
+        vax::gfx::EditorRenderer& editorRenderer, sim::SimulationEngine& simulationEngine, SimControls& simControls
     )
-        : View(editorRenderer, editorRenderer_new)
+        : View(editorRenderer)
         , _simulationEngine(simulationEngine)
         , _simControls(simControls) {}
 

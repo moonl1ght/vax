@@ -108,7 +108,7 @@ vax::rhi::QueueFamilyIndices vax::rhi::findQueueFamilies(const VkPhysicalDevice&
     return indices;
 }
 
-VkFormat vax::rhi::findSupportedFormat(
+std::optional<VkFormat> vax::rhi::findSupportedFormat(
     VkPhysicalDevice physicalDevice,
     const std::vector<VkFormat>& candidates,
     VkImageTiling tiling,
@@ -125,5 +125,5 @@ VkFormat vax::rhi::findSupportedFormat(
         }
     }
 
-    throw std::runtime_error("failed to find supported format!");
+    return std::nullopt;
 }

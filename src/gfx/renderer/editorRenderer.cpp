@@ -45,7 +45,7 @@ void EditorRenderer::update(scene::EditorScene* scene) noexcept {
     }
     scene::SceneUpdateContext sceneUpdateContext{
         .currentFrame = _currentFrame,
-        .shadowMapIndex = shadowSunRenderDestination->depthTexture()->sampledShaderHandle().index,
+        .shadowMapIndex = shadowSunRenderDestination->getDepthTextures()->at(0)->sampledShaderHandle().index,
     };
     scene->update(sceneUpdateContext);
     if (_frameProfiler) {
@@ -125,7 +125,8 @@ bool EditorRenderer::_buildRenderTarget() noexcept {
         *_vkEngine.get().device,
         _vkEngine.get().pipelineManager->descriptorRegistry(),
         *_vkEngine.get().commandManager,
-        *_vkEngine.get().queueManager
+        *_vkEngine.get().queueManager,
+        _maxFramesInFlight
     );
     _renderTarget = renderTargetBuilder.buildForEditor(*_windowController.get().getWindow(0)->vkWindow()->swapchain());
     if (!_renderTarget) [[unlikely]] {
@@ -142,20 +143,44 @@ bool EditorRenderer::_buildPipelines() noexcept {
         return false;
     }
 
-    auto* swapchainDescriptor = _renderTarget->getRenderPassDescriptor("swapchain");
-    auto* mainDescriptor = _renderTarget->getRenderPassDescriptor("main");
-    auto* shadowSunDescriptor = _renderTarget->getRenderPassDescriptor("shadow_sun");
-    if (!swapchainDescriptor || !mainDescriptor || !shadowSunDescriptor) [[unlikely]] {
-        _logger.error("Render target is missing render pass descriptors!");
-        return false;
-    }
+    auto mainColorFormats = _renderTarget->getRenderDestination("scene_offscreen")->getColorFormats();
+    auto mainDepthFormat = _renderTarget->getRenderDestination("scene_offscreen")->getDepthFormat();
+    auto swapchainColorFormats = _renderTarget->getRenderDestination("swapchain")->getColorFormats();
+    auto swapchainDepthFormat = _renderTarget->getRenderDestination("swapchain")->getDepthFormat();
+    auto shadowSunColorFormats = _renderTarget->getRenderDestination("shadow_sun")->getColorFormats();
+    auto shadowSunDepthFormat = _renderTarget->getRenderDestination("shadow_sun")->getDepthFormat();
 
     auto defaultPipelines = vax::rhi::defaultPipelines();
-    defaultPipelines["finalblend"].renderPassDescriptor = swapchainDescriptor;
-    defaultPipelines["finalblend_cam"].renderPassDescriptor = swapchainDescriptor;
-    defaultPipelines["pbr"].renderPassDescriptor = mainDescriptor;
-    defaultPipelines["simple"].renderPassDescriptor = mainDescriptor;
-    defaultPipelines["shadow"].renderPassDescriptor = shadowSunDescriptor;
+    defaultPipelines["finalblend"].attachmentFormats = std::make_optional(
+        rhi::PipelineDescriptor::AttachmentFormats{
+        .colorFormats = swapchainColorFormats,
+        .depthFormat = swapchainDepthFormat,
+        }
+    );
+    defaultPipelines["finalblend_cam"].attachmentFormats = std::make_optional(
+        rhi::PipelineDescriptor::AttachmentFormats{
+        .colorFormats = swapchainColorFormats,
+        .depthFormat = swapchainDepthFormat,
+        }
+    );
+    defaultPipelines["pbr"].attachmentFormats = std::make_optional(
+        rhi::PipelineDescriptor::AttachmentFormats{
+        .colorFormats = mainColorFormats,
+        .depthFormat = mainDepthFormat,
+        }
+    );
+    defaultPipelines["simple"].attachmentFormats = std::make_optional(
+        rhi::PipelineDescriptor::AttachmentFormats{
+        .colorFormats = mainColorFormats,
+        .depthFormat = mainDepthFormat,
+        }
+    );
+    defaultPipelines["shadow"].attachmentFormats = std::make_optional(
+        rhi::PipelineDescriptor::AttachmentFormats{
+        .colorFormats = shadowSunColorFormats,
+        .depthFormat = shadowSunDepthFormat,
+        }
+    );
 
     std::vector<vax::rhi::PipelineDescriptor> pipelineDescriptors;
     pipelineDescriptors.reserve(defaultPipelines.size());
@@ -195,9 +220,8 @@ bool EditorRenderer::_updateCommandBuffer(
 }
 
 void EditorRenderer::_drawUI(vax::rhi::CommandBuffer& commandBuffer, uint32_t imageIndex) noexcept {
-    RenderPassNode::RunPassInfo runPassInfo{
+    PassNode::RunPassInfo runPassInfo{
         .commandBuffer = commandBuffer,
-        .scene = nullptr,
         .imageIndices = {imageIndex},
         .frameIndex = _currentFrame,
     };
@@ -219,12 +243,14 @@ void EditorRenderer::_drawScene(
         return;
     }
 
-    RenderPassNode::FrameTextureHandles frameTextures{};
+    PassNode::FrameTextureHandles frameTextures{};
     auto mainRenderDestination = _renderTarget->getRenderDestination("main");
-    if (_currentFrame < mainRenderDestination->colorTextures().size()) {
-        frameTextures.mainColor = mainRenderDestination->colorTextures()[_currentFrame]->sampledShaderHandle();
-        frameTextures.mainMask = mainRenderDestination->maskTextures()[_currentFrame]->sampledShaderHandle();
-        frameTextures.mainDepth = mainRenderDestination->depthTexture()->sampledShaderHandle();
+    if (_currentFrame < mainRenderDestination->getColorTextures("main")->size()) {
+        frameTextures.mainColor =
+            mainRenderDestination->getColorTextures("color")->at(_currentFrame)->sampledShaderHandle();
+        frameTextures.mainMask =
+            mainRenderDestination->getColorTextures("mask")->at(_currentFrame)->sampledShaderHandle();
+        frameTextures.mainDepth = mainRenderDestination->getDepthTextures()->at(0)->sampledShaderHandle();
     }
 
     gfx::SceneDrawData::VkContext vkContext{
@@ -247,9 +273,8 @@ void EditorRenderer::_drawScene(
 
     gfx::SceneDrawData sceneDrawData{*_indirectDrawController, handles, vkContext};
 
-    RenderPassNode::RunPassInfo runPassInfo{
+    PassNode::RunPassInfo runPassInfo{
         .commandBuffer = commandBuffer,
-        .scene = nullptr,
         .imageIndices = {imageIndex},
         .frameIndex = _currentFrame,
         .frameTextures = frameTextures,

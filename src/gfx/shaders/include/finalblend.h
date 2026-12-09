@@ -1,8 +1,8 @@
 #ifndef finalblend_h
 #define finalblend_h
 
-#include "shaderResourceHandle.h"
 #include "shaderData.h"
+#include "shaderResourceHandle.h"
 
 struct FinalBlendPushConstants {
     SAMPLER_HANDLE(SamplerState) inputTextureSampler;
@@ -12,11 +12,11 @@ struct FinalBlendPushConstants {
     STORAGE_IMAGE_HANDLE(RWTexture2D<uint2>) output;
     SAMPLED_IMAGE_HANDLE(Texture2D<uint2>) inputJFATexture;
     STRUCTURED_BUFFER_HANDLE(StructuredBuffer<InstanceData>) instances;
-};
+}; // 56 bytes
 
 struct FinalBlendCamPushConstants {
     SAMPLER_HANDLE(SamplerState) inputTextureSampler;
     SAMPLED_IMAGE_HANDLE(Texture2D<float4>) inputTexture;
-};
+}; // 16 bytes
 
 #endif

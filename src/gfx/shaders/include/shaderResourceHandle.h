@@ -3,9 +3,9 @@
 
 #ifdef __cplusplus
 
+#include "shaderConstants.h"
 #include <cstdint>
 #include <limits>
-#include "shaderConstants.h"
 
 struct SampledImageTag {};
 struct StorageImageTag {};
@@ -16,7 +16,7 @@ struct SamplerTag {};
 template <typename Tag> struct ShaderResourceShaderHandle {
     ShaderResourceIndex index = NullShaderResourceIndex;
     ShaderResourceIndex _padding = 0;
-};
+}; // 8 bytes
 
 using SampledImageShaderHandle = ShaderResourceShaderHandle<SampledImageTag>;
 using StorageImageShaderHandle = ShaderResourceShaderHandle<StorageImageTag>;

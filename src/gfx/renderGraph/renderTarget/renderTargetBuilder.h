@@ -16,12 +16,14 @@ class RenderTargetBuilder final {
         const rhi::Device& device,
         rhi::DescriptorRegistry& descriptorRegistry,
         rhi::CommandManager& commandManager,
-        rhi::QueueManager& queueManager
+        rhi::QueueManager& queueManager,
+        uint32_t maxFramesInFlight
     ) noexcept
         : _device(device)
         , _descriptorRegistry(descriptorRegistry)
         , _commandManager(commandManager)
-        , _queueManager(queueManager) {}
+        , _queueManager(queueManager)
+        , _maxFramesInFlight(maxFramesInFlight) {}
 
     ~RenderTargetBuilder() = default;
 
@@ -30,9 +32,9 @@ class RenderTargetBuilder final {
     RenderTargetBuilder(RenderTargetBuilder&&) noexcept = delete;
     RenderTargetBuilder& operator=(RenderTargetBuilder&&) noexcept = delete;
 
-    std::unique_ptr<RenderTarget> buildForEditor(rhi::Swapchain& swapchain);
+    std::unique_ptr<RenderTarget> buildForEditor(rhi::Swapchain& swapchain) noexcept;
 
-    std::unique_ptr<RenderTarget> buildForSimulation(VkFormat imageFormat, VkExtent2D extent);
+    std::unique_ptr<RenderTarget> buildForSimulation(VkFormat imageFormat, VkExtent2D extent) noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("RenderTargetBuilder");
@@ -41,6 +43,8 @@ class RenderTargetBuilder final {
     std::reference_wrapper<rhi::DescriptorRegistry> _descriptorRegistry;
     std::reference_wrapper<rhi::CommandManager> _commandManager;
     std::reference_wrapper<rhi::QueueManager> _queueManager;
+
+    uint32_t _maxFramesInFlight;
 };
 
 } // namespace vax::gfx

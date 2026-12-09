@@ -1,13 +1,13 @@
 #pragma once
 
 #include "commandBuffer.h"
-#include "scene.h"
 #include "sceneDrawData.h"
 #include "shaderResourceHandle.h"
 #include <string>
 
 namespace vax::gfx {
-class RenderPassNode {
+
+class PassNode {
   public:
     struct FrameTextureHandles final {
         SampledImageShaderHandle mainColor;
@@ -18,25 +18,24 @@ class RenderPassNode {
 
     struct RunPassInfo final {
         vax::rhi::CommandBuffer& commandBuffer;
-        vax::gfx::Scene* scene;
         std::vector<uint32_t> imageIndices;
         uint32_t frameIndex;
         FrameTextureHandles frameTextures{};
         std::optional<SceneDrawData> sceneDrawData;
     };
 
-    RenderPassNode* prev = nullptr;
-    std::unique_ptr<RenderPassNode> next = nullptr;
+    PassNode* prev = nullptr;
+    std::unique_ptr<PassNode> next = nullptr;
 
-    RenderPassNode(std::string_view id)
+    PassNode(std::string_view id)
         : _id(id) {};
 
-    RenderPassNode(const RenderPassNode&) = delete;
-    RenderPassNode(RenderPassNode&&) = default;
-    RenderPassNode& operator=(const RenderPassNode&) = delete;
-    RenderPassNode& operator=(RenderPassNode&&) = default;
+    PassNode(const PassNode&) = delete;
+    PassNode(PassNode&&) = default;
+    PassNode& operator=(const PassNode&) = delete;
+    PassNode& operator=(PassNode&&) = default;
 
-    virtual ~RenderPassNode() = default;
+    virtual ~PassNode() = default;
 
     virtual void execute(RunPassInfo& runPassInfo) final {
         if (isEnabled()) {
@@ -59,4 +58,5 @@ class RenderPassNode {
     std::string _id;
     bool _enabled = true;
 };
+
 } // namespace vax::gfx

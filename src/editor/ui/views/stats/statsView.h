@@ -1,7 +1,6 @@
 #pragma once
 
 #include "debouncer.h"
-#include "editorRenderer_old.h"
 #include "frameProfiler.h"
 #include "fullStatsView.h"
 #include "systemInfo.h"
@@ -10,11 +9,11 @@
 namespace vax::editor {
 class StatsView final : public View {
   public:
-    StatsView(vax::gfx::EditorRenderer_old& editorRenderer, vax::gfx::EditorRenderer* editorRenderer_new)
-        : View(editorRenderer, editorRenderer_new)
+    StatsView(vax::gfx::EditorRenderer& editorRenderer)
+        : View(editorRenderer)
         , _debouncer(std::chrono::milliseconds(500)) {
         _systemInfo = dev::SystemInfo();
-        _fullStatsView = std::make_unique<FullStatsView>(editorRenderer, editorRenderer_new);
+        _fullStatsView = std::make_unique<FullStatsView>(editorRenderer);
     };
 
     ~StatsView() = default;

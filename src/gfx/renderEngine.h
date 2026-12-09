@@ -2,7 +2,6 @@
 
 #include "editor.h"
 #include "editorRenderer.h"
-#include "editorRenderer_old.h"
 #include "logger.h"
 #include "resourceManager.h"
 #include "simulationRenderer.h"
@@ -35,9 +34,6 @@ class RenderEngine final {
 
     const rhi::ResourceManager& getResourceManager() const noexcept { return *_resourceManager; }
 
-    // TODO: Remove
-    gfx::EditorRenderer_old& editorRenderer_old() noexcept { return *_editorRenderer_old; }
-
     gfx::EditorRenderer& getEditorRenderer() noexcept { return *_editorRenderer; }
 
     const gfx::EditorRenderer& getEditorRenderer() const noexcept { return *_editorRenderer; }
@@ -51,7 +47,6 @@ class RenderEngine final {
 
     std::unique_ptr<rhi::VulkanEngine> _vkEngine;
     std::unique_ptr<gfx::EditorRenderer> _editorRenderer;
-    std::unique_ptr<gfx::EditorRenderer_old> _editorRenderer_old;
     std::unique_ptr<gfx::SimulationRenderer> _simulationRenderer;
     std::unique_ptr<rhi::ResourceManager> _resourceManager;
 };

@@ -31,21 +31,9 @@ void MainView::updateUI(const vax::time::FrameTime& frameTime) {
         _openProjectDialog(demoProjectsPath.c_str());
     }
     ImGui::Spacing();
-    ImGui::BeginDisabled();
-    if (ImGui::Button("Grid World Demo [will be removed]", ImVec2(-1, 55))) {
-        _showGridWorldDemo();
-    }
-    ImGui::EndDisabled();
     ImGui::End();
     MenuView::updateUI(frameTime);
     _openPickedProject();
-}
-
-void MainView::_showGridWorldDemo() {
-    auto viewBuilder = _viewManager->viewBuilder();
-    if (_viewManager) {
-        _viewManager->pushView(viewBuilder.buildGridWorldView());
-    }
 }
 
 void MainView::_openProjectDialog(const char* defaultLocation) noexcept {

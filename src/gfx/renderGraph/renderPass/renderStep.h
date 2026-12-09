@@ -2,14 +2,15 @@
 
 #include "device.h"
 #include "drawContext.h"
+#include "passNode.h"
 #include "pipelineManager.h"
-#include "renderPassNode.h"
 #include <string>
 
 namespace vax::gfx {
+
 class RenderStep final {
   public:
-    using DrawWork = std::function<void(RenderPassNode::RunPassInfo&, DrawContext&)>;
+    using DrawWork = std::function<void(PassNode::RunPassInfo&, DrawContext&)>;
 
     RenderStep(vax::rhi::Device& device, vax::rhi::PipelineManager& pipelineManager)
         : _device(device)
@@ -26,7 +27,7 @@ class RenderStep final {
 
     void setPipelineName(const std::string& pipelineName) { _pipelineName = pipelineName; }
 
-    void run(RenderPassNode::RunPassInfo& runPassInfo, DrawContext& drawContext) {
+    void run(PassNode::RunPassInfo& runPassInfo, DrawContext& drawContext) {
         if (_drawWork) {
             if (_pipelineName) {
                 auto pipeline = _pipelineManager.get().getPipeline(_pipelineName.value());
@@ -50,4 +51,5 @@ class RenderStep final {
 
     DrawWork _drawWork;
 };
+
 } // namespace vax::gfx

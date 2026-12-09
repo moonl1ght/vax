@@ -1,6 +1,5 @@
 #pragma once
 
-#include "editorRenderer_old.h"
 #include "simControls.h"
 #include "simSettingsView.h"
 #include "simStatsView.h"
@@ -12,16 +11,15 @@ namespace vax::editor {
 class SimulationView final : public View {
   public:
     SimulationView(
-        vax::gfx::EditorRenderer_old& editorRenderer,
-        vax::gfx::EditorRenderer* editorRenderer_new,
+        vax::gfx::EditorRenderer& editorRenderer,
         sim::SimulationEngine& simulationEngine
     )
-        : View(editorRenderer, editorRenderer_new)
+        : View(editorRenderer)
         , _simulationEngine(simulationEngine) {
         _simControls = std::make_unique<SimControls>(simulationEngine);
-        _simSettingsView = std::make_unique<SimSettingsView>(editorRenderer, editorRenderer_new);
+        _simSettingsView = std::make_unique<SimSettingsView>(editorRenderer);
         _simStatsView =
-            std::make_unique<SimStatsView>(editorRenderer, editorRenderer_new, simulationEngine, *_simControls);
+            std::make_unique<SimStatsView>(editorRenderer, simulationEngine, *_simControls);
     }
 
     ~SimulationView() override = default;
