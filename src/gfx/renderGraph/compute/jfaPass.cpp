@@ -20,12 +20,10 @@ void JFAPass::update(vax::rhi::RenderDestination* inputRenderDestination) {
     auto& descriptorRegistry = _pipelineManager.get().descriptorRegistry();
     _inputMaskTextures = inputRenderDestination->getColorTextures("mask");
     _inputDepthTextures = inputRenderDestination->getColorTextures("depth");
-    _createTextures(*_inputMaskTextures, _inputDepthTextures->at(0));
+    _createTextures(_inputMaskTextures, _inputDepthTextures[0]);
 }
 
-void JFAPass::_createTextures(
-    const std::vector<std::unique_ptr<rhi::Texture>>& maskTextures, const std::unique_ptr<rhi::Texture>& depthTexture
-) {
+void JFAPass::_createTextures(const std::vector<rhi::Texture*>& maskTextures, const rhi::Texture* depthTexture) {
     _jfaTexturesA.clear();
     _jfaTexturesB.clear();
     for (int i = 0; i < vax::rhi::MAX_FRAMES_IN_FLIGHT; ++i) {
@@ -57,7 +55,7 @@ void JFAPass::_createTextures(
     }
 }
 
-void JFAPass::runPass(RunPassInfo& runPassInfo) {
+void JFAPass::runPass(const PassNode::RunPassContext& context) {
     if (!_initPipeline.has_value() || !_stepPipeline.has_value()) {
         _logger.error("JFA pipelines are not initialized!");
         return;
@@ -66,7 +64,7 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
     VkPipelineLayout layout = _initPipeline.value().pipelineLayout;
     VkDescriptorSet set = _initPipeline.value().descriptorSetLayout;
     vkCmdBindDescriptorSets(
-        runPassInfo.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr
+        context.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr
     );
 
     VkImageMemoryBarrier2 textureABarrier{
@@ -78,7 +76,7 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         .dstAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT,
         .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
         .newLayout = VK_IMAGE_LAYOUT_GENERAL,
-        .image = _jfaTexturesA[runPassInfo.frameIndex]->image(),
+        .image = _jfaTexturesA[context.frameIndex]->image(),
         .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
     };
 
@@ -88,17 +86,17 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         .pImageMemoryBarriers = &textureABarrier,
     };
 
-    vkCmdPipelineBarrier2(runPassInfo.commandBuffer.vkCommandBuffer, &dependencyInfo);
+    vkCmdPipelineBarrier2(context.commandBuffer.vkCommandBuffer, &dependencyInfo);
 
     vkCmdBindPipeline(
-        runPassInfo.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, _initPipeline.value().vkPipeline
+        context.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, _initPipeline.value().vkPipeline
     );
-    auto inputMask = _inputMaskTextures->at(runPassInfo.frameIndex)->sampledShaderHandle();
-    auto inputDepth = _inputDepthTextures->at(0)->sampledShaderHandle();
-    auto output = _jfaTexturesA[runPassInfo.frameIndex]->storageShaderHandle();
+    auto inputMask = _inputMaskTextures[context.frameIndex]->sampledShaderHandle();
+    auto inputDepth = _inputDepthTextures[0]->sampledShaderHandle();
+    auto output = _jfaTexturesA[context.frameIndex]->storageShaderHandle();
     JFAInitPushConstants initPushConstants{.inputMask = inputMask, .inputDepth = inputDepth, .output = output};
     vkCmdPushConstants(
-        runPassInfo.commandBuffer.vkCommandBuffer,
+        context.commandBuffer.vkCommandBuffer,
         layout,
         VK_SHADER_STAGE_ALL,
         0,
@@ -106,12 +104,12 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         &initPushConstants
     );
 
-    uint32_t width = _jfaTexturesA[runPassInfo.frameIndex]->width();
-    uint32_t height = _jfaTexturesA[runPassInfo.frameIndex]->height();
+    uint32_t width = _jfaTexturesA[context.frameIndex]->width();
+    uint32_t height = _jfaTexturesA[context.frameIndex]->height();
 
     uint32_t groupCountX = (width + 15) / 16;
     uint32_t groupCountY = (height + 15) / 16;
-    vkCmdDispatch(runPassInfo.commandBuffer.vkCommandBuffer, groupCountX, groupCountY, 1);
+    vkCmdDispatch(context.commandBuffer.vkCommandBuffer, groupCountX, groupCountY, 1);
 
     VkImageMemoryBarrier2 prepareBarriers[2]{
         {
@@ -122,7 +120,7 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT,
         .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
         .newLayout = VK_IMAGE_LAYOUT_GENERAL,
-        .image = _jfaTexturesA[runPassInfo.frameIndex]->image(),
+        .image = _jfaTexturesA[context.frameIndex]->image(),
         .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
         },
         {
@@ -133,7 +131,7 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         .dstAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT,
         .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
         .newLayout = VK_IMAGE_LAYOUT_GENERAL,
-        .image = _jfaTexturesB[runPassInfo.frameIndex]->image(),
+        .image = _jfaTexturesB[context.frameIndex]->image(),
         .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
         }
     };
@@ -143,21 +141,21 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         .imageMemoryBarrierCount = 2,
         .pImageMemoryBarriers = prepareBarriers,
     };
-    vkCmdPipelineBarrier2(runPassInfo.commandBuffer.vkCommandBuffer, &prepareDependency);
+    vkCmdPipelineBarrier2(context.commandBuffer.vkCommandBuffer, &prepareDependency);
 
     vkCmdBindPipeline(
-        runPassInfo.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, _stepPipeline.value().vkPipeline
+        context.commandBuffer.vkCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, _stepPipeline.value().vkPipeline
     );
 
     bool isTextureAInput = true;
     uint32_t maxDim = std::max(width, height);
 
-    StorageImageShaderHandle in = _jfaTexturesA[runPassInfo.frameIndex]->storageShaderHandle();
-    StorageImageShaderHandle out = _jfaTexturesB[runPassInfo.frameIndex]->storageShaderHandle();
+    StorageImageShaderHandle in = _jfaTexturesA[context.frameIndex]->storageShaderHandle();
+    StorageImageShaderHandle out = _jfaTexturesB[context.frameIndex]->storageShaderHandle();
     for (uint32_t step = maxDim / 2; step > 0; step /= 2) {
         JFAStepPushConstants stepPushConstants{.input = in, .output = out, .step = step};
         vkCmdPushConstants(
-            runPassInfo.commandBuffer.vkCommandBuffer,
+            context.commandBuffer.vkCommandBuffer,
             layout,
             VK_SHADER_STAGE_ALL,
             0,
@@ -165,7 +163,7 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
             &stepPushConstants
         );
 
-        vkCmdDispatch(runPassInfo.commandBuffer.vkCommandBuffer, groupCountX, groupCountY, 1);
+        vkCmdDispatch(context.commandBuffer.vkCommandBuffer, groupCountX, groupCountY, 1);
 
         VkImageMemoryBarrier2 loopBarriers[2]{
             {
@@ -176,8 +174,8 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
             .dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT,
             .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
             .newLayout = VK_IMAGE_LAYOUT_GENERAL,
-            .image = isTextureAInput ? _jfaTexturesB[runPassInfo.frameIndex]->image()
-                                     : _jfaTexturesA[runPassInfo.frameIndex]->image(),
+            .image = isTextureAInput ? _jfaTexturesB[context.frameIndex]->image()
+                                     : _jfaTexturesA[context.frameIndex]->image(),
             .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
             },
             {
@@ -188,8 +186,8 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
             .dstAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT,
             .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
             .newLayout = VK_IMAGE_LAYOUT_GENERAL,
-            .image = isTextureAInput ? _jfaTexturesA[runPassInfo.frameIndex]->image()
-                                     : _jfaTexturesB[runPassInfo.frameIndex]->image(),
+            .image = isTextureAInput ? _jfaTexturesA[context.frameIndex]->image()
+                                     : _jfaTexturesB[context.frameIndex]->image(),
             .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
             }
         };
@@ -199,14 +197,14 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
             .imageMemoryBarrierCount = 2,
             .pImageMemoryBarriers = loopBarriers,
         };
-        vkCmdPipelineBarrier2(runPassInfo.commandBuffer.vkCommandBuffer, &loopDependency);
+        vkCmdPipelineBarrier2(context.commandBuffer.vkCommandBuffer, &loopDependency);
 
         isTextureAInput = !isTextureAInput;
         std::swap(in, out);
     }
 
-    VkImage finalImage = isTextureAInput ? _jfaTexturesA[runPassInfo.frameIndex]->image()
-                                         : _jfaTexturesB[runPassInfo.frameIndex]->image();
+    VkImage finalImage =
+        isTextureAInput ? _jfaTexturesA[context.frameIndex]->image() : _jfaTexturesB[context.frameIndex]->image();
 
     VkImageMemoryBarrier2 finalBarrier{
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -225,6 +223,6 @@ void JFAPass::runPass(RunPassInfo& runPassInfo) {
         .imageMemoryBarrierCount = 1,
         .pImageMemoryBarriers = &finalBarrier,
     };
-    vkCmdPipelineBarrier2(runPassInfo.commandBuffer.vkCommandBuffer, &finalDependency);
+    vkCmdPipelineBarrier2(context.commandBuffer.vkCommandBuffer, &finalDependency);
     _isFinalImageA = isTextureAInput;
 }

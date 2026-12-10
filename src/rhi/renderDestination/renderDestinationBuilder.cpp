@@ -16,7 +16,6 @@ std::unique_ptr<RenderDestination> RenderDestinationBuilder::defaultSwapchain(
 ) noexcept {
     auto builder = RenderDestinationBuilder(device, descriptorRegistry, 0);
     SwapchainAttachmentCreateInfo swapchainColorAttachment = {
-        .name = "swapchain",
         .swapchain = &swapchain,
         .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
@@ -47,7 +46,6 @@ std::unique_ptr<RenderDestination> RenderDestinationBuilder::swapchainOverlay(
 ) noexcept {
     auto builder = RenderDestinationBuilder(device, descriptorRegistry, 0);
     SwapchainAttachmentCreateInfo swapchainColorAttachment = {
-        .name = "swapchain",
         .swapchain = &swapchain,
         .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .loadOp = loadOp,
@@ -75,7 +73,7 @@ std::unique_ptr<RenderDestination> RenderDestinationBuilder::editorOffscreen(
         .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {1.0f, 1.0f, 1.0f, 1.0f}}},
+        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}},
     };
     ColorAttachmentCreateInfo maskAttachment = {
         .name = "mask",
@@ -152,16 +150,16 @@ RenderDestinationBuilder::setSwapchainAttachment(const SwapchainAttachmentCreate
 
 std::unique_ptr<RenderDestination>
 RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submitQueue) const noexcept {
-    uint32_t frameCount = _maxFramesInFlight;
-    if (_swapchainAttachment) {
-        frameCount = static_cast<uint32_t>(_swapchainAttachment->swapchain->swapchainImageViews.size());
-    }
+    uint32_t swapchainFrameCount = _swapchainAttachment ? _swapchainAttachment->swapchain->swapchainImages.size() : 0;
+    bool hasSwapchainAttachment = _swapchainAttachment ? true : false;
 
-    std::unordered_map<std::string, std::vector<RenderDestination::ColorAttachment>> frameColorAttachments;
-    frameColorAttachments.reserve(frameCount);
-    for (uint32_t i = 0; i < frameCount; ++i) {
-        if (_swapchainAttachment) {
-            VkRenderingAttachmentInfo colorAttachmentInfo{
+    std::optional<RenderDestination::SwapchainAttachment> swapchainAttachment;
+    if (_swapchainAttachment) {
+        swapchainAttachment = RenderDestination::SwapchainAttachment{
+            .swapchain = _swapchainAttachment->swapchain,
+        };
+        for (uint32_t i = 0; i < swapchainFrameCount; ++i) {
+            VkRenderingAttachmentInfo renderingAttachmentInfo{
                 .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
                 .imageView = _swapchainAttachment->swapchain->swapchainImageViews[i],
                 .imageLayout = _swapchainAttachment->imageLayout,
@@ -169,12 +167,13 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
                 .storeOp = _swapchainAttachment->storeOp,
                 .clearValue = _swapchainAttachment->clearValue,
             };
-            RenderDestination::ColorAttachment renderDestinationColorAttachment;
-            renderDestinationColorAttachment.format = _swapchainAttachment->swapchain->swapchainImageFormat;
-            renderDestinationColorAttachment.texture = nullptr;
-            renderDestinationColorAttachment.renderingAttachmentInfo = colorAttachmentInfo;
-            frameColorAttachments["swapchain"].push_back(std::move(renderDestinationColorAttachment));
+            swapchainAttachment->renderingAttachmentInfos.push_back(renderingAttachmentInfo);
         }
+    }
+
+    std::unordered_map<std::string, std::vector<RenderDestination::ColorAttachment>> frameColorAttachments;
+    frameColorAttachments.reserve(_maxFramesInFlight);
+    for (uint32_t i = 0; i < _maxFramesInFlight; ++i) {
         for (const auto& colorAttachment : _colorAttachments) {
             RenderDestination::ColorAttachment renderDestinationColorAttachment;
             auto colorTexture = _textureFactory->createTexture(
@@ -231,7 +230,7 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
                 return nullptr;
             }
         } else {
-            for (uint32_t i = 0; i < frameCount; ++i) {
+            for (uint32_t i = 0; i < _maxFramesInFlight; ++i) {
                 auto result = _createDepthAttachments(commandManager, submitQueue, depthAttachments);
                 if (!result) {
                     _logger.error("Failed to create depth attachment!");
@@ -241,7 +240,8 @@ RenderDestinationBuilder::build(CommandManager& commandManager, GPUQueue& submit
         }
     }
     auto renderDestination = std::make_unique<RenderDestination>(_device.get());
-    if (!renderDestination->_fill(frameCount, std::move(frameColorAttachments), std::move(depthAttachments))) {
+    if (!renderDestination
+             ->_fill(std::move(swapchainAttachment), std::move(frameColorAttachments), std::move(depthAttachments))) {
         _logger.error("Failed to fill render destination!");
         return nullptr;
     }

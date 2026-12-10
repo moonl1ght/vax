@@ -16,7 +16,6 @@ namespace vax::rhi {
 class RenderDestinationBuilder final {
   public:
     struct SwapchainAttachmentCreateInfo final {
-        std::string name;
         Swapchain* swapchain;
         VkImageLayout imageLayout;
         VkAttachmentLoadOp loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;

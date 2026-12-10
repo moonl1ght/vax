@@ -27,15 +27,15 @@ class JFAPass final : public PassNode {
 
     void update(rhi::RenderDestination* inputRenderDestination);
 
-    SampledImageShaderHandle outputImage(RunPassInfo& runPassInfo) const {
+    SampledImageShaderHandle outputImage(const RunPassContext& context) const {
         if (_isFinalImageA) {
-            return _jfaTexturesA[runPassInfo.frameIndex]->sampledShaderHandle();
+            return _jfaTexturesA[context.frameIndex]->sampledShaderHandle();
         } else {
-            return _jfaTexturesB[runPassInfo.frameIndex]->sampledShaderHandle();
+            return _jfaTexturesB[context.frameIndex]->sampledShaderHandle();
         }
     }
 
-    void runPass(RunPassInfo& runPassInfo) override;
+    void runPass(const RunPassContext& context) override;
 
   private:
     dev::Logger _logger = dev::Logger("JFAPass");
@@ -46,17 +46,14 @@ class JFAPass final : public PassNode {
     std::optional<rhi::Pipeline> _initPipeline;
     std::optional<rhi::Pipeline> _stepPipeline;
 
-    const std::vector<std::unique_ptr<rhi::Texture>>* _inputMaskTextures;
-    const std::vector<std::unique_ptr<rhi::Texture>>* _inputDepthTextures;
+    std::vector<rhi::Texture*> _inputMaskTextures;
+    std::vector<rhi::Texture*> _inputDepthTextures;
     std::vector<std::unique_ptr<rhi::Texture>> _jfaTexturesA;
     std::vector<std::unique_ptr<rhi::Texture>> _jfaTexturesB;
     rhi::RenderDestination* _inputRenderDestination;
     bool _isFinalImageA = true;
 
-    void _createTextures(
-        const std::vector<std::unique_ptr<rhi::Texture>>& maskTextures,
-        const std::unique_ptr<rhi::Texture>& depthTexture
-    );
+    void _createTextures(const std::vector<rhi::Texture*>& maskTextures, const rhi::Texture* depthTexture);
 };
 
 } // namespace vax::gfx

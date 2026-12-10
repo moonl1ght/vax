@@ -17,7 +17,7 @@ class RenderPassGraph final {
 
     ~RenderPassGraph() = default;
 
-    void run(PassNode::RunPassInfo& runPassInfo);
+    void run(const PassNode::RunPassContext& context);
 
     PassNode* findNode(const std::string& name) const;
 

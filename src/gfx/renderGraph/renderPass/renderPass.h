@@ -30,19 +30,13 @@ class RenderPass : public PassNode {
     RenderPass& operator=(const RenderPass&) = delete;
     RenderPass& operator=(RenderPass&&) = default;
 
-    void runPass(RunPassInfo& runPassInfo) override;
+    void runPass(const RunPassContext& context) override;
 
     void setRenderArea(VkRect2D renderArea) { _renderArea = renderArea; }
-
-    void setRenderToSwapchain(bool renderToSwapchain) { _renderToSwapchain = renderToSwapchain; }
 
     void setRenderOffset(vax::math::Position2DFloat offset) { _offset = offset; }
 
     void addStep(std::shared_ptr<RenderStep> step) { _steps.push_back(std::move(step)); }
-
-    void setOutputImageIndex(size_t outputImageIndex) { _outputImageIndex = outputImageIndex; }
-
-    void setWaitForPreviousColorWrites(bool wait) { _waitForPreviousColorWrites = wait; }
 
   protected:
     dev::Logger _logger;
@@ -54,37 +48,24 @@ class RenderPass : public PassNode {
 
     std::string _debugName;
     VkRect2D _renderArea{};
-    bool _renderToSwapchain = false;
     vax::math::Position2DFloat _offset = {0.0f, 0.0f};
-    size_t _outputImageIndex = 0;
-    bool _waitForPreviousColorWrites = false;
-
-    template <typename Work> void _pass(RunPassInfo& runPassInfo, Work work) {
-        auto imageIndex = _renderToSwapchain ? runPassInfo.imageIndices[_outputImageIndex] : runPassInfo.frameIndex;
-        auto colorAttachments = _renderDestination->colorRenderingAttachmentInfos(imageIndex);
-        auto depthAttachment = _renderDestination->depthRenderingAttachmentInfo(imageIndex);
-        auto depthAttachmentPtr = depthAttachment.has_value() ? &depthAttachment.value() : VK_NULL_HANDLE;
+    template <typename Work> void _pass(const RunPassContext& context, Work work) {
+        std::vector<VkRenderingAttachmentInfo> colorAttachments;
+        colorAttachments.reserve(_renderDestination->getNumberOfColorAttachments());
+        if (auto swapchainAttachment = _renderDestination->getSwapchainAttachment()) {
+            colorAttachments.push_back(swapchainAttachment->renderingAttachmentInfos[context.swapchainImageIndex]);
+        }
+        auto renderDestinationColorAttachments = _renderDestination->colorRenderingAttachmentInfos(context.frameIndex);
+        for (const auto& colorAttachment : renderDestinationColorAttachments) {
+            colorAttachments.push_back(colorAttachment);
+        }
+        auto depthAttachment = _renderDestination->depthRenderingAttachmentInfo(context.frameIndex);
         if (!_debugName.empty()) {
             VkDebugUtilsLabelEXT label{
                 .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
                 .pLabelName = _debugName.data(),
             };
-            rhi::pfnCmdBeginDebugUtilsLabelEXT(runPassInfo.commandBuffer.vkCommandBuffer, &label);
-        }
-        if (_waitForPreviousColorWrites) {
-            VkMemoryBarrier2 colorBarrier{
-                .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-                .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-                .dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-            };
-            VkDependencyInfo dependencyInfo{
-                .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-                .memoryBarrierCount = 1,
-                .pMemoryBarriers = &colorBarrier,
-            };
-            vkCmdPipelineBarrier2(runPassInfo.commandBuffer.vkCommandBuffer, &dependencyInfo);
+            rhi::pfnCmdBeginDebugUtilsLabelEXT(context.commandBuffer.vkCommandBuffer, &label);
         }
         VkRenderingInfo renderingInfo{
             .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
@@ -92,13 +73,13 @@ class RenderPass : public PassNode {
             .layerCount = 1,
             .colorAttachmentCount = static_cast<uint32_t>(colorAttachments.size()),
             .pColorAttachments = colorAttachments.data(),
-            .pDepthAttachment = depthAttachmentPtr,
+            .pDepthAttachment = depthAttachment ? &depthAttachment.value() : nullptr,
         };
-        vkCmdBeginRendering(runPassInfo.commandBuffer.vkCommandBuffer, &renderingInfo);
+        vkCmdBeginRendering(context.commandBuffer.vkCommandBuffer, &renderingInfo);
         work();
-        vkCmdEndRendering(runPassInfo.commandBuffer.vkCommandBuffer);
+        vkCmdEndRendering(context.commandBuffer.vkCommandBuffer);
         if (!_debugName.empty()) {
-            rhi::pfnCmdEndDebugUtilsLabelEXT(runPassInfo.commandBuffer.vkCommandBuffer);
+            rhi::pfnCmdEndDebugUtilsLabelEXT(context.commandBuffer.vkCommandBuffer);
         }
     }
 

@@ -2,7 +2,7 @@
 
 using namespace vax::gfx;
 
-void RenderPassGraph::run(PassNode::RunPassInfo& runPassInfo) { _rootNode->execute(runPassInfo); }
+void RenderPassGraph::run(const PassNode::RunPassContext& context) { _rootNode->execute(context); }
 
 PassNode* RenderPassGraph::findNode(const std::string& name) const {
     auto currentNode = _rootNode.get();

@@ -16,9 +16,9 @@ class PassNode {
         SampledImageShaderHandle agentCameraColor;
     };
 
-    struct RunPassInfo final {
+    struct RunPassContext final {
         vax::rhi::CommandBuffer& commandBuffer;
-        std::vector<uint32_t> imageIndices;
+        uint32_t swapchainImageIndex;
         uint32_t frameIndex;
         FrameTextureHandles frameTextures{};
         std::optional<SceneDrawData> sceneDrawData;
@@ -37,12 +37,12 @@ class PassNode {
 
     virtual ~PassNode() = default;
 
-    virtual void execute(RunPassInfo& runPassInfo) final {
+    virtual void execute(const RunPassContext& context) final {
         if (isEnabled()) {
-            runPass(runPassInfo);
+            runPass(context);
         }
         if (next) {
-            next->execute(runPassInfo);
+            next->execute(context);
         }
     }
 
@@ -50,7 +50,7 @@ class PassNode {
 
     bool isEnabled() const { return _enabled; }
 
-    virtual void runPass(RunPassInfo& runPassInfo) = 0;
+    virtual void runPass(const RunPassContext& context) = 0;
 
     std::string id() const { return _id; }
 

@@ -48,7 +48,7 @@ void EditorRenderer::update(scene::EditorScene* scene) noexcept {
     }
     scene::SceneUpdateContext sceneUpdateContext{
         .currentFrame = _currentFrame,
-        .shadowMapIndex = shadowSunRenderDestination->getDepthTextures()->at(0)->sampledShaderHandle().index,
+        .shadowMapIndex = shadowSunRenderDestination->getDepthTextures()[0]->sampledShaderHandle().index,
     };
     scene->update(sceneUpdateContext);
     if (_frameProfiler) {
@@ -238,9 +238,9 @@ bool EditorRenderer::_updateCommandBuffer(
 }
 
 void EditorRenderer::_drawUI(vax::rhi::CommandBuffer& commandBuffer, uint32_t imageIndex) noexcept {
-    PassNode::RunPassInfo runPassInfo{
+    PassNode::RunPassContext context{
         .commandBuffer = commandBuffer,
-        .imageIndices = {imageIndex},
+        .swapchainImageIndex = imageIndex,
         .frameIndex = _currentFrame,
     };
 
@@ -249,7 +249,7 @@ void EditorRenderer::_drawUI(vax::rhi::CommandBuffer& commandBuffer, uint32_t im
         return;
     }
 
-    _uiRenderPassGraph->run(runPassInfo);
+    _uiRenderPassGraph->run(context);
 }
 
 void EditorRenderer::_drawScene(
@@ -263,12 +263,11 @@ void EditorRenderer::_drawScene(
 
     PassNode::FrameTextureHandles frameTextures{};
     auto mainRenderDestination = _renderTarget->getRenderDestination("scene_offscreen");
-    if (_currentFrame < mainRenderDestination->getColorTextures("color")->size()) {
+    if (_currentFrame < mainRenderDestination->getColorTextures("color").size()) {
         frameTextures.mainColor =
-            mainRenderDestination->getColorTextures("color")->at(_currentFrame)->sampledShaderHandle();
-        frameTextures.mainMask =
-            mainRenderDestination->getColorTextures("mask")->at(_currentFrame)->sampledShaderHandle();
-        frameTextures.mainDepth = mainRenderDestination->getDepthTextures()->at(0)->sampledShaderHandle();
+            mainRenderDestination->getColorTextures("color")[_currentFrame]->sampledShaderHandle();
+        frameTextures.mainMask = mainRenderDestination->getColorTextures("mask")[_currentFrame]->sampledShaderHandle();
+        frameTextures.mainDepth = mainRenderDestination->getDepthTextures()[0]->sampledShaderHandle();
     }
 
     gfx::SceneDrawData::VkContext vkContext{
@@ -291,16 +290,16 @@ void EditorRenderer::_drawScene(
 
     gfx::SceneDrawData sceneDrawData{*_indirectDrawController, handles, vkContext};
 
-    PassNode::RunPassInfo runPassInfo{
+    PassNode::RunPassContext context{
         .commandBuffer = commandBuffer,
-        .imageIndices = {imageIndex},
+        .swapchainImageIndex = imageIndex,
         .frameIndex = _currentFrame,
         .frameTextures = frameTextures,
         .sceneDrawData = std::make_optional(sceneDrawData),
     };
 
     _prepareDrawRanges(scene);
-    _sceneRenderPassGraph->run(runPassInfo);
+    _sceneRenderPassGraph->run(context);
 }
 
 void EditorRenderer::_resize(scene::EditorScene* scene) noexcept {

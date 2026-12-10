@@ -1,9 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
 #include "device.h"
+#include "logger.h"
+#include "swapchain.h"
 #include "texture.h"
 #include "vulkanCommon.h"
 
@@ -19,6 +22,11 @@ class RenderDestination final {
         VkRenderingAttachmentInfo renderingAttachmentInfo = {};
     };
 
+    struct SwapchainAttachment final {
+        Swapchain* swapchain;
+        std::vector<VkRenderingAttachmentInfo> renderingAttachmentInfos;
+    };
+
     explicit RenderDestination(const Device& device) noexcept
         : _device(device) {}
 
@@ -29,36 +37,46 @@ class RenderDestination final {
     RenderDestination(RenderDestination&& other) noexcept = delete;
     RenderDestination& operator=(RenderDestination&& other) noexcept = delete;
 
-    std::span<const VkRenderingAttachmentInfo> colorRenderingAttachmentInfos(uint32_t imageIndex) const noexcept {
-        if (imageIndex >= _colorRenderingAttachmentInfos.size()) {
-            return std::span<const VkRenderingAttachmentInfo>();
+    std::vector<VkRenderingAttachmentInfo> colorRenderingAttachmentInfos(uint32_t imageIndex) const noexcept {
+        std::vector<VkRenderingAttachmentInfo> result;
+        for (const auto& [name, renderingAttachmentInfos] : _colorRenderingAttachmentInfos) {
+            if (renderingAttachmentInfos.empty()) [[unlikely]] {
+                continue;
+            }
+            auto readIndex = renderingAttachmentInfos.size() - 1 < imageIndex ? 0 : imageIndex;
+            result.push_back(renderingAttachmentInfos[readIndex]);
         }
-        return _colorRenderingAttachmentInfos[imageIndex];
+        return result;
     }
 
-    std::optional<VkRenderingAttachmentInfo> depthRenderingAttachmentInfo(uint32_t imageIndex = 0) const noexcept {
-        if (imageIndex >= _depthRenderingAttachmentInfos.size()) {
+    std::optional<VkRenderingAttachmentInfo> depthRenderingAttachmentInfo(uint32_t imageIndex) const noexcept {
+        if (_depthRenderingAttachmentInfos.empty()) {
             return std::nullopt;
         }
-        return _depthRenderingAttachmentInfos[imageIndex];
+        auto readIndex = _depthRenderingAttachmentInfos.size() - 1 < imageIndex ? 0 : imageIndex;
+        return _depthRenderingAttachmentInfos[readIndex];
     }
 
-    const std::vector<std::unique_ptr<Texture>>* getColorTextures(const std::string& name) const noexcept {
+    const std::vector<Texture*> getColorTextures(const std::string& name) const noexcept {
         auto it = _colorTextures.find(name);
         if (it == _colorTextures.end()) {
-            return nullptr;
+            return {};
         }
-        return &it->second;
+        std::vector<Texture*> textures;
+        textures.reserve(it->second.size());
+        for (const auto& texture : it->second) {
+            textures.push_back(texture.get());
+        }
+        return textures;
     }
 
-    const std::vector<std::unique_ptr<Texture>>* getDepthTextures() const noexcept { return &_depthTextures; }
-
-    VkFormat getColorFormat(const std::string& name) const noexcept {
-        auto it = _colorFormats.find(name);
-        if (it == _colorFormats.end()) {
-            return VK_FORMAT_UNDEFINED;
+    const std::vector<Texture*> getDepthTextures() const noexcept {
+        std::vector<Texture*> textures;
+        textures.reserve(_depthTextures.size());
+        for (const auto& texture : _depthTextures) {
+            textures.push_back(texture.get());
         }
-        return it->second;
+        return textures;
     }
 
     std::vector<VkFormat> getColorFormats() const noexcept {
@@ -66,6 +84,9 @@ class RenderDestination final {
         formats.reserve(_colorFormats.size());
         for (const auto& [name, format] : _colorFormats) {
             formats.push_back(format);
+        }
+        if (_swapchainAttachment) {
+            formats.push_back(_swapchainAttachment->swapchain->swapchainImageFormat);
         }
         return formats;
     }
@@ -77,31 +98,42 @@ class RenderDestination final {
         return *_depthFormat;
     }
 
+    std::optional<SwapchainAttachment> getSwapchainAttachment() const noexcept { return _swapchainAttachment; }
+
+    uint32_t getNumberOfColorAttachments() const noexcept { return _numberOfColorAttachments; }
+
   private:
+    dev::Logger _logger = dev::Logger("RenderDestination");
+
     std::reference_wrapper<const Device> _device;
+
+    uint32_t _numberOfColorAttachments = 0;
+
+    std::optional<SwapchainAttachment> _swapchainAttachment;
 
     std::unordered_map<std::string, std::vector<std::unique_ptr<Texture>>> _colorTextures;
     std::unordered_map<std::string, VkFormat> _colorFormats;
-    std::vector<std::vector<VkRenderingAttachmentInfo>> _colorRenderingAttachmentInfos;
+    std::unordered_map<std::string, std::vector<VkRenderingAttachmentInfo>> _colorRenderingAttachmentInfos;
 
     std::vector<std::unique_ptr<Texture>> _depthTextures;
     std::optional<VkFormat> _depthFormat;
     std::vector<std::optional<VkRenderingAttachmentInfo>> _depthRenderingAttachmentInfos;
 
     bool _fill(
-        uint32_t numberOfFrames,
+        std::optional<SwapchainAttachment> swapchainAttachment,
         std::unordered_map<std::string, std::vector<ColorAttachment>> colorAttachments,
         std::vector<ColorAttachment> depthAttachments
     ) noexcept {
-        _colorRenderingAttachmentInfos.assign(numberOfFrames, std::vector<VkRenderingAttachmentInfo>());
+        _swapchainAttachment = swapchainAttachment;
+        _numberOfColorAttachments = colorAttachments.size();
+        if (_swapchainAttachment) {
+            _numberOfColorAttachments += 1;
+        }
         for (auto& [name, colorAttachments] : colorAttachments) {
-            if (colorAttachments.size() != numberOfFrames) {
-                return false;
-            }
             for (uint32_t i = 0; i < colorAttachments.size(); ++i) {
                 auto& currentColorAttachment = colorAttachments[i];
-                _colorRenderingAttachmentInfos[i].push_back(currentColorAttachment.renderingAttachmentInfo);
                 _colorTextures[name].push_back(std::move(currentColorAttachment.texture));
+                _colorRenderingAttachmentInfos[name].push_back(currentColorAttachment.renderingAttachmentInfo);
                 _colorFormats[name] = currentColorAttachment.format;
             }
         }

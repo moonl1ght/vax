@@ -2,15 +2,15 @@
 
 using namespace vax::gfx;
 
-void RenderPass::runPass(RunPassInfo& runPassInfo) {
-    _setViewportAndScissor(runPassInfo.commandBuffer, _renderArea.extent);
-    _pass(runPassInfo, [&]() {
+void RenderPass::runPass(const RunPassContext& context) {
+    _setViewportAndScissor(context.commandBuffer, _renderArea.extent);
+    _pass(context, [&]() {
         DrawContext drawContext{
-            .commandBuffer = runPassInfo.commandBuffer,
-            .currentFrame = runPassInfo.frameIndex,
+            .commandBuffer = context.commandBuffer,
+            .currentFrame = context.frameIndex,
         };
         for (const auto& step : _steps) {
-            step->run(runPassInfo, drawContext);
+            step->run(context, drawContext);
         }
     });
 }

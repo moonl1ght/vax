@@ -31,6 +31,87 @@ struct ImageBarrier final {
             };
         }
 
+        static Gate colorAttachmentWrite() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                .accessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            };
+        }
+
+        static Gate colorAttachmentReadWrite() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                .accessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT,
+                .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            };
+        }
+
+        static Gate colorAttachmentRead() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                .accessMask = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT,
+                .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            };
+        }
+
+        static Gate colorAttachmentDontCare() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                .accessMask = VK_ACCESS_2_NONE,
+                .layout = VK_IMAGE_LAYOUT_UNDEFINED,
+            };
+        }
+
+        static Gate depthAttachmentWrite() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                .accessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            };
+        }
+
+        static Gate depthAttachmentReadWrite() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                .accessMask =
+                    VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
+                .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            };
+        }
+
+        static Gate fragmentShaderReadOnly() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                .accessMask = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
+                .layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            };
+        }
+
+        static Gate fragmentShaderDontCare() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                .accessMask = VK_ACCESS_2_NONE,
+                .layout = VK_IMAGE_LAYOUT_UNDEFINED,
+            };
+        }
+
+        static Gate depthFragmentShaderReadOnly() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                .accessMask = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
+                .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+            };
+        }
+
+        static Gate presentSrcKHR() {
+            return {
+                .stageMask = VK_PIPELINE_STAGE_2_NONE,
+                .accessMask = VK_ACCESS_2_NONE,
+                .layout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+            };
+        }
+
         VkPipelineStageFlags2 stageMask;
         VkAccessFlags2 accessMask;
         VkImageLayout layout;

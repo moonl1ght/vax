@@ -10,7 +10,7 @@ namespace vax::gfx {
 
 class RenderStep final {
   public:
-    using DrawWork = std::function<void(PassNode::RunPassInfo&, DrawContext&)>;
+    using DrawWork = std::function<void(const PassNode::RunPassContext&, DrawContext&)>;
 
     RenderStep(vax::rhi::Device& device, vax::rhi::PipelineManager& pipelineManager)
         : _device(device)
@@ -27,20 +27,20 @@ class RenderStep final {
 
     void setPipelineName(const std::string& pipelineName) { _pipelineName = pipelineName; }
 
-    void run(PassNode::RunPassInfo& runPassInfo, DrawContext& drawContext) {
+    void run(const PassNode::RunPassContext& context, DrawContext& drawContext) {
         if (_drawWork) {
             if (_pipelineName) {
                 auto pipeline = _pipelineManager.get().getPipeline(_pipelineName.value());
                 if (!pipeline)
                     return;
-                if (!runPassInfo.commandBuffer.bindPipeline(&pipeline.value(), VK_PIPELINE_BIND_POINT_GRAPHICS))
+                if (!context.commandBuffer.bindPipeline(&pipeline.value(), VK_PIPELINE_BIND_POINT_GRAPHICS))
                     return;
             }
             DrawContext drawContext{
-                .commandBuffer = runPassInfo.commandBuffer,
-                .currentFrame = runPassInfo.frameIndex,
+                .commandBuffer = context.commandBuffer,
+                .currentFrame = context.frameIndex,
             };
-            _drawWork(runPassInfo, drawContext);
+            _drawWork(context, drawContext);
         }
     }
 

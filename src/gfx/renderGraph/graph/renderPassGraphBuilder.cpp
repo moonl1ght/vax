@@ -1,5 +1,7 @@
 #include "renderPassGraphBuilder.h"
+#include "barrierPass.h"
 #include "finalblend.h"
+#include "imageBarrier.h"
 #include "jfaPass.h"
 #include "renderPass.h"
 #include "simple.h"
@@ -11,18 +13,57 @@ using namespace vax;
 std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildUIOnlyGraph(const gfx::RenderTarget& renderTarget) {
     auto swapchain = _windowController.get().getWindow(0)->vkWindow()->swapchain();
 
+    auto startBarrierPass = std::make_unique<BarrierPass>("start_barrier_pass");
+    startBarrierPass->addSwapchainTransition({
+        .imageViews = swapchain->swapchainImages,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentDontCare(),
+        .destinationGate = ImageBarrier::Gate::colorAttachmentWrite(),
+    });
+
     auto uiPass = std::make_unique<RenderPass>(
         "ui_pass", _device.get(), "ui_pass", renderTarget.getRenderDestination("swapchain_ui_clear")
     );
-    uiPass->setRenderToSwapchain(true);
     uiPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
     auto uiStep = _renderSteps["ui"];
     uiPass->addStep(uiStep);
-    return std::make_unique<RenderPassGraph>(std::move(uiPass));
+
+    auto endBarrierPass = std::make_unique<BarrierPass>("end_barrier_pass");
+    endBarrierPass->addSwapchainTransition({
+        .imageViews = swapchain->swapchainImages,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::presentSrcKHR(),
+    });
+
+    uiPass->next = std::move(endBarrierPass);
+    startBarrierPass->next = std::move(uiPass);
+    return std::make_unique<RenderPassGraph>(std::move(startBarrierPass));
 }
 
 std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(const gfx::RenderTarget& renderTarget) {
     auto swapchain = _windowController.get().getWindow(0)->vkWindow()->swapchain();
+    auto sceneColorOffscreenTextures = renderTarget.getRenderDestination("scene_offscreen")->getColorTextures("color");
+    auto sceneMaskOffscreenTextures = renderTarget.getRenderDestination("scene_offscreen")->getColorTextures("mask");
+    auto sceneDepthOffscreenTextures = renderTarget.getRenderDestination("scene_offscreen")->getDepthTextures();
+
+    auto sceneBarrierPass = std::make_unique<BarrierPass>("scene_barrier_pass");
+    sceneBarrierPass->addTextureTransition({
+        .textures = sceneColorOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::fragmentShaderDontCare(),
+        .destinationGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+    });
+    sceneBarrierPass->addTextureTransition({
+        .textures = sceneMaskOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::fragmentShaderDontCare(),
+        .destinationGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+    });
+    sceneBarrierPass->addTextureTransition({
+        .textures = sceneDepthOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::fragmentShaderDontCare(),
+        .destinationGate = ImageBarrier::Gate::depthAttachmentReadWrite(),
+        .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+    });
 
     auto mainPass = std::make_unique<RenderPass>(
         "main_pass", _device.get(), "main_pass", renderTarget.getRenderDestination("scene_offscreen")
@@ -35,26 +76,71 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     auto gizmoStep = _renderSteps["gizmo"];
     mainPass->addStep(std::move(gizmoStep));
 
+    auto finalblendBarrierPass = std::make_unique<BarrierPass>("finalblend_barrier_pass");
+    auto swapchainAttachment = renderTarget.getRenderDestination("swapchain")->getSwapchainAttachment();
+    if (!swapchainAttachment) {
+        _logger.error("Swapchain attachment not found!");
+        return nullptr;
+    }
+    finalblendBarrierPass->addTextureTransition({
+        .textures = sceneColorOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::fragmentShaderReadOnly(),
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+    });
+    finalblendBarrierPass->addTextureTransition({
+        .textures = sceneMaskOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::fragmentShaderReadOnly(),
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+    });
+    finalblendBarrierPass->addTextureTransition({
+        .textures = sceneDepthOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::depthAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::depthFragmentShaderReadOnly(),
+        .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+    });
+    finalblendBarrierPass->addSwapchainTransition({
+        .imageViews = swapchainAttachment->swapchain->swapchainImages,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentDontCare(),
+        .destinationGate = ImageBarrier::Gate::colorAttachmentWrite(),
+    });
+
     auto finalblendPass = std::make_unique<RenderPass>(
         "finalblend_pass", _device.get(), "finalblend_pass", renderTarget.getRenderDestination("swapchain")
     );
-    finalblendPass->setRenderToSwapchain(true);
     finalblendPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
     auto finalblendStep = _renderSteps["finalblend"];
     finalblendPass->addStep(finalblendStep);
 
+    auto uiBarrierPass = std::make_unique<BarrierPass>("ui_barrier_pass");
+    uiBarrierPass->addSwapchainTransition({
+        .imageViews = swapchainAttachment->swapchain->swapchainImages,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::colorAttachmentReadWrite(),
+    });
+
     auto uiPass = std::make_unique<RenderPass>(
         "ui_pass", _device.get(), "ui_pass", renderTarget.getRenderDestination("swapchain_ui")
     );
-    uiPass->setRenderToSwapchain(true);
-    uiPass->setWaitForPreviousColorWrites(true);
     uiPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
     uiPass->addStep(_renderSteps["ui"]);
 
-    finalblendPass->next = std::move(uiPass);
-    mainPass->next = std::move(finalblendPass);
+    auto presentBarrierPass = std::make_unique<BarrierPass>("present_barrier_pass");
+    presentBarrierPass->addSwapchainTransition({
+        .imageViews = swapchainAttachment->swapchain->swapchainImages,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::presentSrcKHR(),
+    });
 
-    return std::make_unique<RenderPassGraph>(std::move(mainPass));
+    uiPass->next = std::move(presentBarrierPass);
+    uiBarrierPass->next = std::move(uiPass);
+    finalblendPass->next = std::move(uiBarrierPass);
+    finalblendBarrierPass->next = std::move(finalblendPass);
+    mainPass->next = std::move(finalblendBarrierPass);
+    sceneBarrierPass->next = std::move(mainPass);
+
+    return std::make_unique<RenderPassGraph>(std::move(sceneBarrierPass));
 }
 
 template <typename PushConstants>
@@ -70,17 +156,18 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
     _swapchainExtent = _windowController.get().getWindow(0)->vkWindow()->swapchain()->swapchainExtent;
 
     auto uiStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
-    uiStep->setDrawWork([&uiEngine = _uiEngine.get()](RenderPass::RunPassInfo& runPassInfo, DrawContext& drawContext) {
-        uiEngine.render(runPassInfo.commandBuffer.vkCommandBuffer);
+    uiStep->setDrawWork([&uiEngine =
+                             _uiEngine.get()](const PassNode::RunPassContext& context, DrawContext& drawContext) {
+        uiEngine.render(context.commandBuffer.vkCommandBuffer);
     });
 
     _renderSteps["ui"] = std::move(uiStep);
 
     auto finalblendStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     finalblendStep->setPipelineName("finalblend");
-    finalblendStep->setDrawWork([&pipelineManager = _pipelineManager.get(),
-                                 &resourceManager =
-                                     _resourceManager.get()](RenderPass::RunPassInfo& info, DrawContext& ctx) {
+    finalblendStep->setDrawWork([&pipelineManager = _pipelineManager.get(), &resourceManager = _resourceManager.get()](
+                                    const PassNode::RunPassContext& context, DrawContext& ctx
+                                ) {
         const auto& sampler =
             resourceManager.samplerManager().getGlobalSampler(SamplerManager::GlobalSampler::PBRSampler);
         if (!sampler) {
@@ -88,24 +175,25 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
         }
         FinalBlendPushConstants push{
             .inputTextureSampler = sampler->shaderHandle,
-            .inputTexture = info.frameTextures.mainColor,
-            .inputMask = info.frameTextures.mainMask,
-            .inputDepth = info.frameTextures.mainDepth,
+            .inputTexture = context.frameTextures.mainColor,
+            .inputMask = context.frameTextures.mainMask,
+            .inputDepth = context.frameTextures.mainDepth,
             .inputJFATexture = {},
-            .instances = info.sceneDrawData ? info.sceneDrawData->handles().instances : StructuredBufferShaderHandle{},
+            .instances =
+                context.sceneDrawData ? context.sceneDrawData->handles().instances : StructuredBufferShaderHandle{},
         };
-        _pushConstants(info.commandBuffer, pipelineManager, push);
-        vkCmdDraw(info.commandBuffer.vkCommandBuffer, 3, 1, 0, 0);
+        _pushConstants(context.commandBuffer, pipelineManager, push);
+        vkCmdDraw(context.commandBuffer.vkCommandBuffer, 3, 1, 0, 0);
     });
 
     _renderSteps["finalblend"] = std::move(finalblendStep);
 
     auto gizmoStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     gizmoStep->setPipelineName("simple");
-    gizmoStep->setDrawWork([&](RenderPass::RunPassInfo& info, DrawContext& ctx) {
+    gizmoStep->setDrawWork([&](const PassNode::RunPassContext& context, DrawContext& ctx) {
         constexpr uint32_t gizmoSize = 256;
         const auto x = static_cast<int32_t>(_swapchainExtent.width - gizmoSize);
-        auto cmd = info.commandBuffer.vkCommandBuffer;
+        auto cmd = context.commandBuffer.vkCommandBuffer;
 
         VkViewport viewport{
             .x = static_cast<float>(x),
@@ -126,7 +214,7 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
         VkClearRect clearRect{.rect = scissor, .baseArrayLayer = 0, .layerCount = 1};
         vkCmdClearAttachments(cmd, 1, &clearDepth, 1, &clearRect);
 
-        info.sceneDrawData->drawRange(
+        context.sceneDrawData->drawRange(
             ctx,
             "gizmo",
             scene::SceneUBO::CameraUBOSlot::GIZMO_CAMERA,
@@ -146,9 +234,9 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
 
     auto sceneEditorStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     sceneEditorStep->setPipelineName("pbr");
-    sceneEditorStep->setDrawWork([](RenderPass::RunPassInfo& info, DrawContext& context) {
-        info.sceneDrawData->drawRange(
-            context,
+    sceneEditorStep->setDrawWork([](const PassNode::RunPassContext& context, DrawContext& drawContext) {
+        context.sceneDrawData->drawRange(
+            drawContext,
             "scene",
             scene::SceneUBO::CameraUBOSlot::MAIN_CAMERA,
             [](const SceneDrawData::DrawRange& range, const SceneDrawData::Handles& handles) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "logger.h"
 #include "pipelineManager.h"
 #include "renderPassGraph.h"
 #include "renderStep.h"
@@ -38,6 +39,8 @@ class RenderPassGraphBuilder final {
     std::unique_ptr<RenderPassGraph> buildEditorSceneGraph(const gfx::RenderTarget& renderTarget);
 
   private:
+    dev::Logger _logger = dev::Logger("RenderPassGraphBuilder");
+
     std::reference_wrapper<vax::rhi::Device> _device;
     std::reference_wrapper<editor::WindowController> _windowController;
     std::reference_wrapper<vax::rhi::PipelineManager> _pipelineManager;
