@@ -41,7 +41,12 @@ class Camera final {
     };
 
     glm::mat4 projectionMatrix();
+
     glm::mat4 viewMatrix();
+
+    glm::mat4 getViewProjectionMatrix() const;
+
+    glm::mat4 getViewProjectionMatrixInverse() const;
 
     void setViewPortSize(vax::math::SizeUI viewPortSize);
 

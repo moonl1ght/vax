@@ -41,6 +41,8 @@ class EditorScene final {
 
     const scene::SceneSnapshot* getSimulationSceneSnapshot() const noexcept { return _simulationSceneSnapshot; }
 
+    const gfx::Camera& getMainCamera() const noexcept { return _mainCamera; }
+
   private:
     dev::Logger _logger = dev::Logger("EditorScene");
 

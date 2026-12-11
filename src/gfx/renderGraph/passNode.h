@@ -14,6 +14,7 @@ class PassNode {
         SampledImageShaderHandle mainMask;
         SampledImageShaderHandle mainDepth;
         SampledImageShaderHandle agentCameraColor;
+        SampledImageShaderHandle grid;
     };
 
     struct RunPassContext final {

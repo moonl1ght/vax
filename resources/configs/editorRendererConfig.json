@@ -11,7 +11,8 @@
         "jfa_init",
         "jfa_step",
         "finalblend",
-        "finalblend_cam"
+        "finalblend_cam",
+        "grid"
     ],
     "uiRenderDestinations": [
         "swapchain_ui",

@@ -97,6 +97,10 @@ glm::mat4 Camera::viewMatrix() {
     return _savedViewMatrix;
 }
 
+glm::mat4 Camera::getViewProjectionMatrix() const { return _savedProjectionMatrix * _savedViewMatrix; }
+
+glm::mat4 Camera::getViewProjectionMatrixInverse() const { return glm::inverse(getViewProjectionMatrix()); }
+
 glm::quat Camera::_orientationFromForward(glm::vec3 forward, glm::vec3 up) {
     glm::mat3 basis;
     basis[2] = -glm::normalize(forward);
@@ -161,6 +165,7 @@ UniformBufferObject Camera::getUniformBufferObject(uint32_t environmentMapIndex)
         .environmentMapIndex = environmentMapIndex,
     };
 }
+
 void Camera::setRotationSpeed(float rotationSpeed) { _rotationSpeed = rotationSpeed; }
 
 void Camera::rotateBy(glm::vec2 delta) {

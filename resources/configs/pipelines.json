@@ -1,5 +1,22 @@
 {
   "renderDestinations": {
+    "one_texture_offscreen": {
+      "colorAttachments": [
+        {
+          "name": "color",
+          "format": "bgra8_srgb",
+          "useSwapchainSize": true,
+          "loadOp": "clear",
+          "storeOp": "store",
+          "clearColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+          }
+        }
+      ]
+    },
     "scene_offscreen": {
       "colorAttachments": [
         {
@@ -128,6 +145,30 @@
             "stage": "compute"
           }
         ]
+      }
+    },
+    "grid": {
+      "type": "graphics",
+      "renderDestinationName": "one_texture_offscreen",
+      "shaderModuleConfig": {
+        "name": "grid",
+        "entryPoints": [
+          {
+            "name": "vertex_main",
+            "stage": "vertex"
+          },
+          {
+            "name": "fragment_main",
+            "stage": "fragment"
+          }
+        ]
+      },
+      "depthStencilState": {
+        "depthTestEnable": true,
+        "depthWriteEnable": false,
+        "depthCompareOp": "greaterOrEqual",
+        "depthBoundsTestEnable": false,
+        "stencilTestEnable": false
       }
     },
     "finalblend": {

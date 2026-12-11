@@ -1,6 +1,7 @@
 #include "renderPassGraphBuilder.h"
 #include "barrierPass.h"
 #include "finalblend.h"
+#include "grid.h"
 #include "imageBarrier.h"
 #include "jfaPass.h"
 #include "renderPass.h"
@@ -44,6 +45,7 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     auto sceneColorOffscreenTextures = renderTarget.getRenderDestination("scene_offscreen")->getColorTextures("color");
     auto sceneMaskOffscreenTextures = renderTarget.getRenderDestination("scene_offscreen")->getColorTextures("mask");
     auto sceneDepthOffscreenTextures = renderTarget.getRenderDestination("scene_offscreen")->getDepthTextures();
+    auto gridOffscreenTextures = renderTarget.getRenderDestination("one_texture_offscreen")->getColorTextures("color");
 
     auto sceneBarrierPass = std::make_unique<BarrierPass>("scene_barrier_pass");
     sceneBarrierPass->addTextureTransition({
@@ -64,6 +66,12 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
         .destinationGate = ImageBarrier::Gate::depthAttachmentReadWrite(),
         .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
     });
+    sceneBarrierPass->addTextureTransition({
+        .textures = gridOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::fragmentShaderDontCare(),
+        .destinationGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+    });
 
     auto mainPass = std::make_unique<RenderPass>(
         "main_pass", _device.get(), "main_pass", renderTarget.getRenderDestination("scene_offscreen")
@@ -75,6 +83,12 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
 
     auto gizmoStep = _renderSteps["gizmo"];
     mainPass->addStep(std::move(gizmoStep));
+
+    auto gridPass = std::make_unique<RenderPass>(
+        "grid_pass", _device.get(), "grid_pass", renderTarget.getRenderDestination("one_texture_offscreen")
+    );
+    gridPass->setRenderArea(VkRect2D{.offset = {0, 0}, .extent = swapchain->swapchainExtent});
+    gridPass->addStep(_renderSteps["grid"]);
 
     auto finalblendBarrierPass = std::make_unique<BarrierPass>("finalblend_barrier_pass");
     auto swapchainAttachment = renderTarget.getRenderDestination("swapchain")->getSwapchainAttachment();
@@ -104,6 +118,12 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
         .imageViews = swapchainAttachment->swapchain->swapchainImages,
         .sourceGate = ImageBarrier::Gate::colorAttachmentDontCare(),
         .destinationGate = ImageBarrier::Gate::colorAttachmentWrite(),
+    });
+    finalblendBarrierPass->addTextureTransition({
+        .textures = gridOffscreenTextures,
+        .sourceGate = ImageBarrier::Gate::colorAttachmentWrite(),
+        .destinationGate = ImageBarrier::Gate::fragmentShaderReadOnly(),
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
     });
 
     auto finalblendPass = std::make_unique<RenderPass>(
@@ -137,7 +157,8 @@ std::unique_ptr<RenderPassGraph> RenderPassGraphBuilder::buildEditorSceneGraph(c
     uiBarrierPass->next = std::move(uiPass);
     finalblendPass->next = std::move(uiBarrierPass);
     finalblendBarrierPass->next = std::move(finalblendPass);
-    mainPass->next = std::move(finalblendBarrierPass);
+    gridPass->next = std::move(finalblendBarrierPass);
+    mainPass->next = std::move(gridPass);
     sceneBarrierPass->next = std::move(mainPass);
 
     return std::make_unique<RenderPassGraph>(std::move(sceneBarrierPass));
@@ -176,6 +197,7 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
         FinalBlendPushConstants push{
             .inputTextureSampler = sampler->shaderHandle,
             .inputTexture = context.frameTextures.mainColor,
+            .inputGridTexture = context.frameTextures.grid,
             .inputMask = context.frameTextures.mainMask,
             .inputDepth = context.frameTextures.mainDepth,
             .inputJFATexture = {},
@@ -187,6 +209,31 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
     });
 
     _renderSteps["finalblend"] = std::move(finalblendStep);
+
+    auto gridStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
+    gridStep->setPipelineName("grid");
+    gridStep->setDrawWork([&](const PassNode::RunPassContext& context, DrawContext& ctx) {
+        GridPushConstants push{
+            .invViewProj = context.sceneDrawData->getCamera().getViewProjectionMatrixInverse(),
+        };
+        auto vkContext = context.sceneDrawData->vkContext();
+        uint32_t dynamicOffset =
+            static_cast<uint32_t>(scene::SceneUBO::CameraUBOSlot::MAIN_CAMERA) * vkContext.frameUniformStride;
+        uint32_t offsetsCount = 1;
+        vkCmdBindDescriptorSets(
+            context.commandBuffer.vkCommandBuffer,
+            VK_PIPELINE_BIND_POINT_GRAPHICS,
+            vkContext.pipelineLayout,
+            UBO_SET_INDEX,
+            1,
+            &vkContext.uboDescriptorSet,
+            offsetsCount,
+            &dynamicOffset
+        );
+        _pushConstants(context.commandBuffer, _pipelineManager.get(), push);
+        vkCmdDraw(context.commandBuffer.vkCommandBuffer, 3, 1, 0, 0);
+    });
+    _renderSteps["grid"] = std::move(gridStep);
 
     auto gizmoStep = std::make_unique<RenderStep>(_device.get(), _pipelineManager.get());
     gizmoStep->setPipelineName("simple");

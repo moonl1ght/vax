@@ -1,11 +1,13 @@
 #pragma once
 
+#include <optional>
+#include <string>
+
+#include "camera.h"
 #include "drawContext.h"
 #include "indirectDrawController.h"
 #include "sceneUBO.h"
 #include "shaderResourceHandle.h"
-#include <optional>
-#include <string>
 
 namespace vax::gfx {
 
@@ -27,10 +29,11 @@ struct SceneDrawData final {
         uint32_t frameUniformStride = 0;
     };
 
-    SceneDrawData(IndirectDrawController& indirectDrawController, Handles handles, VkContext vkContext)
+    SceneDrawData(IndirectDrawController& indirectDrawController, Handles handles, VkContext vkContext, Camera camera)
         : _indirectDrawController(indirectDrawController)
         , _handles(handles)
-        , _vkContext(vkContext) {}
+        , _vkContext(vkContext)
+        , _camera(camera) {}
 
     template <typename MakePushConstants>
     void drawRange(
@@ -52,10 +55,15 @@ struct SceneDrawData final {
 
     const Handles& handles() const noexcept { return _handles; }
 
+    const VkContext& vkContext() const noexcept { return _vkContext; }
+
+    const Camera& getCamera() const noexcept { return _camera; }
+
   private:
     IndirectDrawController& _indirectDrawController;
     Handles _handles;
     VkContext _vkContext;
+    Camera _camera;
 
     void _bindIndexBuffer(const DrawContext& drawContext) const noexcept;
 
