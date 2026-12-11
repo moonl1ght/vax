@@ -37,7 +37,7 @@ void PipelineManager::_destroy() noexcept {
     vkDestroyPipelineLayout(_device.get().vkDevice(), _pipelineLayout, nullptr);
 }
 
-bool PipelineManager::prebuildPipelines(const std::vector<PipelineConfig>& pipelineConfigs) noexcept {
+bool PipelineManager::prebuildPipelines(const Pipelines& pipelines) noexcept {
     if (!_isLoaded) {
         _logger.error("Pipeline manager not loaded!");
         return false;
@@ -53,9 +53,9 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineConfig>& pipel
         return false;
     }
     _pipelineLayout = layout;
-    for (const PipelineConfig& pipelineConfig : pipelineConfigs) {
-        if (_pipelines.contains(pipelineConfig.name)) {
-            _logger.warning("Pipeline already built, skipping: ", pipelineConfig.name);
+    for (const auto& [name, pipelineConfig] : pipelines.pipelines) {
+        if (_pipelines.contains(name)) {
+            _logger.warning("Pipeline already built, skipping: ", name);
             continue;
         }
         auto pipelineModule = _shaderLibrary->loadPipelineModule(pipelineConfig.shaderModuleConfig);
@@ -66,7 +66,7 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineConfig>& pipel
         switch (pipelineConfig.type) {
         case PipelineConfig::Type::COMPUTE: {
             if (pipelineModule->functions.size() != 1) {
-                _logger.error("Compute pipeline must have exactly one function: ", pipelineConfig.name);
+                _logger.error("Compute pipeline must have exactly one function: ", name);
                 break;
             }
             ComputePipelineBuilder pipelineBuilder(_device.get());
@@ -77,13 +77,13 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineConfig>& pipel
                 break;
             }
             pipelineBuilder.setShaderModule(shaderModule.value(), "main");
-            auto pipeline = pipelineBuilder.build(pipelineConfig.name);
+            auto pipeline = pipelineBuilder.build(name);
             if (!pipeline) {
                 _logger.error("Failed to create compute pipeline!");
                 break;
             }
             _pipelines.emplace(
-                pipelineConfig.name,
+                name,
                 Pipeline{
                 .vkPipeline = pipeline.value(),
                 .pipelineLayout = _pipelineLayout,
@@ -111,17 +111,25 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineConfig>& pipel
             if (!shaderModulesBuilt) {
                 break;
             }
-            pipelineBuilder.setDepthStencilState(pipelineConfig.depthStencilState);
-            if (pipelineConfig.attachmentFormats.has_value()) {
-                pipelineBuilder.setAttachmentFormats(pipelineConfig.attachmentFormats.value());
+            if (auto renderDestinationName = pipelineConfig.renderDestinationName) {
+                pipelineBuilder.setDepthStencilState(pipelineConfig.depthStencilState.value());
+                auto it = pipelines.renderDestinations.find(*renderDestinationName);
+                if (it == pipelines.renderDestinations.end()) {
+                    _logger.error("Render destination config not found for pipeline: ", *renderDestinationName);
+                    break;
+                }
+                pipelineBuilder.setRenderDestinationConfig(it->second);
+            } else {
+                _logger.error("Render destination name not set for pipeline: ", name);
+                break;
             }
-            auto pipeline = pipelineBuilder.build(pipelineConfig.name, _pipelineLayout);
+            auto pipeline = pipelineBuilder.build(name, _pipelineLayout);
             if (!pipeline) {
                 _logger.error("Failed to create graphics pipeline!");
                 break;
             }
             _pipelines.emplace(
-                pipelineConfig.name,
+                name,
                 Pipeline{
                 .vkPipeline = pipeline.value(),
                 .pipelineLayout = _pipelineLayout,

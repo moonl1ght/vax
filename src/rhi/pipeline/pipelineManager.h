@@ -26,7 +26,7 @@ class PipelineManager final {
 
     void unload() noexcept;
 
-    bool prebuildPipelines(const std::vector<PipelineConfig>& pipelineConfigs) noexcept;
+    bool prebuildPipelines(const Pipelines& pipelines) noexcept;
 
     std::optional<Pipeline> getPipeline(const std::string& pipelineName) const noexcept {
         auto it = _pipelines.find(pipelineName);

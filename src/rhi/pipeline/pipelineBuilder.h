@@ -1,11 +1,13 @@
 #pragma once
 
-#include "device.h"
-#include "pipelineConfig.h"
-#include "shaderModule.h"
 #include <optional>
 #include <vector>
 #include <vulkan/vulkan_core.h>
+
+#include "device.h"
+#include "pipelineConfig.h"
+#include "renderDestinationConfig.h"
+#include "shaderModule.h"
 
 namespace vax::rhi {
 
@@ -65,10 +67,12 @@ class GraphicsPipelineBuilder final {
 
     void setInputAssembly(VkPrimitiveTopology topology) noexcept { _topology = topology; }
 
-    void setDepthStencilState(DepthStencilState depthStencilState) noexcept { _depthStencilState = depthStencilState; }
+    void setDepthStencilState(const DepthStencilState& depthStencilState) noexcept {
+        _depthStencilState = depthStencilState;
+    }
 
-    void setAttachmentFormats(PipelineConfig::AttachmentFormats attachmentFormats) noexcept {
-        _attachmentFormats = attachmentFormats;
+    void setRenderDestinationConfig(const RenderDestinationConfig& renderDestinationConfig) noexcept {
+        _renderDestinationConfig = renderDestinationConfig;
     }
 
   private:
@@ -78,7 +82,7 @@ class GraphicsPipelineBuilder final {
     std::vector<VkPipelineShaderStageCreateInfo> _shaderStages;
     VkPrimitiveTopology _topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     DepthStencilState _depthStencilState = {};
-    PipelineConfig::AttachmentFormats _attachmentFormats = {};
+    RenderDestinationConfig _renderDestinationConfig = {};
 };
 
 } // namespace vax::rhi

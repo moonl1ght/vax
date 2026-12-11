@@ -100,7 +100,7 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
         .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
         .depthTestEnable = _depthStencilState.depthTestEnable,
         .depthWriteEnable = _depthStencilState.depthWriteEnable,
-        .depthCompareOp = _depthStencilState.depthCompareOp,
+        .depthCompareOp = _depthStencilState.depthCompareOp.vkCompareOp(),
         .depthBoundsTestEnable = _depthStencilState.depthBoundsTestEnable,
         .stencilTestEnable = _depthStencilState.stencilTestEnable,
     };
@@ -109,9 +109,19 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
         .colorWriteMask =
             VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };
-    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments(
-        _attachmentFormats.colorFormats.size(), colorBlendAttachment
-    );
+
+    std::vector<VkFormat> colorFormats;
+    if (auto swapchainAttachment = _renderDestinationConfig.swapchainAttachment) {
+        colorFormats.push_back(swapchainAttachment->format.vkFormat());
+    }
+    for (const auto& colorAttachment : _renderDestinationConfig.colorAttachments) {
+        colorFormats.push_back(colorAttachment.format.vkFormat());
+    }
+    const VkFormat depthFormat = _renderDestinationConfig.depthAttachment
+                                     ? _renderDestinationConfig.depthAttachment->format.vkFormat()
+                                     : VK_FORMAT_UNDEFINED;
+    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments(colorFormats.size(), colorBlendAttachment);
+
     VkPipelineColorBlendStateCreateInfo colorBlending{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
         .logicOpEnable = VK_FALSE,
@@ -135,9 +145,9 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
     };
     VkPipelineRenderingCreateInfo renderingInfo{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-        .colorAttachmentCount = static_cast<uint32_t>(_attachmentFormats.colorFormats.size()),
-        .pColorAttachmentFormats = _attachmentFormats.colorFormats.data(),
-        .depthAttachmentFormat = _attachmentFormats.depthFormat,
+        .colorAttachmentCount = static_cast<uint32_t>(colorFormats.size()),
+        .pColorAttachmentFormats = colorFormats.data(),
+        .depthAttachmentFormat = depthFormat,
     };
     VkGraphicsPipelineCreateInfo pipelineInfo{
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,

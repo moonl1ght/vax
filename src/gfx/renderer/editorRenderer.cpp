@@ -164,51 +164,7 @@ bool EditorRenderer::_buildPipelines() noexcept {
         return false;
     }
 
-    auto mainColorFormats = _renderTarget->getRenderDestination("scene_offscreen")->getColorFormats();
-    auto mainDepthFormat = _renderTarget->getRenderDestination("scene_offscreen")->getDepthFormat();
-    auto swapchainColorFormats = _renderTarget->getRenderDestination("swapchain")->getColorFormats();
-    auto swapchainDepthFormat = _renderTarget->getRenderDestination("swapchain")->getDepthFormat();
-    auto shadowSunColorFormats = _renderTarget->getRenderDestination("shadow_sun")->getColorFormats();
-    auto shadowSunDepthFormat = _renderTarget->getRenderDestination("shadow_sun")->getDepthFormat();
-
-    auto defaultPipelines = vax::rhi::defaultPipelines();
-    defaultPipelines["finalblend"].attachmentFormats = std::make_optional(
-        rhi::PipelineConfig::AttachmentFormats{
-        .colorFormats = swapchainColorFormats,
-        .depthFormat = swapchainDepthFormat,
-        }
-    );
-    defaultPipelines["finalblend_cam"].attachmentFormats = std::make_optional(
-        rhi::PipelineConfig::AttachmentFormats{
-        .colorFormats = swapchainColorFormats,
-        .depthFormat = swapchainDepthFormat,
-        }
-    );
-    defaultPipelines["pbr"].attachmentFormats = std::make_optional(
-        rhi::PipelineConfig::AttachmentFormats{
-        .colorFormats = mainColorFormats,
-        .depthFormat = mainDepthFormat,
-        }
-    );
-    defaultPipelines["simple"].attachmentFormats = std::make_optional(
-        rhi::PipelineConfig::AttachmentFormats{
-        .colorFormats = mainColorFormats,
-        .depthFormat = mainDepthFormat,
-        }
-    );
-    defaultPipelines["shadow"].attachmentFormats = std::make_optional(
-        rhi::PipelineConfig::AttachmentFormats{
-        .colorFormats = shadowSunColorFormats,
-        .depthFormat = shadowSunDepthFormat,
-        }
-    );
-
-    std::vector<vax::rhi::PipelineConfig> pipelineConfigs;
-    pipelineConfigs.reserve(defaultPipelines.size());
-    for (const auto& [name, pipelineConfig] : defaultPipelines) {
-        pipelineConfigs.push_back(pipelineConfig);
-    }
-    if (!pipelineManager.prebuildPipelines(pipelineConfigs)) [[unlikely]] {
+    if (!pipelineManager.prebuildPipelines(_rendererSetupContext->pipelines)) [[unlikely]] {
         _logger.error("Failed to prebuild pipelines!");
         return false;
     }

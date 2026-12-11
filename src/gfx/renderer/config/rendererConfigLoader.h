@@ -34,7 +34,7 @@ class RendererConfigLoader final {
 
     bool _validatePipeline(
         const std::string& name,
-        const rhi::PipelineConfigV2& pipeline,
+        const rhi::PipelineConfig& pipeline,
         const rhi::Pipelines& library,
         const RendererConfig& rendererConfig
     ) const;

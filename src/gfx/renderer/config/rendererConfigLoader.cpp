@@ -101,11 +101,11 @@ RendererConfigLoader::_selectPipelines(const rhi::Pipelines& library, const Rend
 
 bool RendererConfigLoader::_validatePipeline(
     const std::string& name,
-    const rhi::PipelineConfigV2& pipeline,
+    const rhi::PipelineConfig& pipeline,
     const rhi::Pipelines& library,
     const RendererConfig& rendererConfig
 ) const {
-    using Type = rhi::PipelineConfigV2::Type;
+    using Type = rhi::PipelineConfig::Type;
 
     if (pipeline.shaderModuleConfig.entryPoints.empty()) {
         _logger.error("Pipeline '", name, "' has no shader entry points");
