@@ -37,7 +37,7 @@ void PipelineManager::_destroy() noexcept {
     vkDestroyPipelineLayout(_device.get().vkDevice(), _pipelineLayout, nullptr);
 }
 
-bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& pipelineDescriptors) noexcept {
+bool PipelineManager::prebuildPipelines(const std::vector<PipelineConfig>& pipelineConfigs) noexcept {
     if (!_isLoaded) {
         _logger.error("Pipeline manager not loaded!");
         return false;
@@ -53,20 +53,20 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& p
         return false;
     }
     _pipelineLayout = layout;
-    for (const PipelineDescriptor& pipelineDescriptor : pipelineDescriptors) {
-        if (_pipelines.contains(pipelineDescriptor.name)) {
-            _logger.warning("Pipeline already built, skipping: ", pipelineDescriptor.name);
+    for (const PipelineConfig& pipelineConfig : pipelineConfigs) {
+        if (_pipelines.contains(pipelineConfig.name)) {
+            _logger.warning("Pipeline already built, skipping: ", pipelineConfig.name);
             continue;
         }
-        auto pipelineModule = _shaderLibrary->loadPipelineModule(pipelineDescriptor.shaderModuleDescriptor);
+        auto pipelineModule = _shaderLibrary->loadPipelineModule(pipelineConfig.shaderModuleConfig);
         if (!pipelineModule || pipelineModule->functions.empty()) [[unlikely]] {
-            _logger.error("Failed to load pipeline module: ", pipelineDescriptor.shaderModuleDescriptor.name);
+            _logger.error("Failed to load pipeline module: ", pipelineConfig.shaderModuleConfig.name);
             continue;
         }
-        switch (pipelineDescriptor.type) {
-        case PipelineDescriptor::Type::COMPUTE: {
+        switch (pipelineConfig.type) {
+        case PipelineConfig::Type::COMPUTE: {
             if (pipelineModule->functions.size() != 1) {
-                _logger.error("Compute pipeline must have exactly one function: ", pipelineDescriptor.name);
+                _logger.error("Compute pipeline must have exactly one function: ", pipelineConfig.name);
                 break;
             }
             ComputePipelineBuilder pipelineBuilder(_device.get());
@@ -77,13 +77,13 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& p
                 break;
             }
             pipelineBuilder.setShaderModule(shaderModule.value(), "main");
-            auto pipeline = pipelineBuilder.build(pipelineDescriptor.name);
+            auto pipeline = pipelineBuilder.build(pipelineConfig.name);
             if (!pipeline) {
                 _logger.error("Failed to create compute pipeline!");
                 break;
             }
             _pipelines.emplace(
-                pipelineDescriptor.name,
+                pipelineConfig.name,
                 Pipeline{
                 .vkPipeline = pipeline.value(),
                 .pipelineLayout = _pipelineLayout,
@@ -92,7 +92,7 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& p
             );
             break;
         }
-        case PipelineDescriptor::Type::GRAPHICS: {
+        case PipelineConfig::Type::GRAPHICS: {
             GraphicsPipelineBuilder pipelineBuilder(_device.get());
             std::vector<ShaderModule> shaderModules;
             shaderModules.reserve(pipelineModule->functions.size());
@@ -111,17 +111,17 @@ bool PipelineManager::prebuildPipelines(const std::vector<PipelineDescriptor>& p
             if (!shaderModulesBuilt) {
                 break;
             }
-            pipelineBuilder.setDepthStencilState(pipelineDescriptor.depthStencilState);
-            if (pipelineDescriptor.attachmentFormats.has_value()) {
-                pipelineBuilder.setAttachmentFormats(pipelineDescriptor.attachmentFormats.value());
+            pipelineBuilder.setDepthStencilState(pipelineConfig.depthStencilState);
+            if (pipelineConfig.attachmentFormats.has_value()) {
+                pipelineBuilder.setAttachmentFormats(pipelineConfig.attachmentFormats.value());
             }
-            auto pipeline = pipelineBuilder.build(pipelineDescriptor.name, _pipelineLayout);
+            auto pipeline = pipelineBuilder.build(pipelineConfig.name, _pipelineLayout);
             if (!pipeline) {
                 _logger.error("Failed to create graphics pipeline!");
                 break;
             }
             _pipelines.emplace(
-                pipelineDescriptor.name,
+                pipelineConfig.name,
                 Pipeline{
                 .vkPipeline = pipeline.value(),
                 .pipelineLayout = _pipelineLayout,

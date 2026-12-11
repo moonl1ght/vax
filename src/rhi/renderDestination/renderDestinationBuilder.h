@@ -70,6 +70,17 @@ class RenderDestinationBuilder final {
         uint32_t maxFramesInFlight
     ) noexcept;
 
+    static std::unique_ptr<RenderDestination> oneTextureOffscreen(
+        const Device& device,
+        DescriptorRegistry& descriptorRegistry,
+        CommandManager& commandManager,
+        GPUQueue& submitQueue,
+        VkFormat colorFormat,
+        VkExtent2D extent,
+        uint32_t maxFramesInFlight,
+        bool addDepthAttachment = false
+    ) noexcept;
+
     explicit RenderDestinationBuilder(
         const rhi::Device& device, rhi::DescriptorRegistry& descriptorRegistry, uint32_t maxFramesInFlight
     ) noexcept

@@ -170,42 +170,42 @@ bool EditorRenderer::_buildPipelines() noexcept {
 
     auto defaultPipelines = vax::rhi::defaultPipelines();
     defaultPipelines["finalblend"].attachmentFormats = std::make_optional(
-        rhi::PipelineDescriptor::AttachmentFormats{
+        rhi::PipelineConfig::AttachmentFormats{
         .colorFormats = swapchainColorFormats,
         .depthFormat = swapchainDepthFormat,
         }
     );
     defaultPipelines["finalblend_cam"].attachmentFormats = std::make_optional(
-        rhi::PipelineDescriptor::AttachmentFormats{
+        rhi::PipelineConfig::AttachmentFormats{
         .colorFormats = swapchainColorFormats,
         .depthFormat = swapchainDepthFormat,
         }
     );
     defaultPipelines["pbr"].attachmentFormats = std::make_optional(
-        rhi::PipelineDescriptor::AttachmentFormats{
+        rhi::PipelineConfig::AttachmentFormats{
         .colorFormats = mainColorFormats,
         .depthFormat = mainDepthFormat,
         }
     );
     defaultPipelines["simple"].attachmentFormats = std::make_optional(
-        rhi::PipelineDescriptor::AttachmentFormats{
+        rhi::PipelineConfig::AttachmentFormats{
         .colorFormats = mainColorFormats,
         .depthFormat = mainDepthFormat,
         }
     );
     defaultPipelines["shadow"].attachmentFormats = std::make_optional(
-        rhi::PipelineDescriptor::AttachmentFormats{
+        rhi::PipelineConfig::AttachmentFormats{
         .colorFormats = shadowSunColorFormats,
         .depthFormat = shadowSunDepthFormat,
         }
     );
 
-    std::vector<vax::rhi::PipelineDescriptor> pipelineDescriptors;
-    pipelineDescriptors.reserve(defaultPipelines.size());
-    for (const auto& [name, pipelineDescriptor] : defaultPipelines) {
-        pipelineDescriptors.push_back(pipelineDescriptor);
+    std::vector<vax::rhi::PipelineConfig> pipelineConfigs;
+    pipelineConfigs.reserve(defaultPipelines.size());
+    for (const auto& [name, pipelineConfig] : defaultPipelines) {
+        pipelineConfigs.push_back(pipelineConfig);
     }
-    if (!pipelineManager.prebuildPipelines(pipelineDescriptors)) [[unlikely]] {
+    if (!pipelineManager.prebuildPipelines(pipelineConfigs)) [[unlikely]] {
         _logger.error("Failed to prebuild pipelines!");
         return false;
     }

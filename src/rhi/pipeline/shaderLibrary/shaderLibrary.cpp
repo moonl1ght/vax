@@ -63,28 +63,28 @@ slang::IModule* ShaderLibrary::_loadModule(const std::string& name) noexcept {
 }
 
 std::optional<ShaderLibrary::PipelineModule>
-ShaderLibrary::loadPipelineModule(const ShaderModuleDescriptor& descriptor) noexcept {
-    if (descriptor.entryPoints.empty()) {
-        _logger.error("Module must have at least one entry point: ", descriptor.name);
+ShaderLibrary::loadPipelineModule(const ShaderModuleConfig& config) noexcept {
+    if (config.entryPoints.empty()) {
+        _logger.error("Module must have at least one entry point: ", config.name);
         return std::nullopt;
     }
-    slang::IModule* module = _loadModule(descriptor.name);
+    slang::IModule* module = _loadModule(config.name);
     if (module == nullptr) {
         return std::nullopt;
     }
-    std::vector<Slang::ComPtr<slang::IEntryPoint>> entryPoints(descriptor.entryPoints.size());
+    std::vector<Slang::ComPtr<slang::IEntryPoint>> entryPoints(config.entryPoints.size());
     std::vector<slang::IComponentType*> components{module};
     std::vector<VkShaderStageFlags> stages;
-    components.reserve(descriptor.entryPoints.size() + 1);
-    stages.reserve(descriptor.entryPoints.size());
-    for (size_t i = 0; i < descriptor.entryPoints.size(); ++i) {
-        const EntryPointDescriptor& entryPoint = descriptor.entryPoints[i];
+    components.reserve(config.entryPoints.size() + 1);
+    stages.reserve(config.entryPoints.size());
+    for (size_t i = 0; i < config.entryPoints.size(); ++i) {
+        const EntryPointConfig& entryPoint = config.entryPoints[i];
         if (SLANG_FAILED(module->findEntryPointByName(entryPoint.name.c_str(), entryPoints[i].writeRef()))) {
-            _logger.error("Failed to find entry point: ", entryPoint.name, " in ", descriptor.name);
+            _logger.error("Failed to find entry point: ", entryPoint.name, " in ", config.name);
             return std::nullopt;
         }
         components.push_back(entryPoints[i]);
-        stages.push_back(entryPoint.stageFlags);
+        stages.push_back(entryPoint.vkStage());
     }
 
     auto diagnosticText = [](slang::IBlob* blob) {
@@ -96,28 +96,26 @@ ShaderLibrary::loadPipelineModule(const ShaderModuleDescriptor& descriptor) noex
     if (SLANG_FAILED(_session->createCompositeComponentType(
             components.data(), static_cast<SlangInt>(components.size()), program.writeRef(), diagnostics.writeRef()
         ))) {
-        _logger.error(
-            "Failed to create composite component type: ", descriptor.name, "\n", diagnosticText(diagnostics)
-        );
+        _logger.error("Failed to create composite component type: ", config.name, "\n", diagnosticText(diagnostics));
         return std::nullopt;
     }
 
     Slang::ComPtr<slang::IComponentType> linkedProgram;
     if (SLANG_FAILED(program->link(linkedProgram.writeRef(), diagnostics.writeRef()))) {
-        _logger.error("Failed to link program: ", descriptor.name, "\n", diagnosticText(diagnostics));
+        _logger.error("Failed to link program: ", config.name, "\n", diagnosticText(diagnostics));
         return std::nullopt;
     }
 
     PipelineModule pipelineModule;
-    pipelineModule.name = descriptor.name;
-    pipelineModule.functions.reserve(descriptor.entryPoints.size());
-    for (size_t i = 0; i < descriptor.entryPoints.size(); ++i) {
+    pipelineModule.name = config.name;
+    pipelineModule.functions.reserve(config.entryPoints.size());
+    for (size_t i = 0; i < config.entryPoints.size(); ++i) {
         Slang::ComPtr<slang::IBlob> spirvBlob;
         if (SLANG_FAILED(linkedProgram->getEntryPointCode(
                 static_cast<SlangInt>(i), 0, spirvBlob.writeRef(), diagnostics.writeRef()
             ))) {
             _logger.error(
-                "Failed to get entry point code: ", descriptor.entryPoints[i].name, "\n", diagnosticText(diagnostics)
+                "Failed to get entry point code: ", config.entryPoints[i].name, "\n", diagnosticText(diagnostics)
             );
             return std::nullopt;
         }
@@ -125,8 +123,8 @@ ShaderLibrary::loadPipelineModule(const ShaderModuleDescriptor& descriptor) noex
         const size_t spirvSize = spirvBlob->getBufferSize() / sizeof(uint32_t);
         pipelineModule.functions.push_back(
             ShaderFunction{
-            .name = descriptor.entryPoints[i].name,
-            .stageFlags = descriptor.entryPoints[i].stageFlags,
+            .name = config.entryPoints[i].name,
+            .stageFlags = config.entryPoints[i].vkStage(),
             .spirv = std::vector<uint32_t>(spirvData, spirvData + spirvSize),
             }
         );

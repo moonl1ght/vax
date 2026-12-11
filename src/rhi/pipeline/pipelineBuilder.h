@@ -1,7 +1,7 @@
 #pragma once
 
 #include "device.h"
-#include "pipelineDescriptor.h"
+#include "pipelineConfig.h"
 #include "shaderModule.h"
 #include <optional>
 #include <vector>
@@ -67,7 +67,7 @@ class GraphicsPipelineBuilder final {
 
     void setDepthStencilState(DepthStencilState depthStencilState) noexcept { _depthStencilState = depthStencilState; }
 
-    void setAttachmentFormats(PipelineDescriptor::AttachmentFormats attachmentFormats) noexcept {
+    void setAttachmentFormats(PipelineConfig::AttachmentFormats attachmentFormats) noexcept {
         _attachmentFormats = attachmentFormats;
     }
 
@@ -78,7 +78,7 @@ class GraphicsPipelineBuilder final {
     std::vector<VkPipelineShaderStageCreateInfo> _shaderStages;
     VkPrimitiveTopology _topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     DepthStencilState _depthStencilState = {};
-    PipelineDescriptor::AttachmentFormats _attachmentFormats = {};
+    PipelineConfig::AttachmentFormats _attachmentFormats = {};
 };
 
 } // namespace vax::rhi

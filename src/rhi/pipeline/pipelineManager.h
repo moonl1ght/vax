@@ -3,7 +3,7 @@
 #include "descriptorManager.h"
 #include "device.h"
 #include "pipeline.h"
-#include "pipelineDescriptor.h"
+#include "pipelineConfig.h"
 #include "shaderLibrary.h"
 #include <vector>
 
@@ -26,7 +26,7 @@ class PipelineManager final {
 
     void unload() noexcept;
 
-    bool prebuildPipelines(const std::vector<PipelineDescriptor>& pipelineDescriptors) noexcept;
+    bool prebuildPipelines(const std::vector<PipelineConfig>& pipelineConfigs) noexcept;
 
     std::optional<Pipeline> getPipeline(const std::string& pipelineName) const noexcept {
         auto it = _pipelines.find(pipelineName);

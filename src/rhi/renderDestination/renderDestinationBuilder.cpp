@@ -121,6 +121,44 @@ std::unique_ptr<RenderDestination> RenderDestinationBuilder::shadowSunOffscreen(
     return builder.setDepthAttachment(depthAttachment).build(commandManager, submitQueue);
 }
 
+std::unique_ptr<RenderDestination> RenderDestinationBuilder::oneTextureOffscreen(
+    const Device& device,
+    DescriptorRegistry& descriptorRegistry,
+    CommandManager& commandManager,
+    GPUQueue& submitQueue,
+    VkFormat colorFormat,
+    VkExtent2D extent,
+    uint32_t maxFramesInFlight,
+    bool addDepthAttachment
+) noexcept {
+    auto builder = RenderDestinationBuilder(device, descriptorRegistry, maxFramesInFlight);
+    ColorAttachmentCreateInfo colorAttachment = {
+        .name = "color",
+        .format = colorFormat,
+        .size = math::SizeUI(extent),
+        .imageUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}},
+    };
+    if (addDepthAttachment) {
+        ColorAttachmentCreateInfo depthAttachment = {
+            .name = "depth",
+            .format = VK_FORMAT_D32_SFLOAT,
+            .size = math::SizeUI(extent),
+            .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+            .clearValue = {.depthStencil = {.depth = 0.0f, .stencil = 0}},
+        };
+        return builder.addColorAttachment(colorAttachment)
+            .setDepthAttachment(depthAttachment)
+            .build(commandManager, submitQueue);
+    }
+    return builder.addColorAttachment(colorAttachment).build(commandManager, submitQueue);
+}
+
 RenderDestinationBuilder&
 RenderDestinationBuilder::addColorAttachment(const ColorAttachmentCreateInfo& createInfo) noexcept {
     _colorAttachments.push_back(createInfo);

@@ -1,13 +1,14 @@
 #pragma once
 
 #include "device.h"
-#include "vulkanCommon.h"
 #include "logger.h"
-#include <vector>
 #include "size.h"
 #include "vkUtils.h"
+#include "vulkanCommon.h"
+#include <vector>
 
 namespace vax::rhi {
+
 class Swapchain final {
   public:
     VkSwapchainKHR swapchain = VK_NULL_HANDLE;
@@ -29,7 +30,9 @@ class Swapchain final {
     Swapchain& operator=(Swapchain&& other) = delete;
 
     bool setup(VkPresentModeKHR presentMode);
+
     void cleanup();
+
     bool recreate() { return _recreate(_requestedPresentMode); }
 
   private:
@@ -51,4 +54,5 @@ class Swapchain final {
         VkPresentModeKHR requestedPresentMode, const std::vector<VkPresentModeKHR>& availablePresentModes
     );
 };
+
 } // namespace vax::rhi

@@ -2,7 +2,7 @@
 
 #include "logger.h"
 #include "reflectionProcessor.h"
-#include "shaderModuleDescriptor.h"
+#include "shaderModuleConfig.h"
 #include <optional>
 #include <slang-com-ptr.h>
 #include <slang.h>
@@ -48,7 +48,7 @@ class ShaderLibrary final {
 
     void endSession() noexcept;
 
-    std::optional<PipelineModule> loadPipelineModule(const ShaderModuleDescriptor& descriptor) noexcept;
+    std::optional<PipelineModule> loadPipelineModule(const ShaderModuleConfig& config) noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("ShaderLibrary");
