@@ -8,6 +8,7 @@
 #include "gpuQueue.h"
 #include "logger.h"
 #include "renderDestination.h"
+#include "renderDestinationConfig.h"
 #include "swapchain.h"
 #include "textureFactory.h"
 
@@ -34,51 +35,14 @@ class RenderDestinationBuilder final {
         VkClearValue clearValue;
     };
 
-    static std::unique_ptr<RenderDestination> defaultSwapchain(
+    static std::unique_ptr<RenderDestination> fromConfig(
         const Device& device,
         DescriptorRegistry& descriptorRegistry,
         CommandManager& commandManager,
         GPUQueue& submitQueue,
-        Swapchain& swapchain
-    ) noexcept;
-
-    static std::unique_ptr<RenderDestination> swapchainOverlay(
-        const Device& device,
-        DescriptorRegistry& descriptorRegistry,
-        CommandManager& commandManager,
-        GPUQueue& submitQueue,
-        Swapchain& swapchain,
-        VkAttachmentLoadOp loadOp
-    ) noexcept;
-
-    static std::unique_ptr<RenderDestination> editorOffscreen(
-        const Device& device,
-        DescriptorRegistry& descriptorRegistry,
-        CommandManager& commandManager,
-        GPUQueue& submitQueue,
-        VkFormat colorFormat,
-        VkExtent2D extent,
+        const RenderDestinationConfig& config,
+        Swapchain* swapchain,
         uint32_t maxFramesInFlight
-    ) noexcept;
-
-    static std::unique_ptr<RenderDestination> shadowSunOffscreen(
-        const Device& device,
-        DescriptorRegistry& descriptorRegistry,
-        CommandManager& commandManager,
-        GPUQueue& submitQueue,
-        VkExtent2D extent,
-        uint32_t maxFramesInFlight
-    ) noexcept;
-
-    static std::unique_ptr<RenderDestination> oneTextureOffscreen(
-        const Device& device,
-        DescriptorRegistry& descriptorRegistry,
-        CommandManager& commandManager,
-        GPUQueue& submitQueue,
-        VkFormat colorFormat,
-        VkExtent2D extent,
-        uint32_t maxFramesInFlight,
-        bool addDepthAttachment = false
     ) noexcept;
 
     explicit RenderDestinationBuilder(

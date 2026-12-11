@@ -13,11 +13,11 @@ bool VulkanWindow::setup(VkInstance instance, SDL_Window* window) noexcept {
 }
 
 bool VulkanWindow::createSwapchain(
-    const Device& device, uint32_t width, uint32_t height, VkPresentModeKHR presentMode
+    const Device& device, uint32_t width, uint32_t height, VkPresentModeKHR presentMode, const SwapchainConfig& config
 ) noexcept {
     auto size = math::SizeUI{width, height};
     _swapchain = std::make_unique<Swapchain>(device, _surface, size);
-    if (!_swapchain->setup(presentMode)) {
+    if (!_swapchain->setup(presentMode, config)) {
         _logger.error("Failed to create swapchain");
         return false;
     }

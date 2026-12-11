@@ -8,7 +8,8 @@
 using namespace vax;
 using namespace vax::gfx;
 
-bool EditorRenderer::setup() noexcept {
+bool EditorRenderer::setup(const RendererSetupContext& setupContext) noexcept {
+    _rendererSetupContext = setupContext;
     if (!_buildRenderTarget()) [[unlikely]] {
         return false;
     }
@@ -131,7 +132,9 @@ bool EditorRenderer::_buildRenderTarget() noexcept {
         *_vkEngine.get().queueManager,
         _maxFramesInFlight
     );
-    _renderTarget = renderTargetBuilder.buildForEditor(*_windowController.get().getWindow(0)->vkWindow()->swapchain());
+    _renderTarget = renderTargetBuilder.buildForEditor(
+        *_windowController.get().getWindow(0)->vkWindow()->swapchain(), _rendererSetupContext->pipelines
+    );
     if (!_renderTarget) [[unlikely]] {
         _logger.error("Failed to build render target!");
         return false;

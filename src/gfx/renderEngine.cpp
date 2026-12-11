@@ -1,8 +1,20 @@
 #include "renderEngine.h"
+#include "paths.h"
+#include "rendererConfigLoader.h"
 
 using namespace vax::gfx;
 
 bool RenderEngine::setup(editor::Editor* editor) noexcept {
+    auto rendererConfigLoader = RendererConfigLoader();
+    auto rendererSetupContext = rendererConfigLoader.loadConfig(RES_PATH("configs/editorRendererConfig.json"));
+    if (!rendererSetupContext) {
+        _logger.error("Failed to load renderer config");
+        return false;
+    }
+    if (!rendererSetupContext->rendererConfig.swapchainConfig) {
+        _logger.error("Swapchain config is not set");
+        return false;
+    }
     _vkEngine = std::make_unique<rhi::VulkanEngine>();
     if (!_vkEngine->createInstance()) {
         return false;
@@ -16,7 +28,13 @@ bool RenderEngine::setup(editor::Editor* editor) noexcept {
         if (!_vkEngine->setup(vkWindow->surface())) {
             return false;
         }
-        vkWindow->createSwapchain(*_vkEngine->device, mainWindow->width, mainWindow->height, VK_PRESENT_MODE_FIFO_KHR);
+        vkWindow->createSwapchain(
+            *_vkEngine->device,
+            mainWindow->width,
+            mainWindow->height,
+            VK_PRESENT_MODE_FIFO_KHR,
+            *rendererSetupContext->rendererConfig.swapchainConfig
+        );
         mainWindow->attachVkWindow(std::move(vkWindow));
     } else {
         if (!_vkEngine->setup(VK_NULL_HANDLE)) {
@@ -38,7 +56,7 @@ bool RenderEngine::setup(editor::Editor* editor) noexcept {
     _editorRenderer = std::make_unique<gfx::EditorRenderer>(
         *_vkEngine, *_resourceManager, editor->windowController(), editor->uiEngine()
     );
-    _editorRenderer->setup();
+    _editorRenderer->setup(*rendererSetupContext);
     _logger.success("Rendering engine setup complete!");
     return true;
 }

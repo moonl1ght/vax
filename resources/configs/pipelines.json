@@ -1,0 +1,250 @@
+{
+  "renderDestinations": {
+    "scene_offscreen": {
+      "colorAttachments": [
+        {
+          "name": "color",
+          "format": "bgra8_srgb",
+          "useSwapchainSize": true,
+          "loadOp": "clear",
+          "storeOp": "store",
+          "clearColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+          }
+        },
+        {
+          "name": "mask",
+          "format": "r32ui",
+          "useSwapchainSize": true,
+          "loadOp": "clear",
+          "storeOp": "store",
+          "clearColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+          }
+        }
+      ],
+      "depthAttachment": {
+        "format": "d32f",
+        "useSwapchainSize": true,
+        "loadOp": "clear",
+        "storeOp": "store",
+        "clearDepth": {
+          "depth": 0.0,
+          "stencil": 0
+        },
+        "singleDepthAttachment": true
+      }
+    },
+    "swapchain": {
+      "swapchainAttachment": {
+        "format": "bgra8_srgb",
+        "loadOp": "clear",
+        "storeOp": "store",
+        "clearColor": {
+          "r": 1.0,
+          "g": 1.0,
+          "b": 1.0,
+          "a": 1.0
+        }
+      },
+      "depthAttachment": {
+        "format": "d32f",
+        "useSwapchainSize": true,
+        "loadOp": "clear",
+        "storeOp": "store",
+        "clearDepth": {
+          "depth": 0.0,
+          "stencil": 0
+        },
+        "singleDepthAttachment": true
+      }
+    },
+    "swapchain_ui": {
+      "swapchainAttachment": {
+        "format": "bgra8_srgb",
+        "loadOp": "load",
+        "storeOp": "store",
+        "clearColor": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0,
+          "a": 1.0
+        }
+      }
+    },
+    "swapchain_ui_clear": {
+      "swapchainAttachment": {
+        "format": "bgra8_srgb",
+        "loadOp": "clear",
+        "storeOp": "store",
+        "clearColor": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0,
+          "a": 1.0
+        }
+      }
+    },
+    "shadow_sun": {
+      "depthAttachment": {
+        "format": "d32f",
+        "useSwapchainSize": true,
+        "loadOp": "clear",
+        "storeOp": "store",
+        "clearDepth": {
+          "depth": 0.0,
+          "stencil": 0
+        },
+        "singleDepthAttachment": true
+      }
+    }
+  },
+  "pipelines": {
+    "jfa_init": {
+      "type": "compute",
+      "shaderModuleConfig": {
+        "name": "compute/jfa",
+        "entryPoints": [
+          {
+            "name": "jfa_init",
+            "stage": "compute"
+          }
+        ]
+      }
+    },
+    "jfa_step": {
+      "type": "compute",
+      "shaderModuleConfig": {
+        "name": "compute/jfa",
+        "entryPoints": [
+          {
+            "name": "jfa_step",
+            "stage": "compute"
+          }
+        ]
+      }
+    },
+    "finalblend": {
+      "type": "graphics",
+      "renderDestinationName": "swapchain",
+      "shaderModuleConfig": {
+        "name": "finalblend",
+        "entryPoints": [
+          {
+            "name": "vertex_main",
+            "stage": "vertex"
+          },
+          {
+            "name": "fragment_main",
+            "stage": "fragment"
+          }
+        ]
+      },
+      "depthStencilState": {
+        "depthTestEnable": true,
+        "depthWriteEnable": false,
+        "depthCompareOp": "greaterOrEqual",
+        "depthBoundsTestEnable": false,
+        "stencilTestEnable": false
+      }
+    },
+    "finalblend_cam": {
+      "type": "graphics",
+      "renderDestinationName": "swapchain",
+      "shaderModuleConfig": {
+        "name": "finalblend",
+        "entryPoints": [
+          {
+            "name": "vertex_main",
+            "stage": "vertex"
+          },
+          {
+            "name": "fragment_cam_main",
+            "stage": "fragment"
+          }
+        ]
+      },
+      "depthStencilState": {
+        "depthTestEnable": true,
+        "depthWriteEnable": false,
+        "depthCompareOp": "greaterOrEqual",
+        "depthBoundsTestEnable": false,
+        "stencilTestEnable": false
+      }
+    },
+    "pbr": {
+      "type": "graphics",
+      "renderDestinationName": "scene_offscreen",
+      "shaderModuleConfig": {
+        "name": "fragments/pbr/pbr",
+        "entryPoints": [
+          {
+            "name": "vertex_main",
+            "stage": "vertex"
+          },
+          {
+            "name": "fragment_main",
+            "stage": "fragment"
+          }
+        ]
+      },
+      "depthStencilState": {
+        "depthTestEnable": true,
+        "depthWriteEnable": true,
+        "depthCompareOp": "greater",
+        "depthBoundsTestEnable": false,
+        "stencilTestEnable": false
+      }
+    },
+    "simple": {
+      "type": "graphics",
+      "renderDestinationName": "scene_offscreen",
+      "shaderModuleConfig": {
+        "name": "fragments/simple",
+        "entryPoints": [
+          {
+            "name": "vertex_main",
+            "stage": "vertex"
+          },
+          {
+            "name": "fragment_main",
+            "stage": "fragment"
+          }
+        ]
+      },
+      "depthStencilState": {
+        "depthTestEnable": true,
+        "depthWriteEnable": true,
+        "depthCompareOp": "greater",
+        "depthBoundsTestEnable": false,
+        "stencilTestEnable": false
+      }
+    },
+    "shadow": {
+      "type": "graphics",
+      "renderDestinationName": "shadow_sun",
+      "shaderModuleConfig": {
+        "name": "base",
+        "entryPoints": [
+          {
+            "name": "base_vertex_main",
+            "stage": "vertex"
+          }
+        ]
+      },
+      "depthStencilState": {
+        "depthTestEnable": true,
+        "depthWriteEnable": true,
+        "depthCompareOp": "greater",
+        "depthBoundsTestEnable": false,
+        "stencilTestEnable": false
+      }
+    }
+  }
+}

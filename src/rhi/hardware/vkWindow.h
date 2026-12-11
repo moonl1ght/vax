@@ -1,9 +1,11 @@
 #pragma once
 
+#include <SDL3/SDL.h>
+
 #include "logger.h"
 #include "swapchain.h"
+#include "swapchainConfig.h"
 #include "vulkanCommon.h"
-#include <SDL3/SDL.h>
 
 namespace vax::rhi {
 
@@ -20,7 +22,11 @@ class VulkanWindow {
     bool setup(VkInstance instance, SDL_Window* window) noexcept;
 
     bool createSwapchain(
-        const vax::rhi::Device& device, uint32_t width, uint32_t height, VkPresentModeKHR presentMode
+        const vax::rhi::Device& device,
+        uint32_t width,
+        uint32_t height,
+        VkPresentModeKHR presentMode,
+        const SwapchainConfig& config
     ) noexcept;
 
     void cleanup() noexcept;

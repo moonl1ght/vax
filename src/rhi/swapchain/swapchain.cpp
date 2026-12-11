@@ -3,8 +3,8 @@
 
 using namespace vax::rhi;
 
-bool Swapchain::setup(VkPresentModeKHR presentMode) {
-    if (!_createSwapchain(presentMode))
+bool Swapchain::setup(VkPresentModeKHR presentMode, const SwapchainConfig& config) {
+    if (!_createSwapchain(presentMode, config))
         return false;
     if (!_createImageViews())
         return false;
@@ -23,20 +23,42 @@ void Swapchain::cleanup() {
 bool Swapchain::_recreate(VkPresentModeKHR presentMode) {
     cleanup();
 
-    if (!setup(presentMode))
+    if (!setup(presentMode, _config))
         return false;
 
     return true;
 }
 
-VkSurfaceFormatKHR Swapchain::_chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats) {
+VkSurfaceFormatKHR Swapchain::_chooseSwapSurfaceFormat(
+    const std::vector<VkSurfaceFormatKHR>& availableFormats, const SwapchainConfig& config
+) {
+    bool found = false;
+    VkSurfaceFormatKHR result = availableFormats[0];
     for (const auto& availableFormat : availableFormats) {
-        if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
+        if (config.preferredFormat.vkFormat() == availableFormat.format &&
             availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
-            return availableFormat;
+            found = true;
+            result = availableFormat;
+            break;
         }
     }
-    return availableFormats[0];
+    if (found) {
+        return result;
+    }
+    for (const auto& availableFormat : availableFormats) {
+        if (config.fallbackFormat.vkFormat() == availableFormat.format &&
+            availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+            _logger.warning("Using fallback format ", config.fallbackFormat.vkFormat());
+            found = true;
+            result = availableFormat;
+            break;
+        }
+    }
+    if (!found) {
+        _logger.warning("Preferred format not found, using first available format");
+        return result;
+    }
+    return result;
 }
 
 VkExtent2D Swapchain::_chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities) {
@@ -75,13 +97,13 @@ VkPresentModeKHR Swapchain::_choosePresentMode(
     return VK_PRESENT_MODE_FIFO_KHR;
 }
 
-bool Swapchain::_createSwapchain(VkPresentModeKHR requestedPresentMode) {
+bool Swapchain::_createSwapchain(VkPresentModeKHR requestedPresentMode, const SwapchainConfig& config) {
     SwapChainSupportDetails swapChainSupport = querySwapChainSupport(_device.get().vkPhysicalDevice(), _surface);
 
     _requestedPresentMode = requestedPresentMode;
     presentMode = _choosePresentMode(requestedPresentMode, swapChainSupport.presentModes);
 
-    VkSurfaceFormatKHR surfaceFormat = _chooseSwapSurfaceFormat(swapChainSupport.formats);
+    VkSurfaceFormatKHR surfaceFormat = _chooseSwapSurfaceFormat(swapChainSupport.formats, config);
     VkExtent2D extent = _chooseSwapExtent(swapChainSupport.capabilities);
 
     uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;

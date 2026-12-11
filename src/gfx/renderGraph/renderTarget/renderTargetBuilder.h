@@ -4,9 +4,10 @@
 #include "descriptorRegistry.h"
 #include "device.h"
 #include "logger.h"
+#include "pipelineConfig.h"
 #include "queueManager.h"
+#include "renderTarget.h"
 #include "swapchain.h"
-#include <renderTarget.h>
 
 namespace vax::gfx {
 
@@ -32,7 +33,7 @@ class RenderTargetBuilder final {
     RenderTargetBuilder(RenderTargetBuilder&&) noexcept = delete;
     RenderTargetBuilder& operator=(RenderTargetBuilder&&) noexcept = delete;
 
-    std::unique_ptr<RenderTarget> buildForEditor(rhi::Swapchain& swapchain) noexcept;
+    std::unique_ptr<RenderTarget> buildForEditor(rhi::Swapchain& swapchain, const rhi::Pipelines& pipelines) noexcept;
 
     std::unique_ptr<RenderTarget> buildForSimulation(VkFormat imageFormat, VkExtent2D extent) noexcept;
 

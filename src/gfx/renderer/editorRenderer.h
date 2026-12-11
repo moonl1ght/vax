@@ -2,8 +2,8 @@
 
 #include "baseRenderer.h"
 #include "editorScene.h"
-#include "frameTime.h"
 #include "renderPassGraph.h"
+#include "rendererSetupContext.h"
 #include "windowController.h"
 
 namespace vax::gfx {
@@ -27,7 +27,7 @@ class EditorRenderer final : public gfx::BaseRenderer {
     EditorRenderer(EditorRenderer&&) = delete;
     EditorRenderer& operator=(EditorRenderer&&) = delete;
 
-    bool setup() noexcept;
+    bool setup(const RendererSetupContext& setupContext) noexcept;
 
     void update(scene::EditorScene* scene) noexcept;
 

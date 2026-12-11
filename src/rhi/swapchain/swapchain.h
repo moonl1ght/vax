@@ -1,11 +1,14 @@
 #pragma once
 
+#include <vector>
+
 #include "device.h"
 #include "logger.h"
+#include "pixelFormat.h"
 #include "size.h"
+#include "swapchainConfig.h"
 #include "vkUtils.h"
 #include "vulkanCommon.h"
-#include <vector>
 
 namespace vax::rhi {
 
@@ -29,7 +32,7 @@ class Swapchain final {
     Swapchain& operator=(const Swapchain& other) = delete;
     Swapchain& operator=(Swapchain&& other) = delete;
 
-    bool setup(VkPresentModeKHR presentMode);
+    bool setup(VkPresentModeKHR presentMode, const SwapchainConfig& config);
 
     void cleanup();
 
@@ -43,12 +46,19 @@ class Swapchain final {
     std::reference_wrapper<const vax::rhi::Device> _device;
     VkSurfaceKHR _surface = VK_NULL_HANDLE;
 
-    bool _createSwapchain(VkPresentModeKHR requestedPresentMode);
+    SwapchainConfig _config = SwapchainConfig{
+        .preferredFormat = PixelFormat{PixelFormat::Format::RGBA8_SRGB},
+        .fallbackFormat = PixelFormat{PixelFormat::Format::RGBA8_UNORM},
+    };
+
+    bool _createSwapchain(VkPresentModeKHR requestedPresentMode, const SwapchainConfig& config);
+
     bool _createImageViews();
 
     bool _recreate(VkPresentModeKHR presentMode);
 
-    VkSurfaceFormatKHR _chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats);
+    VkSurfaceFormatKHR
+    _chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats, const SwapchainConfig& config);
     VkExtent2D _chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities);
     VkPresentModeKHR _choosePresentMode(
         VkPresentModeKHR requestedPresentMode, const std::vector<VkPresentModeKHR>& availablePresentModes

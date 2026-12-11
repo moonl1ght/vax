@@ -60,11 +60,17 @@ struct RenderDestinationConfig {
         float g = 0.0f;
         float b = 0.0f;
         float a = 0.0f;
+
+        VkClearColorValue vkClearColorValue() const noexcept { return {.float32 = {r, g, b, a}}; }
     };
 
     struct ClearDepthValue final {
         float depth = 0.0f;
         uint8_t stencil = 0;
+
+        VkClearDepthStencilValue vkClearDepthStencilValue() const noexcept {
+            return {.depth = depth, .stencil = stencil};
+        }
     };
 
     struct ColorAttachment final {
@@ -75,7 +81,7 @@ struct RenderDestinationConfig {
         LoadOpperation loadOp;
         StoreOpperation storeOp;
         ClearColorValue clearColor;
-        bool swapchaingSize = true;
+        bool useSwapchainSize = true;
     };
 
     struct DepthAttachment final {
@@ -85,7 +91,7 @@ struct RenderDestinationConfig {
         LoadOpperation loadOp;
         StoreOpperation storeOp;
         ClearDepthValue clearDepth;
-        bool swapchaingSize = true;
+        bool useSwapchainSize = true;
         bool singleDepthAttachment = true; // if false it will create depth for each frame in flight
     };
 
@@ -137,7 +143,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     loadOp,
     storeOp,
     clearColor,
-    swapchaingSize
+    useSwapchainSize
 )
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     vax::rhi::RenderDestinationConfig::DepthAttachment,
@@ -147,7 +153,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     loadOp,
     storeOp,
     clearDepth,
-    swapchaingSize,
+    useSwapchainSize,
     singleDepthAttachment
 )
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(

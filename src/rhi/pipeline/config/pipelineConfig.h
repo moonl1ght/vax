@@ -91,14 +91,13 @@ struct PipelineConfigV2 final {
     };
 
     Type type = Type::GRAPHICS;
-    std::string name;
     ShaderModuleConfig shaderModuleConfig;
     std::optional<DepthStencilStateV2> depthStencilState;
     std::optional<std::string> renderDestinationName;
 };
 
 struct Pipelines final {
-    std::vector<PipelineConfigV2> pipelines;
+    std::unordered_map<std::string, PipelineConfigV2> pipelines;
     std::unordered_map<std::string, RenderDestinationConfig> renderDestinations;
 };
 
@@ -133,7 +132,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
 )
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    PipelineConfigV2, type, name, shaderModuleConfig, depthStencilState, renderDestinationName
+    PipelineConfigV2, type, shaderModuleConfig, depthStencilState, renderDestinationName
 )
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Pipelines, pipelines, renderDestinations)

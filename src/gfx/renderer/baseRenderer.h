@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "commandBuffer.h"
 #include "drawAssembler.h"
 #include "frameProfiler.h"
@@ -7,10 +9,11 @@
 #include "logger.h"
 #include "renderPassGraphBuilder.h"
 #include "renderTarget.h"
+#include "rendererSetupContext.h"
 #include "vkEngine.h"
-#include <cstdint>
 
 namespace vax::gfx {
+
 class BaseRenderer {
   public:
     BaseRenderer(
@@ -54,6 +57,8 @@ class BaseRenderer {
     const uint32_t _maxFramesInFlight;
     const uint32_t _uniformBufferStride;
 
+    std::optional<gfx::RendererSetupContext> _rendererSetupContext;
+
     std::reference_wrapper<rhi::VulkanEngine> _vkEngine;
     std::reference_wrapper<vax::rhi::ResourceManager> _resourceManager;
 
@@ -74,4 +79,5 @@ class BaseRenderer {
 
     bool _bindBindlessDescriptorSet(vax::rhi::CommandBuffer& commandBuffer) noexcept;
 };
+
 } // namespace vax::gfx

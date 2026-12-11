@@ -7,156 +7,61 @@
 using namespace vax::rhi;
 using namespace vax;
 
-std::unique_ptr<RenderDestination> RenderDestinationBuilder::defaultSwapchain(
+std::unique_ptr<RenderDestination> RenderDestinationBuilder::fromConfig(
     const Device& device,
     DescriptorRegistry& descriptorRegistry,
     CommandManager& commandManager,
     GPUQueue& submitQueue,
-    Swapchain& swapchain
-) noexcept {
-    auto builder = RenderDestinationBuilder(device, descriptorRegistry, 0);
-    SwapchainAttachmentCreateInfo swapchainColorAttachment = {
-        .swapchain = &swapchain,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {1.0f, 1.0f, 1.0f, 1.0f}}},
-    };
-    ColorAttachmentCreateInfo depthAttachment = {
-        .name = "depth",
-        .format = VK_FORMAT_D32_SFLOAT,
-        .size = math::SizeUI(swapchain.swapchainExtent),
-        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.depthStencil = {.depth = 0.0f, .stencil = 0}},
-    };
-    return builder.setSwapchainAttachment(swapchainColorAttachment)
-        .setDepthAttachment(depthAttachment)
-        .build(commandManager, submitQueue);
-}
-
-std::unique_ptr<RenderDestination> RenderDestinationBuilder::swapchainOverlay(
-    const Device& device,
-    DescriptorRegistry& descriptorRegistry,
-    CommandManager& commandManager,
-    GPUQueue& submitQueue,
-    Swapchain& swapchain,
-    VkAttachmentLoadOp loadOp
-) noexcept {
-    auto builder = RenderDestinationBuilder(device, descriptorRegistry, 0);
-    SwapchainAttachmentCreateInfo swapchainColorAttachment = {
-        .swapchain = &swapchain,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = loadOp,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
-    };
-    return builder.setSwapchainAttachment(swapchainColorAttachment).build(commandManager, submitQueue);
-}
-
-std::unique_ptr<RenderDestination> RenderDestinationBuilder::editorOffscreen(
-    const Device& device,
-    DescriptorRegistry& descriptorRegistry,
-    CommandManager& commandManager,
-    GPUQueue& submitQueue,
-    VkFormat colorFormat,
-    VkExtent2D extent,
+    const RenderDestinationConfig& config,
+    Swapchain* swapchain,
     uint32_t maxFramesInFlight
 ) noexcept {
     auto builder = RenderDestinationBuilder(device, descriptorRegistry, maxFramesInFlight);
-    ColorAttachmentCreateInfo colorAttachment = {
-        .name = "color",
-        .format = colorFormat,
-        .size = math::SizeUI(extent),
-        .imageUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}},
-    };
-    ColorAttachmentCreateInfo maskAttachment = {
-        .name = "mask",
-        .format = VK_FORMAT_R32_UINT,
-        .size = math::SizeUI(extent),
-        .imageUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.uint32 = {0, 0, 0, 0}}},
-    };
-    ColorAttachmentCreateInfo depthAttachment = {
-        .name = "depth",
-        .format = VK_FORMAT_D32_SFLOAT,
-        .size = math::SizeUI(extent),
-        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.depthStencil = {.depth = 0.0f, .stencil = 0}},
-    };
-    return builder.addColorAttachment(colorAttachment)
-        .addColorAttachment(maskAttachment)
-        .setDepthAttachment(depthAttachment)
-        .build(commandManager, submitQueue);
-}
-
-std::unique_ptr<RenderDestination> RenderDestinationBuilder::shadowSunOffscreen(
-    const Device& device,
-    DescriptorRegistry& descriptorRegistry,
-    CommandManager& commandManager,
-    GPUQueue& submitQueue,
-    VkExtent2D extent,
-    uint32_t maxFramesInFlight
-) noexcept {
-    auto builder = RenderDestinationBuilder(device, descriptorRegistry, maxFramesInFlight);
-    ColorAttachmentCreateInfo depthAttachment = {
-        .name = "depth",
-        .format = VK_FORMAT_D32_SFLOAT,
-        .size = math::SizeUI(extent),
-        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.depthStencil = {.depth = 0.0f, .stencil = 0}},
-    };
-    return builder.setDepthAttachment(depthAttachment).build(commandManager, submitQueue);
-}
-
-std::unique_ptr<RenderDestination> RenderDestinationBuilder::oneTextureOffscreen(
-    const Device& device,
-    DescriptorRegistry& descriptorRegistry,
-    CommandManager& commandManager,
-    GPUQueue& submitQueue,
-    VkFormat colorFormat,
-    VkExtent2D extent,
-    uint32_t maxFramesInFlight,
-    bool addDepthAttachment
-) noexcept {
-    auto builder = RenderDestinationBuilder(device, descriptorRegistry, maxFramesInFlight);
-    ColorAttachmentCreateInfo colorAttachment = {
-        .name = "color",
-        .format = colorFormat,
-        .size = math::SizeUI(extent),
-        .imageUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}},
-    };
-    if (addDepthAttachment) {
-        ColorAttachmentCreateInfo depthAttachment = {
-            .name = "depth",
-            .format = VK_FORMAT_D32_SFLOAT,
-            .size = math::SizeUI(extent),
-            .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-            .clearValue = {.depthStencil = {.depth = 0.0f, .stencil = 0}},
+    if (const auto& swapchainAttachment = config.swapchainAttachment) {
+        if (!swapchain) {
+            return nullptr;
+        }
+        SwapchainAttachmentCreateInfo swapchainColorAttachment = {
+            .swapchain = swapchain,
+            .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .loadOp = swapchainAttachment->loadOp.vkLoadOp(),
+            .storeOp = swapchainAttachment->storeOp.vkStoreOp(),
+            .clearValue = {.color = swapchainAttachment->clearColor.vkClearColorValue()},
         };
-        return builder.addColorAttachment(colorAttachment)
-            .setDepthAttachment(depthAttachment)
-            .build(commandManager, submitQueue);
+        builder.setSwapchainAttachment(swapchainColorAttachment);
     }
-    return builder.addColorAttachment(colorAttachment).build(commandManager, submitQueue);
+    for (const auto& colorAttachment : config.colorAttachments) {
+        math::SizeUI size = colorAttachment.useSwapchainSize
+                                ? math::SizeUI(swapchain->swapchainExtent)
+                                : math::SizeUI(colorAttachment.width, colorAttachment.height);
+        ColorAttachmentCreateInfo colorAttachmentCreateInfo = {
+            .name = colorAttachment.name,
+            .format = colorAttachment.format.vkFormat(),
+            .size = size,
+            .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .loadOp = colorAttachment.loadOp.vkLoadOp(),
+            .storeOp = colorAttachment.storeOp.vkStoreOp(),
+            .clearValue = {.color = colorAttachment.clearColor.vkClearColorValue()},
+        };
+        builder.addColorAttachment(colorAttachmentCreateInfo);
+    }
+    if (const auto& depthAttachment = config.depthAttachment) {
+        math::SizeUI size = depthAttachment->useSwapchainSize
+                                ? math::SizeUI(swapchain->swapchainExtent)
+                                : math::SizeUI(depthAttachment->width, depthAttachment->height);
+        ColorAttachmentCreateInfo depthAttachmentCreateInfo = {
+            .name = "depth",
+            .format = depthAttachment->format.vkFormat(),
+            .size = size,
+            .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            .loadOp = depthAttachment->loadOp.vkLoadOp(),
+            .storeOp = depthAttachment->storeOp.vkStoreOp(),
+            .clearValue = {.depthStencil = depthAttachment->clearDepth.vkClearDepthStencilValue()},
+        };
+        builder.setSingleDepthAttachment(depthAttachment->singleDepthAttachment)
+            .setDepthAttachment(depthAttachmentCreateInfo);
+    }
+    return builder.build(commandManager, submitQueue);
 }
 
 RenderDestinationBuilder&
@@ -178,10 +83,6 @@ RenderDestinationBuilder& RenderDestinationBuilder::setSingleDepthAttachment(boo
 
 RenderDestinationBuilder&
 RenderDestinationBuilder::setSwapchainAttachment(const SwapchainAttachmentCreateInfo& createInfo) noexcept {
-    if (!createInfo.swapchain) {
-        _logger.error("Swapchain is required!");
-        return *this;
-    }
     _swapchainAttachment = createInfo;
     return *this;
 }

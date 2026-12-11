@@ -1,0 +1,20 @@
+{
+    "swapchainConfig": {
+        "preferredFormat": "bgra8_srgb",
+        "fallbackFormat": "bgra8_unorm"
+    },
+    "pipelinesListPath": "pipelines.json",
+    "pipelineNames": [
+        "shadow",
+        "pbr",
+        "simple",
+        "jfa_init",
+        "jfa_step",
+        "finalblend",
+        "finalblend_cam"
+    ],
+    "uiRenderDestinations": [
+        "swapchain_ui",
+        "swapchain_ui_clear"
+    ]
+}

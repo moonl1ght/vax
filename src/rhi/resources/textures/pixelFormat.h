@@ -15,6 +15,7 @@ struct PixelFormat {
         RGBA16_SFLOAT,
         RG16_SFLOAT,
         R32_SFLOAT,
+        R32_UINT,
         D32_SFLOAT,
         D24_UNORM_S8
     };
@@ -37,6 +38,8 @@ struct PixelFormat {
             return VK_FORMAT_R16G16_SFLOAT;
         case Format::R32_SFLOAT:
             return VK_FORMAT_R32_SFLOAT;
+        case Format::R32_UINT:
+            return VK_FORMAT_R32_UINT;
         case Format::D32_SFLOAT:
             return VK_FORMAT_D32_SFLOAT;
         case Format::D24_UNORM_S8:
@@ -57,6 +60,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     {vax::rhi::PixelFormat::Format::RGBA16_SFLOAT, "rgba16f"},
     {vax::rhi::PixelFormat::Format::RG16_SFLOAT, "rg16f"},
     {vax::rhi::PixelFormat::Format::R32_SFLOAT, "r32f"},
+    {vax::rhi::PixelFormat::Format::R32_UINT, "r32ui"},
     {vax::rhi::PixelFormat::Format::D32_SFLOAT, "d32f"},
     {vax::rhi::PixelFormat::Format::D24_UNORM_S8, "d24s8"},
     }
