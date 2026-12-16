@@ -8,6 +8,15 @@ void KinematicsSystem::step(BodyStorage& bodyStorage, float deltaTime) noexcept 
     for (size_t i = 0; i < bodyStorage.getDynamicBodies().size(); ++i) {
         auto& body = bodyStorage.getDynamicBodies()[i];
         body.velocity += _gravity * deltaTime;
+        body.velocity *= std::exp(-body.linearDamping * deltaTime);
+
+        const bool slow = glm::length(body.velocity) < _restLinearVelocity &&
+                          glm::length(body.angularVelocity) < _restAngularVelocity;
+        body.restTimer = slow ? body.restTimer + deltaTime : 0.0f;
+        if (body.restTimer >= _restTime) {
+            body.velocity = glm::vec3(0.0f);
+            body.angularVelocity = glm::vec3(0.0f);
+        }
 
         body.previousPosition = body.position;
 
@@ -20,22 +29,26 @@ void KinematicsSystem::step(BodyStorage& bodyStorage, float deltaTime) noexcept 
             body.angularVelocity = body.orientation * (localOmega + deltaTime * invInertia * gyroscopicTorque);
         }
 
+        body.angularVelocity *= std::exp(-body.angularDamping * deltaTime);
+
         body.previousOrientation = body.orientation;
 
         const glm::vec3& omega = body.angularVelocity;
         const glm::quat omegaQuat(0.0f, omega.x, omega.y, omega.z);
         body.orientation = glm::normalize(body.orientation + 0.5f * deltaTime * (omegaQuat * body.orientation));
+
+        body.predictedPosition = body.position;
+        body.predictedOrientation = body.orientation;
     }
 }
 
-void KinematicsSystem::updateVelocities(BodyStorage& bodyStorage, float deltaTime) noexcept {
-    const float invDeltaTime = 1.0f / deltaTime;
+void KinematicsSystem::updateVelocities(BodyStorage& bodyStorage, float invDeltaTime) noexcept {
     for (size_t i = 0; i < bodyStorage.getDynamicBodies().size(); ++i) {
         auto& body = bodyStorage.getDynamicBodies()[i];
-        body.velocity = (body.position - body.previousPosition) * invDeltaTime;
+        body.velocity += (body.position - body.predictedPosition) * invDeltaTime;
 
-        const glm::quat dq = body.orientation * glm::conjugate(body.previousOrientation);
-        const glm::vec3 omega = 2.0f * glm::vec3(dq.x, dq.y, dq.z) * invDeltaTime;
-        body.angularVelocity = dq.w >= 0.0f ? omega : -omega;
+        const glm::quat dq = body.orientation * glm::conjugate(body.predictedOrientation);
+        const glm::vec3 deltaOmega = 2.0f * glm::vec3(dq.x, dq.y, dq.z) * invDeltaTime;
+        body.angularVelocity += dq.w >= 0.0f ? deltaOmega : -deltaOmega;
     }
 }

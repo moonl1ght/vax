@@ -16,8 +16,13 @@ struct PhysicsConfig final {
     int substeps = 8;
     int frequency = 120;
     float epsilon = 1e-6f;
+    float restLinearVelocity = 0.1f;
+    float restAngularVelocity = 0.3f;
+    float restTime = 0.5f;
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PhysicsConfig, gravity, substeps, frequency, epsilon);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(
+    PhysicsConfig, gravity, substeps, frequency, epsilon, restLinearVelocity, restAngularVelocity, restTime
+);
 
 } // namespace vax::physics

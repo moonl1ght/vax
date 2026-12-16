@@ -137,7 +137,7 @@
     "physicsBodies": {
         "static": {
             "invMass": 0,
-            "restitution": 0.5,
+            "restitution": 0.2,
             "staticFriction": 0.5,
             "dynamicFriction": 0.3,
             "isStatic": true
@@ -147,6 +147,8 @@
             "restitution": 0.1,
             "staticFriction": 0.5,
             "dynamicFriction": 0.3,
+            "linearDamping": 0.3,
+            "angularDamping": 0.3,
             "isStatic": false
         }
     },

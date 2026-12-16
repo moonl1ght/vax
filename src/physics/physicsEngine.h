@@ -36,6 +36,7 @@ class PhysicsEngine {
   private:
     float _dt = 0.0f;
     float _sdt = 0.0f;
+    float _invSdt = 0.0f;
 
     dev::Logger _logger = dev::Logger("PhysicsEngine");
 

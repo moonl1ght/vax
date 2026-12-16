@@ -7,8 +7,9 @@ bool PhysicsEngine::setup(const PhysicsConfig& config) noexcept {
     _config = config;
     _dt = 1.0f / config.frequency;
     _sdt = _dt / config.substeps;
+    _invSdt = 1.0f / _sdt;
     _collisionDetector = std::make_unique<CollisionDetector>(config.epsilon);
-    _kinematicsSystem = std::make_unique<KinematicsSystem>(config.gravity);
+    _kinematicsSystem = std::make_unique<KinematicsSystem>(config);
     _xpbdSolver = std::make_unique<XPBDSolver>(config.epsilon);
     return true;
 }
@@ -145,7 +146,7 @@ void PhysicsEngine::step() noexcept {
         _kinematicsSystem->step(_bodyStorage, _sdt);
         auto& contacts = _collisionDetector->detectCollisions(_bodyStorage);
         _xpbdSolver->solve(_bodyStorage, contacts, _sdt);
-        _kinematicsSystem->updateVelocities(_bodyStorage, _sdt);
+        _kinematicsSystem->updateVelocities(_bodyStorage, _invSdt);
         _xpbdSolver->solveVelocities(_bodyStorage, contacts, _kinematicsSystem->getGravity(), _sdt);
     }
     _profiler->endFrameZone("physics substeps");

@@ -12,6 +12,8 @@ struct PhysicsBodyConfig final {
     float restitution = 0.0f;
     float staticFriction = 0.0f;
     float dynamicFriction = 0.3f;
+    float linearDamping = 0.0f;
+    float angularDamping = 0.0f;
     bool isStatic = false;
 
     ecs::RigidBodyComponent getRigidBodyComponent() const {
@@ -20,6 +22,8 @@ struct PhysicsBodyConfig final {
             .restitution = restitution,
             .staticFriction = staticFriction,
             .dynamicFriction = dynamicFriction,
+            .linearDamping = linearDamping,
+            .angularDamping = angularDamping,
         };
     }
 
@@ -33,7 +37,7 @@ struct PhysicsBodyConfig final {
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    PhysicsBodyConfig, invMass, restitution, staticFriction, dynamicFriction, isStatic
+    PhysicsBodyConfig, invMass, restitution, staticFriction, dynamicFriction, linearDamping, angularDamping, isStatic
 )
 
 } // namespace vax::physics
