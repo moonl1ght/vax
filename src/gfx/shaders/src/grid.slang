@@ -2,15 +2,18 @@ module grid;
 
 import layout;
 #include "grid.h"
-
-// static const float2 gridPlane[6] = {
-//     float2(-1.0, -1.0), float2(1.0, -1.0), float2(1.0, 1.0), float2(1.0, 1.0), float2(-1.0, 1.0), float2(-1.0, -1.0)
-// };
+#include "shaderConstants.h"
 
 struct Output {
     float4 position : SV_Position;
     float3 nearPoint : TEXCOORD0;
     float3 farPoint : TEXCOORD1;
+};
+
+struct FragmentOutput {
+    float4 color : SV_Target0;
+    uint objectId : SV_Target1;
+    float depth : SV_Depth;
 };
 
 float3 unprojectPoint(GridPushConstants pushConstants, float x, float y, float z) {
@@ -55,17 +58,13 @@ Output vertex_main(uint vertexIndex: SV_VertexID, uniform GridPushConstants push
 }
 
 [shader("fragment")]
-float4 fragment_main(Output input, uniform GridPushConstants pushConstants)
-    : SV_Target {
+FragmentOutput fragment_main(Output input, uniform GridPushConstants pushConstants) {
     float t = -input.nearPoint.y / (input.farPoint.y - input.nearPoint.y);
 
     if (t <= 0.0)
         discard;
 
     float3 fragPos3D = input.nearPoint + t * (input.farPoint - input.nearPoint);
-
-    // FSOutput output;
-    // output.depth = computeDepth(fragPos3D);
 
     float4 color = (grid(fragPos3D, 1, 1) + grid(fragPos3D, 0.1, 10)) * 0.5;
 
@@ -77,29 +76,9 @@ float4 fragment_main(Output input, uniform GridPushConstants pushConstants)
     if (color.a <= 0.001)
         discard;
 
-    return color;
-    // return float4(0.0, 0.0, 1.0, 1.0);
+    FragmentOutput output;
+    output.color = color;
+    output.objectId = NO_ID;
+    output.depth = saturate(computeDepth(fragPos3D));
+    return output;
 }
-
-// [shader("fragment")]
-// float4 fragmentMain(VSOutput input, uniform GridPushConstants pushConstants) {
-//     float t = -input.nearPoint.y / (input.farPoint.y - input.nearPoint.y);
-
-//     if (t <= 0.0) discard;
-
-//     float3 fragPos3D = input.nearPoint + t * (input.farPoint - input.nearPoint);
-
-//     FSOutput output;
-//     output.depth = computeDepth(fragPos3D);
-
-//     float4 color = (grid(fragPos3D, 1.0) + grid(fragPos3D, 0.1)) * 0.5;
-
-//     float dist = length(fragPos3D - camera.cameraPosition.xyz);
-//     float fade = clamp(1.0 - dist / 100.0, 0.0, 1.0);
-//     color.a *= fade;
-
-//     if (color.a <= 0.001) discard;
-
-//     output.color = color;
-//     return output;
-// }

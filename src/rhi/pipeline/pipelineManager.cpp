@@ -93,7 +93,7 @@ bool PipelineManager::prebuildPipelines(const Pipelines& pipelines) noexcept {
             break;
         }
         case PipelineConfig::Type::GRAPHICS: {
-            GraphicsPipelineBuilder pipelineBuilder(_device.get());
+            GraphicsPipelineBuilder pipelineBuilder(_device.get(), pipelines);
             std::vector<ShaderModule> shaderModules;
             shaderModules.reserve(pipelineModule->functions.size());
             bool shaderModulesBuilt = true;

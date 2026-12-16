@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "pipelineBuilder.h"
 
 using namespace vax::rhi;
@@ -104,30 +106,44 @@ std::optional<VkPipeline> GraphicsPipelineBuilder::build(std::string name, VkPip
         .depthBoundsTestEnable = _depthStencilState.depthBoundsTestEnable,
         .stencilTestEnable = _depthStencilState.stencilTestEnable,
     };
-    VkPipelineColorBlendAttachmentState colorBlendAttachment{
-        .blendEnable = VK_FALSE,
-        .colorWriteMask =
-            VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
-    };
-
     std::vector<VkFormat> colorFormats;
     if (auto swapchainAttachment = _renderDestinationConfig.swapchainAttachment) {
-        colorFormats.push_back(swapchainAttachment->format.vkFormat());
+        auto it = _pipelines.get().attachments.swapchainAttachments.find(swapchainAttachment->name);
+        if (it == _pipelines.get().attachments.swapchainAttachments.end()) {
+            _logger.error("Swapchain attachment not found!");
+            return std::nullopt;
+        }
+        colorFormats.push_back(it->second.format.vkFormat());
     }
-    for (const auto& colorAttachment : _renderDestinationConfig.colorAttachments) {
-        colorFormats.push_back(colorAttachment.format.vkFormat());
+    for (const auto& colorAttachment : _renderDestinationConfig.attachments) {
+        auto it = _pipelines.get().attachments.colorAttachments.find(colorAttachment.name);
+        if (it == _pipelines.get().attachments.colorAttachments.end()) {
+            _logger.error("Color attachment not found!");
+            return std::nullopt;
+        }
+        colorFormats.push_back(it->second.format.vkFormat());
     }
-    const VkFormat depthFormat = _renderDestinationConfig.depthAttachment
-                                     ? _renderDestinationConfig.depthAttachment->format.vkFormat()
-                                     : VK_FORMAT_UNDEFINED;
-    std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments(colorFormats.size(), colorBlendAttachment);
+    VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+    if (const auto& depthAttachment = _renderDestinationConfig.depthAttachment) {
+        auto it = _pipelines.get().attachments.depthAttachments.find(depthAttachment->name);
+        if (it == _pipelines.get().attachments.depthAttachments.end()) {
+            _logger.error("Depth attachment not found!");
+            return std::nullopt;
+        }
+        depthFormat = it->second.format.vkFormat();
+    }
+    auto colorBlendAttachments = _buildColorBlendAttachments();
+    if (!colorBlendAttachments) {
+        _logger.error("Invalid color blend states for pipeline: ", name);
+        return std::nullopt;
+    }
 
     VkPipelineColorBlendStateCreateInfo colorBlending{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
         .logicOpEnable = VK_FALSE,
         .logicOp = VK_LOGIC_OP_COPY,
-        .attachmentCount = static_cast<uint32_t>(colorBlendAttachments.size()),
-        .pAttachments = colorBlendAttachments.data(),
+        .attachmentCount = static_cast<uint32_t>(colorBlendAttachments->size()),
+        .pAttachments = colorBlendAttachments->data(),
         .blendConstants = {0.0f, 0.0f, 0.0f, 0.0f},
     };
     std::array<VkDynamicState, 2> dynamicStates = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
@@ -196,4 +212,65 @@ void GraphicsPipelineBuilder::addShaderStage(
         .pName = name,
     };
     _shaderStages.push_back(shaderStageInfo);
+}
+
+std::optional<std::vector<VkPipelineColorBlendAttachmentState>>
+GraphicsPipelineBuilder::_buildColorBlendAttachments() const noexcept {
+    std::vector<VkPipelineColorBlendAttachmentState> blendAttachments;
+    blendAttachments.reserve(_renderDestinationConfig.attachments.size() + 1);
+    constexpr VkColorComponentFlags allComponents =
+        VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    struct ColotBlendAttachment final {
+        std::string name;
+        VkFormat format;
+    };
+    std::vector<ColotBlendAttachment> attachments;
+    if (const auto& swapchainAttachment = _renderDestinationConfig.swapchainAttachment) {
+        auto it = _pipelines.get().attachments.swapchainAttachments.find(swapchainAttachment->name);
+        if (it == _pipelines.get().attachments.swapchainAttachments.end()) {
+            _logger.error("Swapchain attachment not found!");
+            return std::nullopt;
+        }
+        attachments.push_back(
+            {swapchainAttachment->colorBlendStateName.value_or("default"), it->second.format.vkFormat()}
+        );
+    }
+    for (const auto& colorAttachment : _renderDestinationConfig.attachments) {
+        auto it = _pipelines.get().attachments.colorAttachments.find(colorAttachment.name);
+        if (it == _pipelines.get().attachments.colorAttachments.end()) {
+            _logger.error("Color attachment not found!");
+            return std::nullopt;
+        }
+        attachments.push_back({colorAttachment.colorBlendStateName.value_or("default"), it->second.format.vkFormat()});
+    }
+
+    for (const auto& attachment : attachments) {
+        VkPipelineColorBlendAttachmentState state{
+            .blendEnable = VK_FALSE,
+            .colorWriteMask = allComponents,
+        };
+        auto it = _pipelines.get().colorBlendStates.find(attachment.name);
+        if (it != _pipelines.get().colorBlendStates.end() && it->second.blendEnable) {
+            VkFormatProperties properties;
+            vkGetPhysicalDeviceFormatProperties(_device.get().vkPhysicalDevice(), attachment.format, &properties);
+            if (!(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT)) {
+                _logger.error("Color attachment '", attachment.name, "' format does not support blending");
+                return std::nullopt;
+            }
+            const auto& blend = it->second;
+            state = VkPipelineColorBlendAttachmentState{
+                .blendEnable = VK_TRUE,
+                .srcColorBlendFactor = blend.srcColorBlendFactor.vkBlendFactor(),
+                .dstColorBlendFactor = blend.dstColorBlendFactor.vkBlendFactor(),
+                .colorBlendOp = blend.colorBlendOp.vkBlendOp(),
+                .srcAlphaBlendFactor = blend.srcAlphaBlendFactor.vkBlendFactor(),
+                .dstAlphaBlendFactor = blend.dstAlphaBlendFactor.vkBlendFactor(),
+                .alphaBlendOp = blend.alphaBlendOp.vkBlendOp(),
+                .colorWriteMask = allComponents,
+            };
+        }
+        blendAttachments.push_back(state);
+    }
+
+    return blendAttachments;
 }

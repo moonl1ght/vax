@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <vector>
 #include <vulkan/vulkan_core.h>
 
@@ -58,8 +59,9 @@ class ComputePipelineBuilder final {
 
 class GraphicsPipelineBuilder final {
   public:
-    explicit GraphicsPipelineBuilder(const vax::rhi::Device& device) noexcept
-        : _device(device) {};
+    explicit GraphicsPipelineBuilder(const vax::rhi::Device& device, const vax::rhi::Pipelines& pipelines) noexcept
+        : _device(device)
+        , _pipelines(pipelines) {};
 
     std::optional<VkPipeline> build(std::string name, VkPipelineLayout pipelineLayout) noexcept;
 
@@ -79,10 +81,13 @@ class GraphicsPipelineBuilder final {
     dev::Logger _logger = dev::Logger("GraphicsPipelineBuilder");
 
     std::reference_wrapper<const vax::rhi::Device> _device;
+    std::reference_wrapper<const vax::rhi::Pipelines> _pipelines;
     std::vector<VkPipelineShaderStageCreateInfo> _shaderStages;
     VkPrimitiveTopology _topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     DepthStencilState _depthStencilState = {};
     RenderDestinationConfig _renderDestinationConfig = {};
+
+    std::optional<std::vector<VkPipelineColorBlendAttachmentState>> _buildColorBlendAttachments() const noexcept;
 };
 
 } // namespace vax::rhi

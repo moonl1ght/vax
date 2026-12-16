@@ -31,8 +31,6 @@ float4 fragment_main(float2 uv: TEXCOORD0, uniform FinalBlendPushConstants pushC
     uv.y = 1.0f - uv.y;
     float4 sceneColor = pushConstants.inputTexture.Sample(pushConstants.inputTextureSampler, uv);
 
-    float4 gridColor = pushConstants.inputGridTexture.Sample(pushConstants.inputTextureSampler, uv);
-
     uint width, height;
     pushConstants.inputJFATexture.GetDimensions(width, height);
 
@@ -71,7 +69,7 @@ float4 fragment_main(float2 uv: TEXCOORD0, uniform FinalBlendPushConstants pushC
         }
     }
 
-    return lerp(float4(gradient, 1.0f), gridColor, gridColor.a);
+    return lerp(float4(gradient, 1.0f), finalColor, sceneColor.a);
 }
 
 [shader("fragment")]

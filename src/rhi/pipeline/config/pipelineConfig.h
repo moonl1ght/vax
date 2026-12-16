@@ -5,6 +5,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "attachmentConfig.h"
+#include "colorBlendStateConfig.h"
 #include "jsonOptional.h"
 #include "renderDestinationConfig.h"
 #include "shaderModuleConfig.h"
@@ -72,6 +74,8 @@ struct PipelineConfig final {
 struct Pipelines final {
     std::unordered_map<std::string, PipelineConfig> pipelines;
     std::unordered_map<std::string, RenderDestinationConfig> renderDestinations;
+    std::unordered_map<std::string, ColorBlendStateConfig> colorBlendStates;
+    AttachmentConfig attachments;
 };
 
 NLOHMANN_JSON_SERIALIZE_ENUM(
@@ -108,6 +112,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
     PipelineConfig, type, shaderModuleConfig, depthStencilState, renderDestinationName
 )
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Pipelines, pipelines, renderDestinations)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Pipelines, pipelines, renderDestinations, colorBlendStates, attachments)
 
 } // namespace vax::rhi

@@ -2,6 +2,8 @@
 
 #include <optional>
 
+#include "attachmentConfig.h"
+#include "colorBlendStateConfig.h"
 #include "commandManager.h"
 #include "descriptorRegistry.h"
 #include "device.h"
@@ -41,6 +43,8 @@ class RenderDestinationBuilder final {
         CommandManager& commandManager,
         GPUQueue& submitQueue,
         const RenderDestinationConfig& config,
+        const std::unordered_map<std::string, ColorBlendStateConfig>& colorBlendStates,
+        const AttachmentConfig& attachments,
         Swapchain* swapchain,
         uint32_t maxFramesInFlight
     ) noexcept;

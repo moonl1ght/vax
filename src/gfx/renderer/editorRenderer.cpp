@@ -222,13 +222,11 @@ void EditorRenderer::_drawScene(
 
     PassNode::FrameTextureHandles frameTextures{};
     auto mainRenderDestination = _renderTarget->getRenderDestination("scene_offscreen");
-    auto gridRenderDestination = _renderTarget->getRenderDestination("one_texture_offscreen");
     if (_currentFrame < mainRenderDestination->getColorTextures("color").size()) {
         frameTextures.mainColor =
             mainRenderDestination->getColorTextures("color")[_currentFrame]->sampledShaderHandle();
         frameTextures.mainMask = mainRenderDestination->getColorTextures("mask")[_currentFrame]->sampledShaderHandle();
         frameTextures.mainDepth = mainRenderDestination->getDepthTextures()[0]->sampledShaderHandle();
-        frameTextures.grid = gridRenderDestination->getColorTextures("color")[_currentFrame]->sampledShaderHandle();
     }
 
     gfx::SceneDrawData::VkContext vkContext{

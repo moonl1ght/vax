@@ -13,52 +13,65 @@ std::unique_ptr<RenderDestination> RenderDestinationBuilder::fromConfig(
     CommandManager& commandManager,
     GPUQueue& submitQueue,
     const RenderDestinationConfig& config,
+    const std::unordered_map<std::string, ColorBlendStateConfig>& colorBlendStates,
+    const AttachmentConfig& attachments,
     Swapchain* swapchain,
     uint32_t maxFramesInFlight
 ) noexcept {
+    auto logger = dev::Logger("RenderDestinationBuilder");
     auto builder = RenderDestinationBuilder(device, descriptorRegistry, maxFramesInFlight);
     if (const auto& swapchainAttachment = config.swapchainAttachment) {
-        if (!swapchain) {
+        auto it = attachments.swapchainAttachments.find(swapchainAttachment->name);
+        if (it == attachments.swapchainAttachments.end() || !swapchain) {
+            logger.error("Swapchain attachment not found!");
             return nullptr;
         }
         SwapchainAttachmentCreateInfo swapchainColorAttachment = {
             .swapchain = swapchain,
             .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            .loadOp = swapchainAttachment->loadOp.vkLoadOp(),
-            .storeOp = swapchainAttachment->storeOp.vkStoreOp(),
-            .clearValue = {.color = swapchainAttachment->clearColor.vkClearColorValue()},
+            .loadOp = it->second.loadOp.vkLoadOp(),
+            .storeOp = it->second.storeOp.vkStoreOp(),
+            .clearValue = {.color = it->second.clearColor.vkClearColorValue()},
         };
         builder.setSwapchainAttachment(swapchainColorAttachment);
     }
-    for (const auto& colorAttachment : config.colorAttachments) {
-        math::SizeUI size = colorAttachment.useSwapchainSize
-                                ? math::SizeUI(swapchain->swapchainExtent)
-                                : math::SizeUI(colorAttachment.width, colorAttachment.height);
+    for (const auto& colorAttachment : config.attachments) {
+        auto it = attachments.colorAttachments.find(colorAttachment.name);
+        if (it == attachments.colorAttachments.end()) {
+            logger.error("Color attachment not found!");
+            continue;
+        }
+        math::SizeUI size = it->second.useSwapchainSize ? math::SizeUI(swapchain->swapchainExtent)
+                                                        : math::SizeUI(it->second.width, it->second.height);
         ColorAttachmentCreateInfo colorAttachmentCreateInfo = {
             .name = colorAttachment.name,
-            .format = colorAttachment.format.vkFormat(),
+            .format = it->second.format.vkFormat(),
             .size = size,
             .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            .loadOp = colorAttachment.loadOp.vkLoadOp(),
-            .storeOp = colorAttachment.storeOp.vkStoreOp(),
-            .clearValue = {.color = colorAttachment.clearColor.vkClearColorValue()},
+            .loadOp = it->second.loadOp.vkLoadOp(),
+            .storeOp = it->second.storeOp.vkStoreOp(),
+            .clearValue = {.color = it->second.clearColor.vkClearColorValue()},
         };
         builder.addColorAttachment(colorAttachmentCreateInfo);
     }
     if (const auto& depthAttachment = config.depthAttachment) {
-        math::SizeUI size = depthAttachment->useSwapchainSize
-                                ? math::SizeUI(swapchain->swapchainExtent)
-                                : math::SizeUI(depthAttachment->width, depthAttachment->height);
+        auto it = attachments.depthAttachments.find(depthAttachment->name);
+        if (it == attachments.depthAttachments.end()) {
+            logger.error("Depth attachment not found!");
+            return nullptr;
+        }
+        math::SizeUI size = it->second.useSwapchainSize ? math::SizeUI(swapchain->swapchainExtent)
+                                                        : math::SizeUI(it->second.width, it->second.height);
         ColorAttachmentCreateInfo depthAttachmentCreateInfo = {
-            .name = "depth",
-            .format = depthAttachment->format.vkFormat(),
+            .name = depthAttachment->name,
+            .format = it->second.format.vkFormat(),
             .size = size,
             .imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-            .loadOp = depthAttachment->loadOp.vkLoadOp(),
-            .storeOp = depthAttachment->storeOp.vkStoreOp(),
-            .clearValue = {.depthStencil = depthAttachment->clearDepth.vkClearDepthStencilValue()},
+            .loadOp = it->second.loadOp.vkLoadOp(),
+            .storeOp = it->second.storeOp.vkStoreOp(),
+            .clearValue = {.depthStencil = it->second.clearDepth.vkClearDepthStencilValue()},
         };
-        builder.setSingleDepthAttachment(depthAttachment->singleDepthAttachment)
+        builder.setSingleDepthAttachment(it->second.singleDepthAttachment)
             .setDepthAttachment(depthAttachmentCreateInfo);
     }
     return builder.build(commandManager, submitQueue);

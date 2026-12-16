@@ -18,6 +18,8 @@ RenderTargetBuilder::buildForEditor(Swapchain& swapchain, const Pipelines& pipel
             _commandManager.get(),
             queue,
             config,
+            pipelines.colorBlendStates,
+            pipelines.attachments,
             &swapchain,
             _maxFramesInFlight
         );

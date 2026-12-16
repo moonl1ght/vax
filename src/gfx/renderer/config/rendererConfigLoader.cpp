@@ -61,6 +61,8 @@ std::optional<rhi::Pipelines>
 RendererConfigLoader::_selectPipelines(const rhi::Pipelines& library, const RendererConfig& rendererConfig) const {
     rhi::Pipelines selected;
     std::unordered_set<std::string> selectedNames;
+    selected.colorBlendStates = library.colorBlendStates;
+    selected.attachments = library.attachments;
     bool valid = true;
 
     for (const auto& name : rendererConfig.pipelineNames) {
