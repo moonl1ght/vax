@@ -1,4 +1,7 @@
 #include "contactConstraintDetector.h"
+#include "convexBox.h"
+#include "convexContact.h"
+#include "convexCylinder.h"
 
 using namespace vax;
 using namespace vax::physics;
@@ -261,6 +264,215 @@ std::optional<ContactConstraint> ContactConstraintDetector::boxToBox(
         .staticFriction = _combineFriction(first.material.staticFriction, second.material.staticFriction),
         .dynamicFriction = _combineFriction(first.material.dynamicFriction, second.material.dynamicFriction),
         .restitution = _combineRestitution(first.material.restitution, second.material.restitution),
+        .normalVelocityBefore = 0.0f,
+    };
+}
+
+std::optional<ContactConstraint> ContactConstraintDetector::cylinderToCylinder(
+    std::pair<ContactConstraint::CylinderBody, ContactConstraint::CylinderBody> bodies,
+    std::optional<StaticBodyIndex> staticBodyIndex
+) noexcept {
+    auto [first, second] = bodies;
+    const auto contact = ConvexContactD::findContact(
+        ConvexCylinderd(glm::dvec3(0.0), first.shape.orientation, first.shape.shape.radius, first.shape.shape.height),
+        ConvexCylinderd(
+            glm::dvec3(second.position) - glm::dvec3(first.position),
+            second.shape.orientation,
+            second.shape.shape.radius,
+            second.shape.shape.height
+        )
+    );
+    if (!contact) {
+        return std::nullopt;
+    }
+
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
+        .index = first.index,
+        .localPoint = contact->pointOnFirst,
+    };
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
+        .index = second.index,
+        .localPoint = static_cast<glm::vec3>(contact->pointOnSecond) - (second.position - first.position),
+    };
+
+    return ContactConstraint{
+        .bodies = {firstBodyConstraint, secondBodyConstraint},
+        .staticBodyIndex = static_cast<uint32_t>(staticBodyIndex.value_or(StaticBodyIndex::None)),
+        .normalFromFirstToSecond = contact->normal,
+        .penetrationDepth = static_cast<float>(contact->depth),
+        .staticFriction = _combineFriction(first.material.staticFriction, second.material.staticFriction),
+        .dynamicFriction = _combineFriction(first.material.dynamicFriction, second.material.dynamicFriction),
+        .restitution = _combineRestitution(first.material.restitution, second.material.restitution),
+        .normalVelocityBefore = 0.0f,
+    };
+}
+
+std::optional<ContactConstraint> ContactConstraintDetector::cylinderToBox(
+    std::pair<ContactConstraint::CylinderBody, ContactConstraint::BoxBody> bodies,
+    std::optional<StaticBodyIndex> staticBodyIndex
+) noexcept {
+    auto [cylinder, box] = bodies;
+    const auto contact = ConvexContactD::findContact(
+        ConvexCylinderd(
+            glm::dvec3(0.0), cylinder.shape.orientation, cylinder.shape.shape.radius, cylinder.shape.shape.height
+        ),
+        ConvexBoxd(
+            glm::dvec3(box.position) - glm::dvec3(cylinder.position), box.shape.orientation, box.shape.shape.size
+        )
+    );
+    if (!contact) {
+        return std::nullopt;
+    }
+
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
+        .index = cylinder.index,
+        .localPoint = contact->pointOnFirst,
+    };
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
+        .index = box.index,
+        .localPoint = static_cast<glm::vec3>(contact->pointOnSecond) - (box.position - cylinder.position),
+    };
+
+    return ContactConstraint{
+        .bodies = {firstBodyConstraint, secondBodyConstraint},
+        .staticBodyIndex = static_cast<uint32_t>(staticBodyIndex.value_or(StaticBodyIndex::None)),
+        .normalFromFirstToSecond = contact->normal,
+        .penetrationDepth = static_cast<float>(contact->depth),
+        .staticFriction = _combineFriction(cylinder.material.staticFriction, box.material.staticFriction),
+        .dynamicFriction = _combineFriction(cylinder.material.dynamicFriction, box.material.dynamicFriction),
+        .restitution = _combineRestitution(cylinder.material.restitution, box.material.restitution),
+        .normalVelocityBefore = 0.0f,
+    };
+}
+
+std::optional<ContactConstraint> ContactConstraintDetector::cylinderToPlane(
+    std::pair<ContactConstraint::CylinderBody, ContactConstraint::PlaneBody> bodies
+) noexcept {
+    auto [cylinder, plane] = bodies;
+    const glm::vec3 planeNormal = glm::normalize(plane.shape.orientation * plane.shape.shape.normal);
+    const float planeOffset = plane.shape.shape.distance + glm::dot(planeNormal, plane.position);
+    const float centerDistance = glm::dot(planeNormal, cylinder.position) - planeOffset;
+    const glm::vec3 normal = -planeNormal;
+
+    const glm::vec3 axis = cylinder.shape.orientation * glm::vec3(0.0f, 1.0f, 0.0f);
+    const glm::vec3 halfAxis = axis * (cylinder.shape.shape.height * 0.5f);
+
+    glm::vec3 down = normal - axis * glm::dot(normal, axis);
+    const float downLength = glm::length(down);
+    if (downLength > _epsilon) {
+        down /= downLength;
+    } else {
+        const glm::vec3 other = std::abs(axis.x) < 0.5f ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+        down = glm::normalize(glm::cross(axis, other));
+    }
+    const glm::vec3 side = glm::cross(axis, down);
+
+    glm::vec3 weightedSum(0.0f);
+    float weightSum = 0.0f;
+    float maxDepth = 0.0f;
+    for (const glm::vec3& capCenter : {halfAxis, -halfAxis}) {
+        for (const glm::vec3& direction : {down, side, -down, -side}) {
+            const glm::vec3 rimPoint = capCenter + direction * cylinder.shape.shape.radius;
+            const float depth = -(centerDistance + glm::dot(planeNormal, rimPoint));
+            if (depth <= 0.0f) {
+                continue;
+            }
+            weightedSum += rimPoint * depth;
+            weightSum += depth;
+            maxDepth = std::max(maxDepth, depth);
+        }
+    }
+    if (weightSum <= 0.0f) {
+        return std::nullopt;
+    }
+
+    const glm::vec3 center = weightedSum / weightSum;
+    const glm::vec3 contactPointOnPlane = center - planeNormal * (centerDistance + glm::dot(planeNormal, center));
+    const glm::vec3 contactPointOnCylinder = contactPointOnPlane + normal * maxDepth;
+
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
+        .index = cylinder.index,
+        .localPoint = contactPointOnCylinder,
+    };
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
+        .index = plane.index,
+        .localPoint = contactPointOnPlane + (cylinder.position - plane.position),
+    };
+
+    return ContactConstraint{
+        .bodies = {firstBodyConstraint, secondBodyConstraint},
+        .staticBodyIndex = static_cast<uint32_t>(StaticBodyIndex::Second),
+        .normalFromFirstToSecond = normal,
+        .penetrationDepth = maxDepth,
+        .staticFriction = _combineFriction(cylinder.material.staticFriction, plane.material.staticFriction),
+        .dynamicFriction = _combineFriction(cylinder.material.dynamicFriction, plane.material.dynamicFriction),
+        .restitution = _combineRestitution(cylinder.material.restitution, plane.material.restitution),
+        .normalVelocityBefore = 0.0f,
+    };
+}
+
+std::optional<ContactConstraint> ContactConstraintDetector::cylinderToSphere(
+    std::pair<ContactConstraint::CylinderBody, ContactConstraint::SphereBody> bodies,
+    std::optional<StaticBodyIndex> staticBodyIndex
+) noexcept {
+    auto [cylinder, sphere] = bodies;
+    const float radius = cylinder.shape.shape.radius;
+    const float halfHeight = cylinder.shape.shape.height * 0.5f;
+    const glm::vec3 local = glm::conjugate(cylinder.shape.orientation) * (sphere.position - cylinder.position);
+    const float radialLength = std::sqrt(local.x * local.x + local.z * local.z);
+    const glm::vec3 radialDirection = radialLength > _epsilon
+                                          ? glm::vec3(local.x / radialLength, 0.0f, local.z / radialLength)
+                                          : glm::vec3(1.0f, 0.0f, 0.0f);
+
+    glm::vec3 closest;
+    glm::vec3 localNormal;
+    float distance;
+
+    if (radialLength > radius || std::abs(local.y) > halfHeight) {
+        closest = radialDirection * std::min(radialLength, radius);
+        closest.y = std::clamp(local.y, -halfHeight, halfHeight);
+        const glm::vec3 delta = local - closest;
+        const float distanceSquared = glm::dot(delta, delta);
+        if (distanceSquared >= sphere.shape.radius * sphere.shape.radius) [[likely]] {
+            return std::nullopt;
+        }
+        distance = std::sqrt(distanceSquared);
+        localNormal = distance > _epsilon ? delta / distance : glm::vec3(0.0f, local.y >= 0.0f ? 1.0f : -1.0f, 0.0f);
+    } else {
+        const float toSide = radius - radialLength;
+        const float toCap = halfHeight - std::abs(local.y);
+        closest = local;
+        if (toCap < toSide) {
+            localNormal = glm::vec3(0.0f, local.y >= 0.0f ? 1.0f : -1.0f, 0.0f);
+            closest.y = localNormal.y * halfHeight;
+            distance = -toCap;
+        } else {
+            localNormal = radialDirection;
+            closest = radialDirection * radius;
+            closest.y = local.y;
+            distance = -toSide;
+        }
+    }
+
+    const glm::vec3 normal = cylinder.shape.orientation * localNormal;
+
+    ContactConstraint::BodyConstraint firstBodyConstraint = {
+        .index = cylinder.index,
+        .localPoint = cylinder.shape.orientation * closest,
+    };
+    ContactConstraint::BodyConstraint secondBodyConstraint = {
+        .index = sphere.index,
+        .localPoint = -normal * sphere.shape.radius,
+    };
+
+    return ContactConstraint{
+        .bodies = {firstBodyConstraint, secondBodyConstraint},
+        .staticBodyIndex = static_cast<uint32_t>(staticBodyIndex.value_or(StaticBodyIndex::None)),
+        .normalFromFirstToSecond = normal,
+        .penetrationDepth = sphere.shape.radius - distance,
+        .staticFriction = _combineFriction(cylinder.material.staticFriction, sphere.material.staticFriction),
+        .dynamicFriction = _combineFriction(cylinder.material.dynamicFriction, sphere.material.dynamicFriction),
+        .restitution = _combineRestitution(cylinder.material.restitution, sphere.material.restitution),
         .normalVelocityBefore = 0.0f,
     };
 }

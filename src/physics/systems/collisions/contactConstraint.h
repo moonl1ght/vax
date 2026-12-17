@@ -29,9 +29,16 @@ struct ContactConstraint final {
         physics::BoxShape shape;
     };
 
+    struct CylinderShapeWrapper final {
+        glm::quat orientation;
+        glm::vec3 position;
+        physics::CylinderShape shape;
+    };
+
     using SphereBody = Body<SphereShape>;
     using PlaneBody = Body<PlaneShapeWrapper>;
     using BoxBody = Body<BoxShapeWrapper>;
+    using CylinderBody = Body<CylinderShapeWrapper>;
 
     struct BodyConstraint final {
         uint32_t index;

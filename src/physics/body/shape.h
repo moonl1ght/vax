@@ -54,6 +54,15 @@ struct BoxShape final {
     }
 };
 
+struct CylinderShape final {
+    float radius;
+    float height;
+
+    static CylinderShape fromCylinderCollider(const ecs::CylinderColliderComponent& cylinderCollider) noexcept {
+        return CylinderShape{.radius = cylinderCollider.radius, .height = cylinderCollider.height};
+    }
+};
+
 template <typename T> class ShapeArray final {
   public:
     ShapeArray() = default;
@@ -86,8 +95,9 @@ template <typename T> class ShapeArray final {
     std::vector<uint32_t> _bodyIndices = {};
 };
 
-typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<PlaneShape>, ShapeArray<BoxShape>> StaticShapeSet;
+typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<PlaneShape>, ShapeArray<BoxShape>, ShapeArray<CylinderShape>>
+    StaticShapeSet;
 
-typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<BoxShape>> DynamicShapeSet;
+typedef std::tuple<ShapeArray<SphereShape>, ShapeArray<BoxShape>, ShapeArray<CylinderShape>> DynamicShapeSet;
 
 } // namespace vax::physics

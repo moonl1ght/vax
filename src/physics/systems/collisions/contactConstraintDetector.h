@@ -40,6 +40,24 @@ class ContactConstraintDetector final {
         std::optional<StaticBodyIndex> staticBodyIndex
     ) noexcept;
 
+    std::optional<ContactConstraint> cylinderToCylinder(
+        std::pair<ContactConstraint::CylinderBody, ContactConstraint::CylinderBody> bodies,
+        std::optional<StaticBodyIndex> staticBodyIndex
+    ) noexcept;
+
+    std::optional<ContactConstraint> cylinderToBox(
+        std::pair<ContactConstraint::CylinderBody, ContactConstraint::BoxBody> bodies,
+        std::optional<StaticBodyIndex> staticBodyIndex
+    ) noexcept;
+
+    std::optional<ContactConstraint>
+    cylinderToPlane(std::pair<ContactConstraint::CylinderBody, ContactConstraint::PlaneBody> bodies) noexcept;
+
+    std::optional<ContactConstraint> cylinderToSphere(
+        std::pair<ContactConstraint::CylinderBody, ContactConstraint::SphereBody> bodies,
+        std::optional<StaticBodyIndex> staticBodyIndex
+    ) noexcept;
+
   private:
     float _epsilon;
 };

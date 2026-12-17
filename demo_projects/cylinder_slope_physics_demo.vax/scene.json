@@ -107,8 +107,8 @@
             "id": "slope",
             "type": "environment",
             "prefabId": "slope",
-            "colliderType": "plane",
-            "colliderId": "ground",
+            "colliderType": "box",
+            "colliderId": "slope",
             "physicsBodyId": "static",
             "instanceConfigs": [
                 {
@@ -137,7 +137,7 @@
             "id": "ground",
             "type": "environment",
             "prefabId": "ground",
-            "colliderType": "plane",
+            "colliderType": "box",
             "colliderId": "ground",
             "physicsBodyId": "static",
             "instanceConfigs": [
@@ -213,16 +213,20 @@
         }
     },
     "colliders": {
-        "boxes": {},
-        "spheres": {},
-        "planes": {
+        "boxes": {
+            "slope": {
+                "sizeX": 8.0,
+                "sizeY": 0.2,
+                "sizeZ": 4.0
+            },
             "ground": {
-                "normalX": 0,
-                "normalY": 1,
-                "normalZ": 0,
-                "distance": 0.1
+                "sizeX": 24.0,
+                "sizeY": 0.2,
+                "sizeZ": 4.0
             }
         },
+        "spheres": {},
+        "planes": {},
         "cylinders": {
             "cylinder": {
                 "radius": 0.5,

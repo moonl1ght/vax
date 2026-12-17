@@ -91,6 +91,29 @@ void PhysicsEngine::_loadPhysics() noexcept {
         }
     );
 
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::RigidBodyComponent, ecs::CylinderColliderComponent>(
+        [&](ecs::Entity entity,
+            ecs::TransformComponent& transformComponent,
+            ecs::RigidBodyComponent& rigidBodyComponent,
+            ecs::CylinderColliderComponent& cylinderColliderComponent) {
+            if (_world->hasComponent<ecs::StaticRigidBodyComponent>(entity)) [[unlikely]] {
+                return;
+            }
+            DynamicBody dynamicBody =
+                DynamicBody::fromTransformAndRigidBody(entity, transformComponent, rigidBodyComponent);
+            const float radiusSquared = cylinderColliderComponent.radius * cylinderColliderComponent.radius;
+            const float heightSquared = cylinderColliderComponent.height * cylinderColliderComponent.height;
+            const float invInertiaAcross = 12.0f * rigidBodyComponent.invMass / (3.0f * radiusSquared + heightSquared);
+            const float invInertiaAlong = 2.0f * rigidBodyComponent.invMass / radiusSquared;
+            dynamicBody.invInertiaLocal = glm::vec3(invInertiaAcross, invInertiaAlong, invInertiaAcross);
+            _bodyStorage.addDynamicShape(
+                CylinderShape::fromCylinderCollider(cylinderColliderComponent),
+                Material::fromRigidBody(rigidBodyComponent),
+                dynamicBody
+            );
+        }
+    );
+
     _world->eachComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::SphereColliderComponent>(
         [&](ecs::Entity entity,
             ecs::TransformComponent& transformComponent,
@@ -124,6 +147,19 @@ void PhysicsEngine::_loadPhysics() noexcept {
             ecs::BoxColliderComponent& boxColliderComponent) {
             _bodyStorage.addStaticShape(
                 BoxShape::fromBoxCollider(boxColliderComponent),
+                Material::fromStaticRigidBody(staticRigidBodyComponent),
+                StaticBody::fromTransform(entity, transformComponent)
+            );
+        }
+    );
+
+    _world->eachComponentEntity<ecs::TransformComponent, ecs::StaticRigidBodyComponent, ecs::CylinderColliderComponent>(
+        [&](ecs::Entity entity,
+            ecs::TransformComponent& transformComponent,
+            ecs::StaticRigidBodyComponent& staticRigidBodyComponent,
+            ecs::CylinderColliderComponent& cylinderColliderComponent) {
+            _bodyStorage.addStaticShape(
+                CylinderShape::fromCylinderCollider(cylinderColliderComponent),
                 Material::fromStaticRigidBody(staticRigidBodyComponent),
                 StaticBody::fromTransform(entity, transformComponent)
             );

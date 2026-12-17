@@ -72,6 +72,21 @@ void CollisionDetector::buildDynamicAABB(const BodyStorage& bodyStorage, float d
         aabb.max += glm::max(delta, glm::vec3(0.0f));
         _dynamicBoxAABBs.push_back(aabb);
     }
+
+    const auto& cylinders = std::get<ShapeArray<CylinderShape>>(bodyStorage.getDynamicShapeSet());
+    const auto cylinderShapes = cylinders.getShapes();
+    const auto cylinderBodyIndices = cylinders.getBodyIndices();
+
+    _dynamicCylinderAABBs.clear();
+    _dynamicCylinderAABBs.reserve(cylinders.size());
+    for (size_t i = 0; i < cylinders.size(); ++i) {
+        const auto& body = bodies[cylinderBodyIndices[i]];
+        AABB aabb = AABB::cylinder(body.position, body.orientation, cylinderShapes[i].radius, cylinderShapes[i].height);
+        const glm::vec3 delta = body.velocity * dt;
+        aabb.min += glm::min(delta, glm::vec3(0.0f));
+        aabb.max += glm::max(delta, glm::vec3(0.0f));
+        _dynamicCylinderAABBs.push_back(aabb);
+    }
 }
 
 void CollisionDetector::buildStaticAABB(const BodyStorage& bodyStorage) noexcept {
@@ -102,24 +117,47 @@ void CollisionDetector::buildStaticAABB(const BodyStorage& bodyStorage) noexcept
         const auto& body = bodies[boxes.getBodyIndices()[i]];
         _staticBoxAABBs.push_back(AABB::box(body.position, body.orientation, box.size));
     }
+
+    const auto& cylinders = std::get<ShapeArray<CylinderShape>>(shapeSet);
+    _staticCylinderAABBs.clear();
+    _staticCylinderAABBs.reserve(cylinders.size());
+    for (size_t i = 0; i < cylinders.size(); ++i) {
+        const auto& cylinder = cylinders.getShapes()[i];
+        const auto& body = bodies[cylinders.getBodyIndices()[i]];
+        _staticCylinderAABBs.push_back(
+            AABB::cylinder(body.position, body.orientation, cylinder.radius, cylinder.height)
+        );
+    }
 }
 
 void CollisionDetector::findCollisionPairs(const BodyStorage& bodyStorage) noexcept {
     const auto& dynamicSpheres = std::get<ShapeArray<SphereShape>>(bodyStorage.getDynamicShapeSet());
     const auto& dynamicBoxes = std::get<ShapeArray<BoxShape>>(bodyStorage.getDynamicShapeSet());
+    const auto& dynamicCylinders = std::get<ShapeArray<CylinderShape>>(bodyStorage.getDynamicShapeSet());
 
     _collectSelfPairs(_dynamicSphereAABBs, dynamicSpheres.getBodyIndices(), _dynamicSphereToDynamicSphere);
     _collectPairs(_dynamicSphereAABBs, _dynamicBoxAABBs, _dynamicSphereToDynamicBox);
+    _collectPairs(_dynamicSphereAABBs, _dynamicCylinderAABBs, _dynamicSphereToDynamicCylinder);
 
     _collectPairs(_dynamicSphereAABBs, _staticSphereAABBs, _dynamicSphereToStaticSphere);
     _collectPairs(_dynamicSphereAABBs, _staticBoxAABBs, _dynamicSphereToStaticBox);
     _collectPairs(_dynamicSphereAABBs, _staticPlaneAABBs, _dynamicSphereToStaticPlane);
+    _collectPairs(_dynamicSphereAABBs, _staticCylinderAABBs, _dynamicSphereToStaticCylinder);
 
     _collectSelfPairs(_dynamicBoxAABBs, dynamicBoxes.getBodyIndices(), _dynamicBoxToDynamicBox);
+    _collectPairs(_dynamicBoxAABBs, _dynamicCylinderAABBs, _dynamicBoxToDynamicCylinder);
 
     _collectPairs(_dynamicBoxAABBs, _staticBoxAABBs, _dynamicBoxToStaticBox);
     _collectPairs(_dynamicBoxAABBs, _staticPlaneAABBs, _dynamicBoxToStaticPlane);
     _collectPairs(_dynamicBoxAABBs, _staticSphereAABBs, _dynamicBoxToStaticSphere);
+    _collectPairs(_dynamicBoxAABBs, _staticCylinderAABBs, _dynamicBoxToStaticCylinder);
+
+    _collectSelfPairs(_dynamicCylinderAABBs, dynamicCylinders.getBodyIndices(), _dynamicCylinderToDynamicCylinder);
+
+    _collectPairs(_dynamicCylinderAABBs, _staticCylinderAABBs, _dynamicCylinderToStaticCylinder);
+    _collectPairs(_dynamicCylinderAABBs, _staticBoxAABBs, _dynamicCylinderToStaticBox);
+    _collectPairs(_dynamicCylinderAABBs, _staticPlaneAABBs, _dynamicCylinderToStaticPlane);
+    _collectPairs(_dynamicCylinderAABBs, _staticSphereAABBs, _dynamicCylinderToStaticSphere);
 }
 
 std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodyStorage& bodyStorage) noexcept {
@@ -127,9 +165,11 @@ std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodySt
     const auto& staticBodies = bodyStorage.getStaticBodies();
     const auto& dynamicSpheres = std::get<ShapeArray<SphereShape>>(bodyStorage.getDynamicShapeSet());
     const auto& dynamicBoxes = std::get<ShapeArray<BoxShape>>(bodyStorage.getDynamicShapeSet());
+    const auto& dynamicCylinders = std::get<ShapeArray<CylinderShape>>(bodyStorage.getDynamicShapeSet());
     const auto& staticSpheres = std::get<ShapeArray<SphereShape>>(bodyStorage.getStaticShapeSet());
     const auto& staticPlanes = std::get<ShapeArray<PlaneShape>>(bodyStorage.getStaticShapeSet());
     const auto& staticBoxes = std::get<ShapeArray<BoxShape>>(bodyStorage.getStaticShapeSet());
+    const auto& staticCylinders = std::get<ShapeArray<CylinderShape>>(bodyStorage.getStaticShapeSet());
 
     auto addConstraint = [&](ContactConstraint contact) {
         const bool firstIsStatic =
@@ -203,6 +243,28 @@ std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodySt
         addContact(_contactConstraintDetector.sphereToBox({sphereBody, boxBody}, std::nullopt));
     }
 
+    for (const auto& pair : _dynamicSphereToDynamicCylinder) {
+        const uint32_t firstBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = dynamicCylinders.getBodyIndices()[pair.second];
+        ContactConstraint::SphereBody sphereBody = {
+            .index = firstBodyIndex,
+            .material = dynamicSpheres.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = dynamicSpheres.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = dynamicBodies[secondBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.second],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = secondBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.second],
+            .position = dynamicBodies[secondBodyIndex].position,
+            .shape = cylinderShapeWrapper,
+        };
+        addContact(_contactConstraintDetector.cylinderToSphere({cylinderBody, sphereBody}, std::nullopt));
+    }
+
     for (const auto& pair : _dynamicSphereToStaticBox) {
         const uint32_t firstBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
         const uint32_t secondBodyIndex = staticBoxes.getBodyIndices()[pair.second];
@@ -267,6 +329,31 @@ std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodySt
             .shape = planeShapeWrapper,
         };
         addContact(_contactConstraintDetector.sphereToPlane({dynamicSphereBody, staticPlaneBody}));
+    }
+
+    for (const auto& pair : _dynamicSphereToStaticCylinder) {
+        const uint32_t firstBodyIndex = dynamicSpheres.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = staticCylinders.getBodyIndices()[pair.second];
+        const auto& staticBody = staticBodies[secondBodyIndex];
+        ContactConstraint::SphereBody sphereBody = {
+            .index = firstBodyIndex,
+            .material = dynamicSpheres.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = dynamicSpheres.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = staticBody.orientation,
+            .shape = staticCylinders.getShapes()[pair.second],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = secondBodyIndex,
+            .material = staticCylinders.getMaterials()[pair.second],
+            .position = staticBody.position,
+            .shape = cylinderShapeWrapper,
+        };
+        addContact(_contactConstraintDetector.cylinderToSphere(
+            {cylinderBody, sphereBody}, ContactConstraintDetector::StaticBodyIndex::First
+        ));
     }
 
     for (const auto& pair : _dynamicBoxToStaticBox) {
@@ -347,6 +434,192 @@ std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodySt
         };
         addContact(_contactConstraintDetector.sphereToBox(
             {staticSphereBody, dynamicBoxBody}, ContactConstraintDetector::StaticBodyIndex::First
+        ));
+    }
+
+    for (const auto& pair : _dynamicBoxToDynamicCylinder) {
+        const uint32_t firstBodyIndex = dynamicBoxes.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = dynamicCylinders.getBodyIndices()[pair.second];
+        ContactConstraint::BoxShapeWrapper boxShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicBoxes.getShapes()[pair.first],
+        };
+        ContactConstraint::BoxBody boxBody = {
+            .index = firstBodyIndex,
+            .material = dynamicBoxes.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = boxShapeWrapper,
+        };
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = dynamicBodies[secondBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.second],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = secondBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.second],
+            .position = dynamicBodies[secondBodyIndex].position,
+            .shape = cylinderShapeWrapper,
+        };
+        addContact(_contactConstraintDetector.cylinderToBox({cylinderBody, boxBody}, std::nullopt));
+    }
+
+    for (const auto& pair : _dynamicBoxToStaticCylinder) {
+        const uint32_t firstBodyIndex = dynamicBoxes.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = staticCylinders.getBodyIndices()[pair.second];
+        ContactConstraint::BoxShapeWrapper boxShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicBoxes.getShapes()[pair.first],
+        };
+        ContactConstraint::BoxBody boxBody = {
+            .index = firstBodyIndex,
+            .material = dynamicBoxes.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = boxShapeWrapper,
+        };
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = staticBodies[secondBodyIndex].orientation,
+            .shape = staticCylinders.getShapes()[pair.second],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = secondBodyIndex,
+            .material = staticCylinders.getMaterials()[pair.second],
+            .position = staticBodies[secondBodyIndex].position,
+            .shape = cylinderShapeWrapper,
+        };
+        addContact(_contactConstraintDetector
+                       .cylinderToBox({cylinderBody, boxBody}, ContactConstraintDetector::StaticBodyIndex::First));
+    }
+
+    for (const auto& pair : _dynamicCylinderToDynamicCylinder) {
+        const uint32_t firstBodyIndex = dynamicCylinders.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = dynamicCylinders.getBodyIndices()[pair.second];
+        ContactConstraint::CylinderShapeWrapper firstCylinderShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderBody firstCylinderBody = {
+            .index = firstBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = firstCylinderShapeWrapper,
+        };
+        ContactConstraint::CylinderShapeWrapper secondCylinderShapeWrapper = {
+            .orientation = dynamicBodies[secondBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.second],
+        };
+        ContactConstraint::CylinderBody secondCylinderBody = {
+            .index = secondBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.second],
+            .position = dynamicBodies[secondBodyIndex].position,
+            .shape = secondCylinderShapeWrapper,
+        };
+        addContact(
+            _contactConstraintDetector.cylinderToCylinder({firstCylinderBody, secondCylinderBody}, std::nullopt)
+        );
+    }
+
+    for (const auto& pair : _dynamicCylinderToStaticCylinder) {
+        const uint32_t firstBodyIndex = dynamicCylinders.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = staticCylinders.getBodyIndices()[pair.second];
+        ContactConstraint::CylinderShapeWrapper firstCylinderShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderBody firstCylinderBody = {
+            .index = firstBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = firstCylinderShapeWrapper,
+        };
+        ContactConstraint::CylinderShapeWrapper secondCylinderShapeWrapper = {
+            .orientation = staticBodies[secondBodyIndex].orientation,
+            .shape = staticCylinders.getShapes()[pair.second],
+        };
+        ContactConstraint::CylinderBody secondCylinderBody = {
+            .index = secondBodyIndex,
+            .material = staticCylinders.getMaterials()[pair.second],
+            .position = staticBodies[secondBodyIndex].position,
+            .shape = secondCylinderShapeWrapper,
+        };
+        addContact(_contactConstraintDetector.cylinderToCylinder(
+            {firstCylinderBody, secondCylinderBody}, ContactConstraintDetector::StaticBodyIndex::Second
+        ));
+    }
+
+    for (const auto& pair : _dynamicCylinderToStaticBox) {
+        const uint32_t firstBodyIndex = dynamicCylinders.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = staticBoxes.getBodyIndices()[pair.second];
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = firstBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = cylinderShapeWrapper,
+        };
+        ContactConstraint::BoxShapeWrapper boxShapeWrapper = {
+            .orientation = staticBodies[secondBodyIndex].orientation,
+            .shape = staticBoxes.getShapes()[pair.second],
+        };
+        ContactConstraint::BoxBody boxBody = {
+            .index = secondBodyIndex,
+            .material = staticBoxes.getMaterials()[pair.second],
+            .position = staticBodies[secondBodyIndex].position,
+            .shape = boxShapeWrapper,
+        };
+        addContact(_contactConstraintDetector
+                       .cylinderToBox({cylinderBody, boxBody}, ContactConstraintDetector::StaticBodyIndex::Second));
+    }
+
+    for (const auto& pair : _dynamicCylinderToStaticPlane) {
+        const uint32_t firstBodyIndex = dynamicCylinders.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = staticPlanes.getBodyIndices()[pair.second];
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = firstBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = cylinderShapeWrapper,
+        };
+        ContactConstraint::PlaneShapeWrapper planeShapeWrapper = {
+            .orientation = staticBodies[secondBodyIndex].orientation,
+            .shape = staticPlanes.getShapes()[pair.second],
+        };
+        ContactConstraint::PlaneBody planeBody = {
+            .index = secondBodyIndex,
+            .material = staticPlanes.getMaterials()[pair.second],
+            .position = staticBodies[secondBodyIndex].position,
+            .shape = planeShapeWrapper,
+        };
+        addContact(_contactConstraintDetector.cylinderToPlane({cylinderBody, planeBody}));
+    }
+
+    for (const auto& pair : _dynamicCylinderToStaticSphere) {
+        const uint32_t firstBodyIndex = dynamicCylinders.getBodyIndices()[pair.first];
+        const uint32_t secondBodyIndex = staticSpheres.getBodyIndices()[pair.second];
+        ContactConstraint::CylinderShapeWrapper cylinderShapeWrapper = {
+            .orientation = dynamicBodies[firstBodyIndex].orientation,
+            .shape = dynamicCylinders.getShapes()[pair.first],
+        };
+        ContactConstraint::CylinderBody cylinderBody = {
+            .index = firstBodyIndex,
+            .material = dynamicCylinders.getMaterials()[pair.first],
+            .position = dynamicBodies[firstBodyIndex].position,
+            .shape = cylinderShapeWrapper,
+        };
+        ContactConstraint::SphereBody sphereBody = {
+            .index = secondBodyIndex,
+            .material = staticSpheres.getMaterials()[pair.second],
+            .position = staticBodies[secondBodyIndex].position,
+            .shape = staticSpheres.getShapes()[pair.second],
+        };
+        addContact(_contactConstraintDetector.cylinderToSphere(
+            {cylinderBody, sphereBody}, ContactConstraintDetector::StaticBodyIndex::Second
         ));
     }
 
