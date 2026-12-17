@@ -1,0 +1,306 @@
+{
+    "name": "Car Physics Demo Scene",
+    "editorConfig": {
+        "gizmoConfig": {
+            "cameraConfig": {
+                "name": "gizmoCamera"
+            }
+        },
+        "cameraConfig": {
+            "name": "mainCamera"
+        }
+    },
+    "prefabs": {
+        "chassis": {
+            "prefabType": "preset",
+            "id": "chassis",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 2.0,
+                    "height": 0.4,
+                    "depth": 1.0
+                },
+                "color": [
+                    1,
+                    0.5,
+                    0,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "chassisMaterial",
+                    "textureConfig": {
+                        "name": "chassisCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "wheel": {
+            "prefabType": "preset",
+            "id": "wheel",
+            "primitiveConfig": {
+                "primitiveType": "cylinder",
+                "cylinderConfig": {
+                    "radius": 0.35,
+                    "height": 0.25,
+                    "segments": 48
+                },
+                "color": [
+                    0.3,
+                    0.6,
+                    1,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "wheelMaterial",
+                    "textureConfig": {
+                        "name": "wheelCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "groundPlane": {
+            "prefabType": "preset",
+            "id": "groundPlane",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 0.0,
+                    "height": 0.0,
+                    "depth": 0.0
+                },
+                "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                ]
+            }
+        }
+    },
+    "objects": [
+        {
+            "id": "groundPlane",
+            "type": "environment",
+            "prefabId": "groundPlane",
+            "colliderType": "plane",
+            "colliderId": "ground",
+            "physicsBodyId": "static",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "chassis",
+            "type": "environment",
+            "prefabId": "chassis",
+            "colliderType": "box",
+            "colliderId": "chassis",
+            "physicsBodyId": "chassis",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0,
+                            0.55,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "frontWheels",
+            "type": "environment",
+            "prefabId": "wheel",
+            "colliderType": "cylinder",
+            "colliderId": "wheel",
+            "physicsBodyId": "wheel",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0.7,
+                            0.35,
+                            0.675
+                        ],
+                        "rotation": [
+                            0.707107,
+                            0.0,
+                            0.0,
+                            0.707107
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                },
+                {
+                    "transform": {
+                        "position": [
+                            0.7,
+                            0.35,
+                            -0.675
+                        ],
+                        "rotation": [
+                            0.707107,
+                            0.0,
+                            0.0,
+                            0.707107
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "rearWheels",
+            "type": "environment",
+            "prefabId": "wheel",
+            "colliderType": "cylinder",
+            "colliderId": "wheel",
+            "physicsBodyId": "wheel",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            -0.7,
+                            0.35,
+                            0.675
+                        ],
+                        "rotation": [
+                            0.707107,
+                            0.0,
+                            0.0,
+                            0.707107
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                },
+                {
+                    "transform": {
+                        "position": [
+                            -0.7,
+                            0.35,
+                            -0.675
+                        ],
+                        "rotation": [
+                            0.707107,
+                            0.0,
+                            0.0,
+                            0.707107
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        }
+    ],
+    "physicsBodies": {
+        "static": {
+            "invMass": 0,
+            "restitution": 0.0,
+            "staticFriction": 0.9,
+            "dynamicFriction": 0.7,
+            "isStatic": true
+        },
+        "chassis": {
+            "invMass": 0.1,
+            "restitution": 0.0,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.3,
+            "linearDamping": 0.05,
+            "angularDamping": 0.05,
+            "isStatic": false
+        },
+        "wheel": {
+            "invMass": 1,
+            "restitution": 0.0,
+            "staticFriction": 0.9,
+            "dynamicFriction": 0.7,
+            "linearDamping": 0.05,
+            "angularDamping": 0.05,
+            "isStatic": false
+        }
+    },
+    "colliders": {
+        "boxes": {
+            "chassis": {
+                "sizeX": 2.0,
+                "sizeY": 0.4,
+                "sizeZ": 1.0
+            }
+        },
+        "spheres": {},
+        "planes": {
+            "ground": {
+                "normalX": 0,
+                "normalY": 1,
+                "normalZ": 0,
+                "distance": 0.0
+            }
+        },
+        "cylinders": {
+            "wheel": {
+                "radius": 0.35,
+                "height": 0.25
+            }
+        }
+    }
+}
