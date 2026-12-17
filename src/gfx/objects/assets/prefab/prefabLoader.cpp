@@ -130,10 +130,17 @@ PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
         break;
     }
     case scene::PrefabConfig::PrimitiveType::ICOSPHERE: {
-        auto icosphere =
-            std::get<scene::PrefabConfig::IcospherePrimitiveConfig>(primitiveConfig->getShapeDescriptor());
+        auto icosphere = std::get<scene::PrefabConfig::IcospherePrimitiveConfig>(primitiveConfig->getShapeDescriptor());
         models.push_back(
             std::move(_primitivesBuilder->createIcosphere(icosphere.radius, icosphere.subdivisions, material).value())
+        );
+        break;
+    }
+    case scene::PrefabConfig::PrimitiveType::CYLINDER: {
+        auto cylinder = std::get<scene::PrefabConfig::CylinderPrimitiveConfig>(primitiveConfig->getShapeDescriptor());
+        models.push_back(
+            std::move(_primitivesBuilder->createCylinder(cylinder.radius, cylinder.height, cylinder.segments, material)
+                          .value())
         );
         break;
     }
@@ -165,8 +172,7 @@ PrefabLoader::_loadAssetPrefab(const scene::PrefabConfig& config) {
         return _loadURDFPrefab(config);
     default:
         _logger.error(
-            "Unsupported asset extension: " +
-            std::to_string(static_cast<int>(config.assetConfig->getAssetExtension()))
+            "Unsupported asset extension: " + std::to_string(static_cast<int>(config.assetConfig->getAssetExtension()))
         );
         return std::nullopt;
     }

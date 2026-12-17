@@ -24,6 +24,7 @@ struct ObjectConfig final {
         Box,
         Sphere,
         Plane,
+        Cylinder,
         None,
     };
 
@@ -57,6 +58,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     {ObjectConfig::ColliderType::Box, "box"},
     {ObjectConfig::ColliderType::Sphere, "sphere"},
     {ObjectConfig::ColliderType::Plane, "plane"},
+    {ObjectConfig::ColliderType::Cylinder, "cylinder"},
     {ObjectConfig::ColliderType::None, "none"},
     }
 )

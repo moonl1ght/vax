@@ -17,7 +17,7 @@ struct PrefabConfig final {
 
     enum class AssetExtension { GLB, URDF, UNKNOWN };
 
-    enum class PrimitiveType { CUBE, PLANE, SPHERE, ICOSPHERE };
+    enum class PrimitiveType { CUBE, PLANE, SPHERE, ICOSPHERE, CYLINDER };
 
     struct CubePrimitiveConfig final {
         float width = 1.0f;
@@ -41,8 +41,18 @@ struct PrefabConfig final {
         uint32_t subdivisions = 2;
     };
 
-    using ShapeDescriptor =
-        std::variant<CubePrimitiveConfig, PlanePrimitiveConfig, SpherePrimitiveConfig, IcospherePrimitiveConfig>;
+    struct CylinderPrimitiveConfig final {
+        float radius = 0.5f;
+        float height = 1.0f;
+        uint32_t segments = 32;
+    };
+
+    using ShapeDescriptor = std::variant<
+        CubePrimitiveConfig,
+        PlanePrimitiveConfig,
+        SpherePrimitiveConfig,
+        IcospherePrimitiveConfig,
+        CylinderPrimitiveConfig>;
 
     struct PrimitiveConfig final {
         PrimitiveType primitiveType;
@@ -50,6 +60,7 @@ struct PrefabConfig final {
         std::optional<PlanePrimitiveConfig> planeConfig;
         std::optional<SpherePrimitiveConfig> sphereConfig;
         std::optional<IcospherePrimitiveConfig> icosphereConfig;
+        std::optional<CylinderPrimitiveConfig> cylinderConfig;
         gfx::Color color = gfx::ColorPalette::White;
         std::optional<MaterialConfig> materialConfig;
 
@@ -63,6 +74,8 @@ struct PrefabConfig final {
                 return sphereConfig.value_or(SpherePrimitiveConfig{});
             case PrimitiveType::ICOSPHERE:
                 return icosphereConfig.value_or(IcospherePrimitiveConfig{});
+            case PrimitiveType::CYLINDER:
+                return cylinderConfig.value_or(CylinderPrimitiveConfig{});
             }
             return CubePrimitiveConfig{};
         }
@@ -97,6 +110,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     {PrefabConfig::PrimitiveType::PLANE, "plane"},
     {PrefabConfig::PrimitiveType::SPHERE, "sphere"},
     {PrefabConfig::PrimitiveType::ICOSPHERE, "icosphere"},
+    {PrefabConfig::PrimitiveType::CYLINDER, "cylinder"},
     }
 )
 
@@ -108,6 +122,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::SpherePrimitiveCon
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::IcospherePrimitiveConfig, radius, subdivisions)
 
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::CylinderPrimitiveConfig, radius, height, segments)
+
 inline void to_json(nlohmann::json& json, const PrefabConfig::PrimitiveConfig& config) {
     json = {
         {"primitiveType", config.primitiveType},
@@ -115,6 +131,7 @@ inline void to_json(nlohmann::json& json, const PrefabConfig::PrimitiveConfig& c
         {"planeConfig", config.planeConfig},
         {"sphereConfig", config.sphereConfig},
         {"icosphereConfig", config.icosphereConfig},
+        {"cylinderConfig", config.cylinderConfig},
         {"color", config.color},
         {"materialConfig", config.materialConfig},
     };
@@ -126,6 +143,7 @@ inline void from_json(const nlohmann::json& json, PrefabConfig::PrimitiveConfig&
     config.planeConfig = json.value("planeConfig", std::optional<PrefabConfig::PlanePrimitiveConfig>{});
     config.sphereConfig = json.value("sphereConfig", std::optional<PrefabConfig::SpherePrimitiveConfig>{});
     config.icosphereConfig = json.value("icosphereConfig", std::optional<PrefabConfig::IcospherePrimitiveConfig>{});
+    config.cylinderConfig = json.value("cylinderConfig", std::optional<PrefabConfig::CylinderPrimitiveConfig>{});
     config.color = json.value("color", defaults.color);
     config.materialConfig = json.value("materialConfig", std::optional<MaterialConfig>{});
 
@@ -134,7 +152,7 @@ inline void from_json(const nlohmann::json& json, PrefabConfig::PrimitiveConfig&
         return;
     }
     int filledCount = config.cubeConfig.has_value() + config.planeConfig.has_value() + config.sphereConfig.has_value() +
-                      config.icosphereConfig.has_value();
+                      config.icosphereConfig.has_value() + config.cylinderConfig.has_value();
     if (filledCount != 1) {
         throw nlohmann::json::other_error::create(
             501, "primitiveType is required unless exactly one shape descriptor is filled", &json
@@ -146,8 +164,10 @@ inline void from_json(const nlohmann::json& json, PrefabConfig::PrimitiveConfig&
         config.primitiveType = PrefabConfig::PrimitiveType::PLANE;
     } else if (config.sphereConfig) {
         config.primitiveType = PrefabConfig::PrimitiveType::SPHERE;
-    } else {
+    } else if (config.icosphereConfig) {
         config.primitiveType = PrefabConfig::PrimitiveType::ICOSPHERE;
+    } else {
+        config.primitiveType = PrefabConfig::PrimitiveType::CYLINDER;
     }
 }
 

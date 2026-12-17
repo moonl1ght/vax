@@ -27,6 +27,9 @@ class PrimitivesBuilder {
     std::optional<vax::gfx::DrawableModel>
     createIcosphere(float radius, uint32_t subdivisions, PBRMaterial material) noexcept;
 
+    std::optional<vax::gfx::DrawableModel>
+    createCylinder(float radius, float height, uint32_t segments, PBRMaterial material) noexcept;
+
   private:
     std::optional<vax::gfx::DrawableModel> _createModel(
         const std::vector<vax::rhi::Vertex>& vertices, const std::vector<uint32_t>& indices, PBRMaterial material

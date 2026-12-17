@@ -220,6 +220,61 @@ PrimitivesBuilder::createIcosphere(float radius, uint32_t subdivisions, PBRMater
     return _createModel(vertices, indices, material);
 }
 
+std::optional<DrawableModel>
+PrimitivesBuilder::createCylinder(float radius, float height, uint32_t segments, PBRMaterial material) noexcept {
+    segments = std::max(segments, 3u);
+    const float halfHeight = height * 0.5f;
+    const uint32_t rowSize = segments + 1;
+
+    std::vector<Vertex> vertices;
+    vertices.reserve(4 * rowSize + 2);
+    std::vector<uint32_t> indices;
+    indices.reserve(segments * 12);
+
+    auto direction = [segments](uint32_t segment) {
+        const float theta = static_cast<float>(segment) / segments * 2.0f * static_cast<float>(M_PI);
+        return glm::vec3(std::cos(theta), 0.0f, std::sin(theta));
+    };
+
+    for (float y : {halfHeight, -halfHeight}) {
+        const float v = y > 0.0f ? 0.0f : 1.0f;
+        for (uint32_t segment = 0; segment <= segments; ++segment) {
+            const float u = static_cast<float>(segment) / segments;
+            const glm::vec3 normal = direction(segment);
+            const glm::vec4 tangent = {-normal.z, 0.0f, normal.x, 1.0f};
+            vertices.push_back({{normal.x * radius, y, normal.z * radius}, 0, tangent, normal, 0, {u, v}, {0, 0}});
+        }
+    }
+    for (uint32_t segment = 0; segment < segments; ++segment) {
+        const uint32_t top = segment;
+        const uint32_t bottom = segment + rowSize;
+        indices.insert(indices.end(), {top, top + 1, bottom, top + 1, bottom + 1, bottom});
+    }
+
+    for (float side : {1.0f, -1.0f}) {
+        const glm::vec3 normal = {0.0f, side, 0.0f};
+        const glm::vec4 tangent = {1.0f, 0.0f, 0.0f, 1.0f};
+        const uint32_t center = static_cast<uint32_t>(vertices.size());
+        vertices.push_back({normal * halfHeight, 0, tangent, normal, 0, {0.5f, 0.5f}, {0, 0}});
+        for (uint32_t segment = 0; segment <= segments; ++segment) {
+            const glm::vec3 rim = direction(segment);
+            const glm::vec2 uv = {0.5f + 0.5f * rim.x, 0.5f - 0.5f * side * rim.z};
+            vertices.push_back({rim * radius + normal * halfHeight, 0, tangent, normal, 0, uv, {0, 0}});
+        }
+        for (uint32_t segment = 0; segment < segments; ++segment) {
+            const uint32_t current = center + 1 + segment;
+            const uint32_t next = current + 1;
+            if (side > 0.0f) {
+                indices.insert(indices.end(), {center, next, current});
+            } else {
+                indices.insert(indices.end(), {center, current, next});
+            }
+        }
+    }
+
+    return _createModel(vertices, indices, material);
+}
+
 std::optional<DrawableModel> PrimitivesBuilder::_createModel(
     const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, PBRMaterial material
 ) noexcept {

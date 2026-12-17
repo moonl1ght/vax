@@ -1,0 +1,233 @@
+{
+    "name": "Cylinders Plane Physics Demo Scene",
+    "editorConfig": {
+        "gizmoConfig": {
+            "cameraConfig": {
+                "name": "gizmoCamera"
+            }
+        },
+        "cameraConfig": {
+            "name": "mainCamera"
+        }
+    },
+    "prefabs": {
+        "ground": {
+            "prefabType": "preset",
+            "id": "ground",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 20.0,
+                    "height": 0.2,
+                    "depth": 20.0
+                },
+                "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "groundMaterial",
+                    "textureConfig": {
+                        "name": "groundCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "cylinderSide": {
+            "prefabType": "preset",
+            "id": "cylinderSide",
+            "primitiveConfig": {
+                "primitiveType": "cylinder",
+                "cylinderConfig": {
+                    "radius": 0.5,
+                    "height": 1.5,
+                    "segments": 48
+                },
+                "color": [
+                    1,
+                    0.5,
+                    0,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "cylinderSideMaterial",
+                    "textureConfig": {
+                        "name": "cylinderSideCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        },
+        "cylinderUpright": {
+            "prefabType": "preset",
+            "id": "cylinderUpright",
+            "primitiveConfig": {
+                "primitiveType": "cylinder",
+                "cylinderConfig": {
+                    "radius": 0.5,
+                    "height": 1.5,
+                    "segments": 48
+                },
+                "color": [
+                    0.3,
+                    0.6,
+                    1,
+                    1
+                ],
+                "materialConfig": {
+                    "name": "cylinderUprightMaterial",
+                    "textureConfig": {
+                        "name": "cylinderUprightCheckerboard",
+                        "generatedTextureConfig": {
+                            "type": "checkerboard",
+                            "width": 512,
+                            "height": 512,
+                            "cellSize": 64
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "objects": [
+        {
+            "id": "ground",
+            "type": "environment",
+            "prefabId": "ground",
+            "colliderType": "plane",
+            "colliderId": "ground",
+            "physicsBodyId": "static",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0,
+                            -0.1,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cylinderSide",
+            "type": "environment",
+            "prefabId": "cylinderSide",
+            "colliderType": "cylinder",
+            "colliderId": "cylinder",
+            "physicsBodyId": "cylinder",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            -1.5,
+                            3.0,
+                            0
+                        ],
+                        "rotation": [
+                            0.707107,
+                            0.0,
+                            0.0,
+                            0.707107
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cylinderUpright",
+            "type": "environment",
+            "prefabId": "cylinderUpright",
+            "colliderType": "cylinder",
+            "colliderId": "cylinder",
+            "physicsBodyId": "cylinder",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            1.5,
+                            3.0,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        }
+    ],
+    "physicsBodies": {
+        "static": {
+            "invMass": 0,
+            "restitution": 0.1,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.3,
+            "isStatic": true
+        },
+        "cylinder": {
+            "invMass": 1,
+            "restitution": 0.1,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.3,
+            "linearDamping": 0.3,
+            "angularDamping": 0.3,
+            "isStatic": false
+        }
+    },
+    "colliders": {
+        "boxes": {},
+        "spheres": {},
+        "planes": {
+            "ground": {
+                "normalX": 0,
+                "normalY": 1,
+                "normalZ": 0,
+                "distance": 0.1
+            }
+        },
+        "cylinders": {
+            "cylinder": {
+                "radius": 0.5,
+                "height": 1.5
+            }
+        }
+    }
+}

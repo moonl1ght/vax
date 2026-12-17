@@ -57,6 +57,17 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         _world.get().addComponentFor<ecs::BoxColliderComponent>(entity, boxColliderComponent);
         break;
     }
+    case scene::ObjectConfig::ColliderType::Cylinder: {
+        auto cylinderColliderConfig = sceneConfig.colliders.cylinders.find(objectConfig.colliderId);
+        if (cylinderColliderConfig == sceneConfig.colliders.cylinders.end()) {
+            _logger.error("Cylinder collider config not found for object: ", objectConfig.id);
+            return false;
+        }
+        ecs::CylinderColliderComponent cylinderColliderComponent =
+            cylinderColliderConfig->second.getCylinderColliderComponent();
+        _world.get().addComponentFor<ecs::CylinderColliderComponent>(entity, cylinderColliderComponent);
+        break;
+    }
     default: {
         _logger.error("Unknown collider type: ", static_cast<int>(objectConfig.colliderType));
         return false;
