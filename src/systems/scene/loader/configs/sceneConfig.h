@@ -21,15 +21,11 @@ struct SceneConfig final {
 
     std::string name;
     std::optional<EditorConfig> editorConfig;
-    std::vector<ObjectConfig> objects;
+    std::map<std::string, ObjectConfig> objects;
     std::unordered_map<std::string, PrefabConfig> prefabs;
     std::unordered_map<std::string, physics::PhysicsBodyConfig> physicsBodies;
     physics::ColliderConfig colliders;
     physics::JointConfig joints;
-
-    auto forEachObjectOfType(ObjectConfig::Type type) const {
-        return objects | std::views::filter([type](const ObjectConfig& object) { return object.type == type; });
-    }
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(

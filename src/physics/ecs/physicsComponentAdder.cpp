@@ -5,14 +5,14 @@ using namespace vax;
 using namespace vax::physics;
 
 bool PhysicsComponentAdder::addPhysicsComponentsForObject(
-    const scene::SceneConfig& sceneConfig, const scene::ObjectConfig& objectConfig, ecs::Entity entity
+    const scene::SceneConfig& sceneConfig, const scene::ObjectConfigWithId& config, ecs::Entity entity
 ) noexcept {
-    if (objectConfig.physicsBodyId.empty()) {
+    if (config.second.physicsBodyId.empty()) {
         return true;
     }
-    auto physicsBodyConfig = sceneConfig.physicsBodies.find(objectConfig.physicsBodyId);
+    auto physicsBodyConfig = sceneConfig.physicsBodies.find(config.second.physicsBodyId);
     if (physicsBodyConfig == sceneConfig.physicsBodies.end()) {
-        _logger.error("Physics body config not found for object: ", objectConfig.id);
+        _logger.error("Physics body config not found for object: ", config.first);
         return false;
     }
 
@@ -25,11 +25,11 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         _world.get().addComponentFor<ecs::RigidBodyComponent>(entity, rigidBodyComponent);
     }
 
-    switch (objectConfig.colliderType) {
+    switch (config.second.colliderType) {
     case scene::ObjectConfig::ColliderType::Sphere: {
-        auto sphereColliderConfig = sceneConfig.colliders.spheres.find(objectConfig.colliderId);
+        auto sphereColliderConfig = sceneConfig.colliders.spheres.find(config.second.colliderId);
         if (sphereColliderConfig == sceneConfig.colliders.spheres.end()) {
-            _logger.error("Sphere collider config not found for object: ", objectConfig.id);
+            _logger.error("Sphere collider config not found for object: ", config.first);
             return false;
         }
         ecs::SphereColliderComponent sphereColliderComponent =
@@ -38,9 +38,9 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         break;
     }
     case scene::ObjectConfig::ColliderType::Plane: {
-        auto planeColliderConfig = sceneConfig.colliders.planes.find(objectConfig.colliderId);
+        auto planeColliderConfig = sceneConfig.colliders.planes.find(config.second.colliderId);
         if (planeColliderConfig == sceneConfig.colliders.planes.end()) {
-            _logger.error("Plane collider config not found for object: ", objectConfig.id);
+            _logger.error("Plane collider config not found for object: ", config.first);
             return false;
         }
         ecs::PlaneColliderComponent planeColliderComponent = planeColliderConfig->second.getPlaneColliderComponent();
@@ -48,9 +48,9 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         break;
     }
     case scene::ObjectConfig::ColliderType::Box: {
-        auto boxColliderConfig = sceneConfig.colliders.boxes.find(objectConfig.colliderId);
+        auto boxColliderConfig = sceneConfig.colliders.boxes.find(config.second.colliderId);
         if (boxColliderConfig == sceneConfig.colliders.boxes.end()) {
-            _logger.error("Box collider config not found for object: ", objectConfig.id);
+            _logger.error("Box collider config not found for object: ", config.first);
             return false;
         }
         ecs::BoxColliderComponent boxColliderComponent = boxColliderConfig->second.getBoxColliderComponent();
@@ -58,9 +58,9 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         break;
     }
     case scene::ObjectConfig::ColliderType::Cylinder: {
-        auto cylinderColliderConfig = sceneConfig.colliders.cylinders.find(objectConfig.colliderId);
+        auto cylinderColliderConfig = sceneConfig.colliders.cylinders.find(config.second.colliderId);
         if (cylinderColliderConfig == sceneConfig.colliders.cylinders.end()) {
-            _logger.error("Cylinder collider config not found for object: ", objectConfig.id);
+            _logger.error("Cylinder collider config not found for object: ", config.first);
             return false;
         }
         ecs::CylinderColliderComponent cylinderColliderComponent =
@@ -69,9 +69,86 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         break;
     }
     default: {
-        _logger.error("Unknown collider type: ", static_cast<int>(objectConfig.colliderType));
+        _logger.error("Unknown collider type: ", static_cast<int>(config.second.colliderType));
         return false;
     }
     };
+    _objectEntities[config.first] = entity;
+    return true;
+}
+
+void PhysicsComponentAdder::addJointComponents(
+    const scene::SceneConfig& sceneConfig, const scene::ObjectConfigWithId& config
+) noexcept {
+    if (config.second.jointType == scene::ObjectConfig::JointType::None) {
+        return;
+    }
+    auto parent = _objectEntities.find(config.second.parentObjectId);
+    auto child = _objectEntities.find(config.first);
+    if (parent == _objectEntities.end() || child == _objectEntities.end()) {
+        _logger.error("Joint parent or child not found for object: ", config.first);
+        return;
+    }
+
+    const ecs::Entity parentEntity = parent->second;
+    const ecs::Entity childEntity = child->second;
+    switch (config.second.jointType) {
+    case scene::ObjectConfig::JointType::Revolute:
+        _addRevoluteJoint(sceneConfig, config, childEntity, parentEntity);
+        break;
+    default:
+        _logger.warning("Joint type is not supported yet, object: ", config.first);
+        break;
+    }
+}
+
+bool PhysicsComponentAdder::_addRevoluteJoint(
+    const scene::SceneConfig& sceneConfig,
+    const scene::ObjectConfigWithId& config,
+    ecs::Entity child,
+    ecs::Entity parent
+) noexcept {
+    auto jointConfig = sceneConfig.joints.revolutes.find(config.second.jointId);
+    if (jointConfig == sceneConfig.joints.revolutes.end()) {
+        _logger.error("Revolute joint config not found for object: ", config.first);
+        return false;
+    }
+    const float axisLength = glm::length(jointConfig->second.axis);
+    if (axisLength < _epsilon) {
+        _logger.error("Revolute joint axis is zero for object: ", config.first);
+        return false;
+    }
+
+    auto& world = _world.get();
+    if (!world.hasComponent<ecs::RigidBodyComponent>(child)) {
+        _logger.error("Joint child must be a dynamic body, object: ", config.first);
+        return false;
+    }
+    if (!world.hasComponent<ecs::RigidBodyComponent>(parent) &&
+        !world.hasComponent<ecs::StaticRigidBodyComponent>(parent)) {
+        _logger.error("Joint parent ", config.second.parentObjectId, " has no physics body, object: ", config.first);
+        return false;
+    }
+    const auto* childTransform = world.getComponentFor<ecs::TransformComponent>(child);
+    const auto* parentTransform = world.getComponentFor<ecs::TransformComponent>(parent);
+    if (childTransform == nullptr || parentTransform == nullptr) [[unlikely]] {
+        _logger.error("Joint bodies must have transforms, object: ", config.first);
+        return false;
+    }
+
+    const auto& childPose = childTransform->transform;
+    const auto& parentPose = parentTransform->transform;
+    const glm::quat worldToParent = glm::conjugate(parentPose.orientation);
+    const glm::vec3 childAxis = jointConfig->second.axis / axisLength;
+
+    ecs::RevoluteJointComponent revoluteJointComponent{
+        .parent = parent,
+        .parentAnchor = worldToParent * (childPose.position - parentPose.position),
+        .childAnchor = glm::vec3(0.0f),
+        .parentAxis = worldToParent * (childPose.orientation * childAxis),
+        .childAxis = childAxis,
+        .maxTorque = jointConfig->second.maxTorque,
+    };
+    world.addComponentFor<ecs::RevoluteJointComponent>(child, revoluteJointComponent);
     return true;
 }

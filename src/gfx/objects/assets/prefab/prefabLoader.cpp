@@ -73,21 +73,21 @@ void _processURDFLink(
 }
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-PrefabLoader::loadPrefab(const scene::PrefabConfig& config) {
-    switch (config.prefabType) {
+PrefabLoader::loadPrefab(const scene::PrefabConfigWithId& config) {
+    switch (config.second.prefabType) {
     case scene::PrefabConfig::PrefabType::PRESET:
         return _loadPrimitivePrefab(config);
     case scene::PrefabConfig::PrefabType::ASSET:
         return _loadAssetPrefab(config);
     default:
-        _logger.error("Unsupported prefab type: " + std::to_string(static_cast<int>(config.prefabType)));
+        _logger.error("Unsupported prefab type: " + std::to_string(static_cast<int>(config.second.prefabType)));
         return std::nullopt;
     }
 }
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
-    auto primitiveConfig = config.primitiveConfig;
+PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfigWithId& config) {
+    auto primitiveConfig = config.second.primitiveConfig;
     if (!primitiveConfig) {
         _logger.error("Primitive descriptor is null");
         return std::nullopt;
@@ -155,8 +155,8 @@ PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
         return std::nullopt;
     }
     Prefab prefab{
-        .id = config.id,
-        .nodes = {{.name = config.id, .model = 0}},
+        .id = config.first,
+        .nodes = {{.name = config.first, .model = 0}},
     };
     return std::optional<std::pair<Prefab, std::vector<DrawableModel>>>(
         std::in_place, std::make_pair(std::move(prefab), std::move(models))
@@ -164,36 +164,37 @@ PrefabLoader::_loadPrimitivePrefab(const scene::PrefabConfig& config) {
 }
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-PrefabLoader::_loadAssetPrefab(const scene::PrefabConfig& config) {
-    switch (config.assetConfig->getAssetExtension()) {
+PrefabLoader::_loadAssetPrefab(const scene::PrefabConfigWithId& config) {
+    switch (config.second.assetConfig->getAssetExtension()) {
     case scene::PrefabConfig::AssetExtension::GLB:
         return _loadGLBPrefab(config);
     case scene::PrefabConfig::AssetExtension::URDF:
         return _loadURDFPrefab(config);
     default:
         _logger.error(
-            "Unsupported asset extension: " + std::to_string(static_cast<int>(config.assetConfig->getAssetExtension()))
+            "Unsupported asset extension: " +
+            std::to_string(static_cast<int>(config.second.assetConfig->getAssetExtension()))
         );
         return std::nullopt;
     }
 }
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-PrefabLoader::_loadURDFPrefab(const scene::PrefabConfig& config) {
-    if (!config.assetConfig) {
+PrefabLoader::_loadURDFPrefab(const scene::PrefabConfigWithId& config) {
+    if (!config.second.assetConfig) {
         _logger.error("Asset descriptor is null");
         return std::nullopt;
     }
-    auto path = config.assetConfig->path;
+    auto path = config.second.assetConfig->path;
     auto model = urdf::parseURDFFile(path);
     if (!model) {
         _logger.error("Failed to load URDF model: " + path);
         return std::nullopt;
     }
-    auto mainPath = config.assetConfig->getMainPath();
+    auto mainPath = config.second.assetConfig->getMainPath();
     std::vector<DrawableModel> models;
     Prefab prefab;
-    prefab.id = config.id;
+    prefab.id = config.first;
     _processURDFLink(*_modelLoader, _resourceManager.get(), prefab, models, -1, mainPath, model->getRoot());
     return std::optional<std::pair<Prefab, std::vector<DrawableModel>>>(
         std::in_place, std::make_pair(std::move(prefab), std::move(models))
@@ -201,21 +202,21 @@ PrefabLoader::_loadURDFPrefab(const scene::PrefabConfig& config) {
 }
 
 std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-PrefabLoader::_loadGLBPrefab(const scene::PrefabConfig& config) {
-    if (!config.assetConfig) {
+PrefabLoader::_loadGLBPrefab(const scene::PrefabConfigWithId& config) {
+    if (!config.second.assetConfig) {
         _logger.error("Asset descriptor is null");
         return std::nullopt;
     }
-    auto model = _modelLoader->loadModel(config.assetConfig->path);
+    auto model = _modelLoader->loadModel(config.second.assetConfig->path);
     if (!model.has_value()) {
-        _logger.error("Failed to load GLB model: " + config.assetConfig->path);
+        _logger.error("Failed to load GLB model: " + config.second.assetConfig->path);
         return std::nullopt;
     }
     std::vector<DrawableModel> models;
     models.push_back(std::move(*model));
     Prefab prefab{
-        .id = config.id,
-        .nodes = {{.name = config.id, .model = 0}},
+        .id = config.first,
+        .nodes = {{.name = config.first, .model = 0}},
     };
     return std::optional<std::pair<Prefab, std::vector<DrawableModel>>>(
         std::in_place, std::make_pair(std::move(prefab), std::move(models))

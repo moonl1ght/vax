@@ -13,7 +13,6 @@
     "prefabs": {
         "slopeGentle": {
             "prefabType": "preset",
-            "id": "slopeGentle",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -43,7 +42,6 @@
         },
         "slopeSteep": {
             "prefabType": "preset",
-            "id": "slopeSteep",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -73,7 +71,6 @@
         },
         "flat": {
             "prefabType": "preset",
-            "id": "flat",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -103,7 +100,6 @@
         },
         "wall": {
             "prefabType": "preset",
-            "id": "wall",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -133,7 +129,6 @@
         },
         "sphere": {
             "prefabType": "preset",
-            "id": "sphere",
             "primitiveConfig": {
                 "primitiveType": "sphere",
                 "sphereConfig": {
@@ -162,9 +157,8 @@
             }
         }
     },
-    "objects": [
-        {
-            "id": "slopeGentle",
+    "objects": {
+        "slopeGentle": {
             "type": "environment",
             "prefabId": "slopeGentle",
             "colliderType": "box",
@@ -193,8 +187,7 @@
                 }
             ]
         },
-        {
-            "id": "slopeSteep",
+        "slopeSteep": {
             "type": "environment",
             "prefabId": "slopeSteep",
             "colliderType": "box",
@@ -223,8 +216,7 @@
                 }
             ]
         },
-        {
-            "id": "flat",
+        "flat": {
             "type": "environment",
             "prefabId": "flat",
             "colliderType": "box",
@@ -253,8 +245,7 @@
                 }
             ]
         },
-        {
-            "id": "wall",
+        "wall": {
             "type": "environment",
             "prefabId": "wall",
             "colliderType": "box",
@@ -283,8 +274,7 @@
                 }
             ]
         },
-        {
-            "id": "ball",
+        "ball": {
             "type": "environment",
             "prefabId": "sphere",
             "colliderType": "sphere",
@@ -313,7 +303,7 @@
                 }
             ]
         }
-    ],
+    },
     "physicsBodies": {
         "static": {
             "invMass": 0,

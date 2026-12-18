@@ -57,4 +57,14 @@ struct CylinderColliderComponent final {
     float height;
 }; // 8 bytes
 
+struct RevoluteJointComponent final {
+    Entity parent;
+    glm::vec3 parentAnchor = glm::vec3(0.0f);
+    glm::vec3 childAnchor = glm::vec3(0.0f);
+    glm::vec3 parentAxis = glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::vec3 childAxis = glm::vec3(0.0f, 1.0f, 0.0f);
+    float targetSpeed = 0.0f;
+    float maxTorque = 0.0f;
+}; // 64 bytes
+
 } // namespace vax::ecs

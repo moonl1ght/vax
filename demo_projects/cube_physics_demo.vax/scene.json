@@ -13,7 +13,6 @@
     "prefabs": {
         "ground": {
             "prefabType": "preset",
-            "id": "ground",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -43,7 +42,6 @@
         },
         "cube": {
             "prefabType": "preset",
-            "id": "cube",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -72,9 +70,8 @@
             }
         }
     },
-    "objects": [
-        {
-            "id": "ground",
+    "objects": {
+        "ground": {
             "type": "environment",
             "prefabId": "ground",
             "colliderType": "plane",
@@ -103,8 +100,7 @@
                 }
             ]
         },
-        {
-            "id": "cube",
+        "cube": {
             "type": "environment",
             "prefabId": "cube",
             "colliderType": "box",
@@ -133,7 +129,7 @@
                 }
             ]
         }
-    ],
+    },
     "physicsBodies": {
         "static": {
             "invMass": 0,

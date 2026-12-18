@@ -12,6 +12,7 @@
 #include <vector>
 
 namespace vax::scene {
+
 struct PrefabConfig final {
     enum class PrefabType { ASSET, PRESET };
 
@@ -90,10 +91,11 @@ struct PrefabConfig final {
     };
 
     PrefabType prefabType;
-    std::string id;
     std::optional<AssetConfig> assetConfig;
     std::optional<PrimitiveConfig> primitiveConfig;
 };
+
+using PrefabConfigWithId = std::pair<std::string, PrefabConfig>;
 
 NLOHMANN_JSON_SERIALIZE_ENUM(
     PrefabConfig::PrefabType,
@@ -176,7 +178,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PrefabConfig::AssetConfig, path)
 inline void to_json(nlohmann::json& json, const PrefabConfig& config) {
     json = {
         {"prefabType", config.prefabType},
-        {"id", config.id},
         {"assetConfig", config.assetConfig},
         {"primitiveConfig", config.primitiveConfig},
     };
@@ -184,8 +185,8 @@ inline void to_json(nlohmann::json& json, const PrefabConfig& config) {
 
 inline void from_json(const nlohmann::json& json, PrefabConfig& config) {
     json.at("prefabType").get_to(config.prefabType);
-    json.at("id").get_to(config.id);
     config.assetConfig = json.value("assetConfig", std::optional<PrefabConfig::AssetConfig>{});
     config.primitiveConfig = json.value("primitiveConfig", std::optional<PrefabConfig::PrimitiveConfig>{});
 }
+
 } // namespace vax::scene

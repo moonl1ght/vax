@@ -28,13 +28,21 @@ struct ObjectConfig final {
         None,
     };
 
-    std::string id;
+    enum class JointType {
+        Revolute,
+        Wheel,
+        None,
+    };
+
     Type type = Type::Environment;
     std::string prefabId;
     ColliderType colliderType = ColliderType::None;
+    JointType jointType = JointType::None;
     std::string colliderId;
     std::string physicsBodyId;
     std::vector<InstanceConfig> instanceConfigs;
+    std::string jointId;
+    std::string parentObjectId;
 
     vax::math::Transform getTransformForInstance(uint32_t instanceIndex) const {
         if (instanceConfigs.empty()) {
@@ -43,6 +51,8 @@ struct ObjectConfig final {
         return instanceConfigs[instanceIndex].transform.getTransform();
     }
 };
+
+using ObjectConfigWithId = std::pair<std::string, ObjectConfig>;
 
 NLOHMANN_JSON_SERIALIZE_ENUM(
     ObjectConfig::Type,
@@ -63,8 +73,26 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     }
 )
 
+NLOHMANN_JSON_SERIALIZE_ENUM(
+    ObjectConfig::JointType,
+    {
+    {ObjectConfig::JointType::Revolute, "revolute"},
+    {ObjectConfig::JointType::Wheel, "wheel"},
+    {ObjectConfig::JointType::None, "none"},
+    }
+)
+
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    ObjectConfig, id, type, prefabId, colliderType, colliderId, physicsBodyId, instanceConfigs
+    ObjectConfig,
+    type,
+    prefabId,
+    colliderType,
+    colliderId,
+    physicsBodyId,
+    instanceConfigs,
+    jointType,
+    jointId,
+    parentObjectId
 )
 
 } // namespace vax::scene

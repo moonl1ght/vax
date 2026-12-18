@@ -4,14 +4,14 @@ using namespace vax::gfx;
 using namespace vax::rhi;
 using namespace vax;
 
-void AssetsLibrary::preload(const std::vector<scene::PrefabConfig>& modelConfigs) {
-    for (const auto& modelConfig : modelConfigs) {
-        if (_prefabs.contains(modelConfig.id)) {
+void AssetsLibrary::preload(const std::vector<scene::PrefabConfigWithId>& prefabConfigs) {
+    for (const auto& config : prefabConfigs) {
+        if (_prefabs.contains(config.first)) {
             continue;
         }
-        auto prefabResult = _prefabLoader->loadPrefab(modelConfig);
+        auto prefabResult = _prefabLoader->loadPrefab(config);
         if (!prefabResult.has_value()) {
-            _logger.error("Failed to load prefab: ", modelConfig.id);
+            _logger.error("Failed to load prefab: ", config.first);
             continue;
         }
         auto& [prefab, models] = *prefabResult;
@@ -24,7 +24,7 @@ void AssetsLibrary::preload(const std::vector<scene::PrefabConfig>& modelConfigs
                 *node.model += baseModelId;
             }
         }
-        prefab.id = modelConfig.id;
-        _prefabs.emplace(modelConfig.id, std::move(prefab));
+        prefab.id = config.first;
+        _prefabs.emplace(config.first, std::move(prefab));
     }
 }

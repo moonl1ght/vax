@@ -34,7 +34,7 @@ class AssetsLibrary {
     AssetsLibrary(AssetsLibrary&& other) noexcept = delete;
     AssetsLibrary& operator=(AssetsLibrary&& other) noexcept = delete;
 
-    void preload(const std::vector<scene::PrefabConfig>& modelConfigs);
+    void preload(const std::vector<scene::PrefabConfigWithId>& prefabConfigs);
 
     std::vector<std::string> getDrawableNodeIds() const;
 

@@ -112,6 +112,7 @@ typedef ComponentPool<SphereColliderComponent> SphereColliderPool;
 typedef ComponentPool<PlaneColliderComponent> PlaneColliderPool;
 typedef ComponentPool<BoxColliderComponent> BoxColliderPool;
 typedef ComponentPool<CylinderColliderComponent> CylinderColliderPool;
+typedef ComponentPool<RevoluteJointComponent> RevoluteJointPool;
 
 typedef std::tuple<
     TransformPool,
@@ -157,7 +158,8 @@ typedef std::tuple<
     SphereColliderPool,
     PlaneColliderPool,
     BoxColliderPool,
-    CylinderColliderPool>
+    CylinderColliderPool,
+    RevoluteJointPool>
     CoreComponentPools;
 
 } // namespace vax::ecs

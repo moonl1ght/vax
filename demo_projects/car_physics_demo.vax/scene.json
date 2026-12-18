@@ -13,7 +13,6 @@
     "prefabs": {
         "chassis": {
             "prefabType": "preset",
-            "id": "chassis",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -43,7 +42,6 @@
         },
         "wheel": {
             "prefabType": "preset",
-            "id": "wheel",
             "primitiveConfig": {
                 "primitiveType": "cylinder",
                 "cylinderConfig": {
@@ -73,7 +71,6 @@
         },
         "groundPlane": {
             "prefabType": "preset",
-            "id": "groundPlane",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -90,9 +87,8 @@
             }
         }
     },
-    "objects": [
-        {
-            "id": "groundPlane",
+    "objects": {
+        "groundPlane": {
             "type": "environment",
             "prefabId": "groundPlane",
             "colliderType": "plane",
@@ -121,8 +117,7 @@
                 }
             ]
         },
-        {
-            "id": "chassis",
+        "chassis": {
             "type": "environment",
             "prefabId": "chassis",
             "colliderType": "box",
@@ -151,13 +146,15 @@
                 }
             ]
         },
-        {
-            "id": "frontWheels",
+        "frontWheels": {
             "type": "environment",
             "prefabId": "wheel",
             "colliderType": "cylinder",
             "colliderId": "wheel",
             "physicsBodyId": "wheel",
+            "jointType": "revolute",
+            "jointId": "wheel",
+            "parentObjectId": "chassis",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -201,13 +198,15 @@
                 }
             ]
         },
-        {
-            "id": "rearWheels",
+        "rearWheels": {
             "type": "environment",
             "prefabId": "wheel",
             "colliderType": "cylinder",
             "colliderId": "wheel",
             "physicsBodyId": "wheel",
+            "jointType": "revolute",
+            "jointId": "wheel",
+            "parentObjectId": "chassis",
             "instanceConfigs": [
                 {
                     "transform": {
@@ -251,7 +250,7 @@
                 }
             ]
         }
-    ],
+    },
     "physicsBodies": {
         "static": {
             "invMass": 0,
@@ -302,5 +301,18 @@
                 "height": 0.25
             }
         }
+    },
+    "joints": {
+        "revolutes": {
+            "wheel": {
+                "axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "maxTorque": 5.0
+            }
+        },
+        "wheels": {}
     }
 }

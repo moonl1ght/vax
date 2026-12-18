@@ -7,6 +7,7 @@
 #include "resourceManager.h"
 
 namespace vax::gfx {
+
 class PrefabLoader {
   public:
     PrefabLoader(
@@ -30,7 +31,7 @@ class PrefabLoader {
     PrefabLoader(PrefabLoader&& other) noexcept = delete;
     PrefabLoader& operator=(PrefabLoader&& other) noexcept = delete;
 
-    std::optional<std::pair<Prefab, std::vector<DrawableModel>>> loadPrefab(const scene::PrefabConfig& config);
+    std::optional<std::pair<Prefab, std::vector<DrawableModel>>> loadPrefab(const scene::PrefabConfigWithId& config);
 
   private:
     dev::Logger _logger = dev::Logger("PrefabLoader");
@@ -43,15 +44,16 @@ class PrefabLoader {
     std::unique_ptr<vax::gfx::PrimitivesBuilder> _primitivesBuilder;
 
     std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-    _loadURDFPrefab(const scene::PrefabConfig& config);
+    _loadURDFPrefab(const scene::PrefabConfigWithId& config);
 
     std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-    _loadGLBPrefab(const scene::PrefabConfig& config);
+    _loadGLBPrefab(const scene::PrefabConfigWithId& config);
 
     std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-    _loadPrimitivePrefab(const scene::PrefabConfig& config);
+    _loadPrimitivePrefab(const scene::PrefabConfigWithId& config);
 
     std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-    _loadAssetPrefab(const scene::PrefabConfig& config);
+    _loadAssetPrefab(const scene::PrefabConfigWithId& config);
 };
+
 } // namespace vax::gfx

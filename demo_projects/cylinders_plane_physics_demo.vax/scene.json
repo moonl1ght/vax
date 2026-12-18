@@ -13,7 +13,6 @@
     "prefabs": {
         "ground": {
             "prefabType": "preset",
-            "id": "ground",
             "primitiveConfig": {
                 "primitiveType": "cube",
                 "cubeConfig": {
@@ -43,7 +42,6 @@
         },
         "cylinderSide": {
             "prefabType": "preset",
-            "id": "cylinderSide",
             "primitiveConfig": {
                 "primitiveType": "cylinder",
                 "cylinderConfig": {
@@ -73,7 +71,6 @@
         },
         "cylinderUpright": {
             "prefabType": "preset",
-            "id": "cylinderUpright",
             "primitiveConfig": {
                 "primitiveType": "cylinder",
                 "cylinderConfig": {
@@ -102,9 +99,8 @@
             }
         }
     },
-    "objects": [
-        {
-            "id": "ground",
+    "objects": {
+        "ground": {
             "type": "environment",
             "prefabId": "ground",
             "colliderType": "plane",
@@ -133,8 +129,7 @@
                 }
             ]
         },
-        {
-            "id": "cylinderSide",
+        "cylinderSide": {
             "type": "environment",
             "prefabId": "cylinderSide",
             "colliderType": "cylinder",
@@ -163,8 +158,7 @@
                 }
             ]
         },
-        {
-            "id": "cylinderUpright",
+        "cylinderUpright": {
             "type": "environment",
             "prefabId": "cylinderUpright",
             "colliderType": "cylinder",
@@ -193,7 +187,7 @@
                 }
             ]
         }
-    ],
+    },
     "physicsBodies": {
         "static": {
             "invMass": 0,
