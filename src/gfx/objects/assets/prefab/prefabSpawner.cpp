@@ -1,4 +1,5 @@
 #include "prefabSpawner.h"
+#include "matrix.h"
 
 using namespace vax::ecs;
 using namespace vax::gfx;
@@ -41,15 +42,14 @@ PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const P
         const auto& localTransform = node.parentIndex < 0 ? spawnInfo.rootTransform : node.localTransform;
         worldMatrices[i] = node.parentIndex < 0 ? localTransform.getModelMatrix()
                                                 : worldMatrices[node.parentIndex] * localTransform.getModelMatrix();
-        math::TransformMatrixHandle matrixHandle(worldMatrices[i]);
 
         world.addComponentFor<NameComponent>(entity, node.name);
         world.addComponentFor<TransformComponent>(entity, localTransform);
         world.addComponentFor<WorldTransformComponent>(
             entity,
             WorldTransformComponent{
-            .modelMatrix = matrixHandle.getModelMatrix(),
-            .normalMatrix = matrixHandle.getNormalMatrix(),
+            .modelMatrix = worldMatrices[i],
+            .normalMatrix = math::MatrixOperation::normalFromModel(worldMatrices[i]),
             }
         );
         world.addComponentFor<HierarchyComponent>(entity, hierarchies[i]);

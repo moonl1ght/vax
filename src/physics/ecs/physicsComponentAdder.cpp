@@ -138,14 +138,14 @@ bool PhysicsComponentAdder::_addRevoluteJoint(
 
     const auto& childPose = childTransform->transform;
     const auto& parentPose = parentTransform->transform;
-    const glm::quat worldToParent = glm::conjugate(parentPose.orientation);
+    const vax::quat worldToParent = glm::conjugate(parentPose.getOrientation());
     const glm::vec3 childAxis = jointConfig->second.axis / axisLength;
 
     ecs::RevoluteJointComponent revoluteJointComponent{
         .parent = parent,
-        .parentAnchor = worldToParent * (childPose.position - parentPose.position),
+        .parentAnchor = worldToParent * (childPose.getPosition() - parentPose.getPosition()),
         .childAnchor = glm::vec3(0.0f),
-        .parentAxis = worldToParent * (childPose.orientation * childAxis),
+        .parentAxis = worldToParent * (childPose.getOrientation() * childAxis),
         .childAxis = childAxis,
         .maxTorque = jointConfig->second.maxTorque,
     };

@@ -1,5 +1,6 @@
 #include "worldUpdater.h"
 #include "components.h"
+#include "matrix.h"
 #include "profiler.h"
 #include "world.h"
 
@@ -61,9 +62,9 @@ void WorldUpdater::_updateSubtreeTransforms(ecs::World& world, ecs::Entity root)
                 parentMatrix = parentWorld->modelMatrix;
             }
         }
-        math::TransformMatrixHandle matrixHandle(parentMatrix * transform->transform.getModelMatrix());
-        worldTransform->modelMatrix = matrixHandle.getModelMatrix();
-        worldTransform->normalMatrix = matrixHandle.getNormalMatrix();
+        auto modelMatrix = parentMatrix * transform->transform.getModelMatrix();
+        worldTransform->modelMatrix = modelMatrix;
+        worldTransform->normalMatrix = math::MatrixOperation::normalFromModel(modelMatrix);
 
         if (!hierarchy) {
             continue;

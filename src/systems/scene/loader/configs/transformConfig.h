@@ -15,11 +15,7 @@ struct TransformConfig final {
     glm::vec3 scale = glm::vec3(1.0f);
 
     math::Transform getTransform() const {
-        math::Transform transform;
-        transform.position = position;
-        transform.orientation = glm::normalize(glm::quat(rotation.w, rotation.x, rotation.y, rotation.z));
-        transform.scale = scale;
-        return transform;
+        return math::Transform(position, glm::quat(rotation.w, rotation.x, rotation.y, rotation.z), scale);
     }
 };
 

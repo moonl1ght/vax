@@ -21,7 +21,7 @@ void _processURDFLink(
     vax::math::Transform localTransform;
     if (link->parent_joint) {
         const auto& pose = link->parent_joint->parent_to_joint_origin_transform;
-        localTransform.position = {pose.position.x, pose.position.y, pose.position.z};
+        localTransform.setPosition({pose.position.x, pose.position.y, pose.position.z});
         double x, y, z, w;
         pose.rotation.getQuaternion(x, y, z, w);
         localTransform.setOrientation(

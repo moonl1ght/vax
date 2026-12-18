@@ -14,8 +14,8 @@ struct StaticBody final {
 
     static StaticBody fromTransform(ecs::Entity entity, const ecs::TransformComponent& transformComponent) noexcept {
         return StaticBody{
-            .position = transformComponent.transform.position,
-            .orientation = transformComponent.transform.orientation,
+            .position = transformComponent.transform.getPosition(),
+            .orientation = transformComponent.transform.getOrientation(),
             .entity = entity,
         };
     }
@@ -44,10 +44,10 @@ struct DynamicBody final {
         ecs::Entity entity, const ecs::TransformComponent& transformComponent, const ecs::RigidBodyComponent& rigidBody
     ) noexcept {
         return DynamicBody{
-            .position = transformComponent.transform.position,
-            .previousPosition = transformComponent.transform.position,
+            .position = transformComponent.transform.getPosition(),
+            .previousPosition = transformComponent.transform.getPosition(),
             .velocity = glm::vec3(0.0f),
-            .orientation = transformComponent.transform.orientation,
+            .orientation = transformComponent.transform.getOrientation(),
             .invMass = rigidBody.invMass,
             .linearDamping = rigidBody.linearDamping,
             .angularDamping = rigidBody.angularDamping,
