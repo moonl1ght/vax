@@ -310,7 +310,8 @@
                     1,
                     0
                 ],
-                "maxTorque": 5.0
+                "maxTorque": 5.0,
+                "targetSpeed": -1.0
             }
         },
         "wheels": {}

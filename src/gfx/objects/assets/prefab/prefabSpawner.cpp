@@ -49,7 +49,7 @@ PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const P
             entity,
             WorldTransformComponent{
             .modelMatrix = worldMatrices[i],
-            .normalMatrix = math::MatrixOperation::normalFromModel(worldMatrices[i]),
+            .normalMatrix = math::matops::normalFromModel(worldMatrices[i]),
             }
         );
         world.addComponentFor<HierarchyComponent>(entity, hierarchies[i]);

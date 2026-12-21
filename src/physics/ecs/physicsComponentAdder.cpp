@@ -73,7 +73,7 @@ bool PhysicsComponentAdder::addPhysicsComponentsForObject(
         return false;
     }
     };
-    _objectEntities[config.first] = entity;
+    _objectEntities[config.first].push_back(entity);
     return true;
 }
 
@@ -83,22 +83,27 @@ void PhysicsComponentAdder::addJointComponents(
     if (config.second.jointType == scene::ObjectConfig::JointType::None) {
         return;
     }
-    auto parent = _objectEntities.find(config.second.parentObjectId);
-    auto child = _objectEntities.find(config.first);
-    if (parent == _objectEntities.end() || child == _objectEntities.end()) {
+    auto parents = _objectEntities.find(config.second.parentObjectId);
+    auto children = _objectEntities.find(config.first);
+    if (parents == _objectEntities.end() || children == _objectEntities.end()) {
         _logger.error("Joint parent or child not found for object: ", config.first);
         return;
     }
+    if (parents->second.size() != 1) {
+        _logger.error("Joint parent must have exactly one instance, object: ", config.first);
+        return;
+    }
 
-    const ecs::Entity parentEntity = parent->second;
-    const ecs::Entity childEntity = child->second;
-    switch (config.second.jointType) {
-    case scene::ObjectConfig::JointType::Revolute:
-        _addRevoluteJoint(sceneConfig, config, childEntity, parentEntity);
-        break;
-    default:
-        _logger.warning("Joint type is not supported yet, object: ", config.first);
-        break;
+    const ecs::Entity parentEntity = parents->second.front();
+    for (const ecs::Entity childEntity : children->second) {
+        switch (config.second.jointType) {
+        case scene::ObjectConfig::JointType::Revolute:
+            _addRevoluteJoint(sceneConfig, config, childEntity, parentEntity);
+            break;
+        default:
+            _logger.warning("Joint type is not supported yet, object: ", config.first);
+            break;
+        }
     }
 }
 
@@ -147,6 +152,7 @@ bool PhysicsComponentAdder::_addRevoluteJoint(
         .childAnchor = glm::vec3(0.0f),
         .parentAxis = worldToParent * (childPose.getOrientation() * childAxis),
         .childAxis = childAxis,
+        .targetSpeed = jointConfig->second.targetSpeed,
         .maxTorque = jointConfig->second.maxTorque,
     };
     world.addComponentFor<ecs::RevoluteJointComponent>(child, revoluteJointComponent);

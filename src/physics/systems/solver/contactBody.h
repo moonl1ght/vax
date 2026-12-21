@@ -2,6 +2,9 @@
 
 #include "body.h"
 #include "bodyStorage.h"
+#include "quat.h"
+#include "types.h"
+#include "vec.h"
 
 namespace vax::physics {
 
@@ -39,14 +42,6 @@ class ContactBody final {
 
     glm::vec3 pointVelocity(const glm::vec3& r) const noexcept { return velocity() + glm::cross(angularVelocity(), r); }
 
-    glm::vec3 applyInvInertia(const glm::vec3& v) const noexcept {
-        if (!_dynamic) {
-            return glm::vec3(0.0f);
-        }
-        const glm::quat& q = _dynamic->orientation;
-        return q * (_dynamic->invInertiaLocal * (glm::conjugate(q) * v));
-    }
-
     float generalizedInvMass(const glm::vec3& r, const glm::vec3& n) const noexcept {
         if (!_dynamic) {
             return 0.0f;
@@ -60,9 +55,8 @@ class ContactBody final {
             return;
         }
         _dynamic->position += p * _dynamic->invMass;
-        const glm::vec3 dTheta = applyInvInertia(glm::cross(r, p));
-        const glm::quat dq(0.0f, dTheta.x, dTheta.y, dTheta.z);
-        _dynamic->orientation = glm::normalize(_dynamic->orientation + 0.5f * (dq * _dynamic->orientation));
+        _dynamic->orientation =
+            math::quatops::angularCorrection(_dynamic->orientation, applyInvInertia(glm::cross(r, p)));
     }
 
     void applyVelocityImpulse(const glm::vec3& p, const glm::vec3& r) noexcept {
@@ -71,6 +65,30 @@ class ContactBody final {
         }
         _dynamic->velocity += p * _dynamic->invMass;
         _dynamic->angularVelocity += applyInvInertia(glm::cross(r, p));
+    }
+
+    void applyAngularCorrection(const vax::vec3& p) noexcept {
+        if (!_dynamic) {
+            return;
+        }
+        _dynamic->orientation = math::quatops::angularCorrection(_dynamic->orientation, applyInvInertia(p));
+    }
+
+    void applyAngularImpulse(const vax::vec3& p) noexcept {
+        if (!_dynamic) {
+            return;
+        }
+        _dynamic->angularVelocity += applyInvInertia(p);
+    }
+
+    vax::vec3 applyInvInertia(const vax::vec3& vector) const noexcept {
+        if (!_dynamic) {
+            return glm::vec3(0.0f);
+        }
+        const vax::quat& orientation = _dynamic->orientation;
+        return math::vecops::toWorldDirection(
+            orientation, _dynamic->invInertiaLocal * (math::vecops::toLocalDirection(orientation, vector))
+        );
     }
 
   private:

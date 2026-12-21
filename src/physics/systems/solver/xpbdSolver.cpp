@@ -4,7 +4,7 @@
 
 using namespace vax::physics;
 
-void XPBDSolver::solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>& contacts, float dt) {
+void XPBDSolver::solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>& contacts, vax::real dt) noexcept {
     for (size_t i = 0; i < contacts.size(); ++i) {
         auto& contact = contacts[i];
         physics::ContactBody firstBody(
@@ -71,8 +71,8 @@ void XPBDSolver::solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>&
 }
 
 void XPBDSolver::solveVelocities(
-    BodyStorage& bodyStorage, const std::vector<ContactConstraint>& contacts, const glm::vec3& gravity, float dt
-) {
+    BodyStorage& bodyStorage, const std::vector<ContactConstraint>& contacts, const glm::vec3& gravity, vax::real dt
+) noexcept {
     const float restitutionThreshold = 2.0f * glm::length(gravity) * dt;
 
     for (size_t i = 0; i < contacts.size(); ++i) {
@@ -123,5 +123,54 @@ void XPBDSolver::solveVelocities(
         const glm::vec3 impulse = dv / invMass;
         firstBody.applyVelocityImpulse(impulse, firstArm);
         secondBody.applyVelocityImpulse(-impulse, secondArm);
+    }
+}
+
+void XPBDSolver::solveJoints(BodyStorage& bodyStorage) noexcept {
+    for (const auto& joint : bodyStorage.getRevoluteJoints()) {
+        physics::ContactBody parent(bodyStorage, joint.parentBodyIndex, joint.isParentStatic);
+        physics::ContactBody child(bodyStorage, joint.childBodyIndex, false);
+
+        const vax::vec3 parentAxis = parent.orientation() * joint.parentAxis;
+        const vax::vec3 childAxis = child.orientation() * joint.childAxis;
+        const vax::vec3 axisError = glm::cross(parentAxis, childAxis);
+        const vax::real angle = glm::length(axisError);
+        if (angle > _epsilon) {
+            const vax::vec3 n = axisError / angle;
+            const vax::real invMass = glm::dot(n, parent.applyInvInertia(n) + child.applyInvInertia(n));
+            const vax::vec3 p = n * (angle / invMass);
+            parent.applyAngularCorrection(p);
+            child.applyAngularCorrection(-p);
+        }
+
+        const vax::vec3 parentArm = parent.arm(joint.parentAnchor);
+        const vax::vec3 childArm = child.arm(joint.childAnchor);
+        const vax::vec3 anchorError = (parent.position() + parentArm) - (child.position() + childArm);
+        const vax::real distance = glm::length(anchorError);
+        if (distance > _epsilon) {
+            const vax::vec3 n = anchorError / distance;
+            const vax::real invMass = parent.generalizedInvMass(parentArm, n) + child.generalizedInvMass(childArm, n);
+            const vax::vec3 p = n * (distance / invMass);
+            parent.applyPositionCorrection(-p, parentArm);
+            child.applyPositionCorrection(p, childArm);
+        }
+    }
+}
+
+void XPBDSolver::solveJointMotors(BodyStorage& bodyStorage, vax::real dt) noexcept {
+    for (const auto& joint : bodyStorage.getRevoluteJoints()) {
+        if (joint.maxTorque <= 0.0f) {
+            continue;
+        }
+        physics::ContactBody parent(bodyStorage, joint.parentBodyIndex, joint.isParentStatic);
+        physics::ContactBody child(bodyStorage, joint.childBodyIndex, false);
+
+        const vax::vec3 axis = parent.orientation() * joint.parentAxis;
+        const vax::real speed = glm::dot(child.angularVelocity() - parent.angularVelocity(), axis);
+        const vax::real invMass = glm::dot(axis, parent.applyInvInertia(axis) + child.applyInvInertia(axis));
+        const vax::real maxImpulse = joint.maxTorque * dt;
+        const vax::real impulse = glm::clamp((joint.targetSpeed - speed) / invMass, -maxImpulse, maxImpulse);
+        child.applyAngularImpulse(axis * impulse);
+        parent.applyAngularImpulse(-axis * impulse);
     }
 }

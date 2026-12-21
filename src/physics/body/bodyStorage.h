@@ -1,6 +1,7 @@
 #pragma once
 
 #include "body.h"
+#include "joint.h"
 #include "shape.h"
 
 namespace vax::physics {
@@ -44,6 +45,14 @@ class BodyStorage final {
 
     const StaticShapeSet& getStaticShapeSet() const noexcept { return _staticShapeSet; }
 
+    void addRevoluteJoint(const physics::RevoluteJoint& joint) noexcept { _revoluteJoints.push_back(joint); }
+
+    std::vector<physics::RevoluteJoint>& getRevoluteJoints() noexcept { return _revoluteJoints; }
+
+    const std::vector<physics::RevoluteJoint>& getRevoluteJoints() const noexcept { return _revoluteJoints; }
+
+    bool areDynamicBodiesJointed(uint32_t first, uint32_t second) const noexcept;
+
     void clear() noexcept;
 
   private:
@@ -51,6 +60,8 @@ class BodyStorage final {
     DynamicShapeSet _dynamicShapeSet;
     std::vector<StaticBody> _staticBodies;
     StaticShapeSet _staticShapeSet;
+
+    std::vector<physics::RevoluteJoint> _revoluteJoints;
 };
 
 } // namespace vax::physics

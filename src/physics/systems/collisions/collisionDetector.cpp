@@ -158,6 +158,21 @@ void CollisionDetector::findCollisionPairs(const BodyStorage& bodyStorage) noexc
     _collectPairs(_dynamicCylinderAABBs, _staticBoxAABBs, _dynamicCylinderToStaticBox);
     _collectPairs(_dynamicCylinderAABBs, _staticPlaneAABBs, _dynamicCylinderToStaticPlane);
     _collectPairs(_dynamicCylinderAABBs, _staticSphereAABBs, _dynamicCylinderToStaticSphere);
+
+    // TODO: refactor this
+    auto removeJointed = [&](std::vector<CollisionPair>& pairs, const auto& firstShapes, const auto& secondShapes) {
+        std::erase_if(pairs, [&](const CollisionPair& pair) {
+            return bodyStorage.areDynamicBodiesJointed(
+                firstShapes.getBodyIndices()[pair.first], secondShapes.getBodyIndices()[pair.second]
+            );
+        });
+    };
+    removeJointed(_dynamicSphereToDynamicSphere, dynamicSpheres, dynamicSpheres);
+    removeJointed(_dynamicSphereToDynamicBox, dynamicSpheres, dynamicBoxes);
+    removeJointed(_dynamicSphereToDynamicCylinder, dynamicSpheres, dynamicCylinders);
+    removeJointed(_dynamicBoxToDynamicBox, dynamicBoxes, dynamicBoxes);
+    removeJointed(_dynamicBoxToDynamicCylinder, dynamicBoxes, dynamicCylinders);
+    removeJointed(_dynamicCylinderToDynamicCylinder, dynamicCylinders, dynamicCylinders);
 }
 
 std::vector<ContactConstraint>& CollisionDetector::detectCollisions(const BodyStorage& bodyStorage) noexcept {

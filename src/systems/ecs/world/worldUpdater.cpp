@@ -64,7 +64,7 @@ void WorldUpdater::_updateSubtreeTransforms(ecs::World& world, ecs::Entity root)
         }
         auto modelMatrix = parentMatrix * transform->transform.getModelMatrix();
         worldTransform->modelMatrix = modelMatrix;
-        worldTransform->normalMatrix = math::MatrixOperation::normalFromModel(modelMatrix);
+        worldTransform->normalMatrix = math::matops::normalFromModel(modelMatrix);
 
         if (!hierarchy) {
             continue;

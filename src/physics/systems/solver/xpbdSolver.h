@@ -2,6 +2,7 @@
 
 #include "bodyStorage.h"
 #include "contactConstraint.h"
+#include "types.h"
 
 namespace vax::physics {
 
@@ -12,11 +13,15 @@ class XPBDSolver final {
 
     ~XPBDSolver() = default;
 
-    void solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>& contacts, float dt);
+    void solve(BodyStorage& bodyStorage, std::vector<ContactConstraint>& contacts, vax::real dt) noexcept;
 
     void solveVelocities(
-        BodyStorage& bodyStorage, const std::vector<ContactConstraint>& contacts, const glm::vec3& gravity, float dt
-    );
+        BodyStorage& bodyStorage, const std::vector<ContactConstraint>& contacts, const glm::vec3& gravity, vax::real dt
+    ) noexcept;
+
+    void solveJoints(BodyStorage& bodyStorage) noexcept;
+
+    void solveJointMotors(BodyStorage& bodyStorage, vax::real dt) noexcept;
 
   private:
     float _epsilon;

@@ -37,7 +37,7 @@ class PhysicsComponentAdder final {
 
     std::reference_wrapper<ecs::World> _world;
 
-    std::unordered_map<std::string, ecs::Entity> _objectEntities;
+    std::unordered_map<std::string, std::vector<ecs::Entity>> _objectEntities;
 
     bool _addRevoluteJoint(
         const scene::SceneConfig& sceneConfig,

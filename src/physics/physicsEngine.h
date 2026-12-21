@@ -60,6 +60,10 @@ class PhysicsEngine {
     std::vector<vax::physics::ContactConstraint> _contactConstraints;
 
     void _loadPhysics() noexcept;
+
+    void _loadJoints() noexcept;
+
+    void _syncJoints() noexcept;
 };
 
 } // namespace vax::physics
