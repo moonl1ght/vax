@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "agentConfig.h"
 #include "colliderConfig.h"
 #include "editorConfig.h"
 #include "jointConfig.h"
@@ -22,6 +23,7 @@ struct SceneConfig final {
     std::string name;
     std::optional<EditorConfig> editorConfig;
     std::map<std::string, ObjectConfig> objects;
+    std::unordered_map<std::string, AgentConfig> agents;
     std::unordered_map<std::string, PrefabConfig> prefabs;
     std::unordered_map<std::string, physics::PhysicsBodyConfig> physicsBodies;
     physics::ColliderConfig colliders;
@@ -29,7 +31,7 @@ struct SceneConfig final {
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    SceneConfig, name, editorConfig, objects, prefabs, physicsBodies, colliders, joints
+    SceneConfig, name, editorConfig, objects, agents, prefabs, physicsBodies, colliders, joints
 )
 
 } // namespace vax::scene

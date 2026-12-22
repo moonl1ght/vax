@@ -9,14 +9,13 @@
 #include <optional>
 #include <string>
 #include <variant>
-#include <vector>
 
 namespace vax::scene {
 
 struct PrefabConfig final {
     enum class PrefabType { ASSET, PRESET };
 
-    enum class AssetExtension { GLB, URDF, UNKNOWN };
+    enum class AssetExtension { GLB, UNKNOWN };
 
     enum class PrimitiveType { CUBE, PLANE, SPHERE, ICOSPHERE, CYLINDER };
 

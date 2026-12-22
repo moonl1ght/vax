@@ -1,0 +1,103 @@
+{
+    "name": "Rover Demo Scene",
+    "editorConfig": {
+        "gizmoConfig": {
+            "cameraConfig": {
+                "name": "gizmoCamera"
+            }
+        },
+        "cameraConfig": {
+            "name": "mainCamera"
+        }
+    },
+    "agents": {
+        "rover": {
+            "format": "urdf",
+            "type": "rover",
+            "path": "assets/rover/urdf/vax_rover_cam.urdf",
+            "positionConfig": {
+                "position": [
+                    0,
+                    0,
+                    0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ]
+            },
+            "motors": [
+                {
+                    "jointName": "wheel_front_left_joint",
+                    "mode": "velocity"
+                },
+                {
+                    "jointName": "wheel_front_right_joint",
+                    "mode": "velocity"
+                },
+                {
+                    "jointName": "wheel_rear_left_joint",
+                    "mode": "velocity"
+                },
+                {
+                    "jointName": "wheel_rear_right_joint",
+                    "mode": "velocity"
+                },
+                {
+                    "jointName": "steer_front_left_joint",
+                    "mode": "position"
+                },
+                {
+                    "jointName": "steer_front_right_joint",
+                    "mode": "position"
+                }
+            ],
+            "linkFrictions": [
+                {
+                    "linkName": "wheel_front_left_link",
+                    "staticFriction": 1.0,
+                    "dynamicFriction": 1.0
+                },
+                {
+                    "linkName": "wheel_front_right_link",
+                    "staticFriction": 1.0,
+                    "dynamicFriction": 1.0
+                },
+                {
+                    "linkName": "wheel_rear_left_link",
+                    "staticFriction": 1.0,
+                    "dynamicFriction": 1.0
+                },
+                {
+                    "linkName": "wheel_rear_right_link",
+                    "staticFriction": 1.0,
+                    "dynamicFriction": 1.0
+                }
+            ],
+            "jointDampings": [
+                {
+                    "jointName": "wheel_front_left_joint",
+                    "damping": 0.01
+                },
+                {
+                    "jointName": "wheel_front_right_joint",
+                    "damping": 0.01
+                },
+                {
+                    "jointName": "wheel_rear_left_joint",
+                    "damping": 0.01
+                },
+                {
+                    "jointName": "wheel_rear_right_joint",
+                    "damping": 0.01
+                },
+                {
+                    "jointName": "sensor_head_joint",
+                    "damping": 0.05
+                }
+            ]
+        }
+    }
+}

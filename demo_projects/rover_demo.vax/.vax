@@ -1,0 +1,7 @@
+{
+    "schemeVersion": "1",
+    "name": "Rover Demo",
+    "description": "",
+    "author": "vax",
+    "sceneConfigPath": "scene.json"
+}

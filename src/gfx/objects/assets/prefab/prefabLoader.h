@@ -44,9 +44,6 @@ class PrefabLoader {
     std::unique_ptr<vax::gfx::PrimitivesBuilder> _primitivesBuilder;
 
     std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
-    _loadURDFPrefab(const scene::PrefabConfigWithId& config);
-
-    std::optional<std::pair<Prefab, std::vector<DrawableModel>>>
     _loadGLBPrefab(const scene::PrefabConfigWithId& config);
 
     std::optional<std::pair<Prefab, std::vector<DrawableModel>>>

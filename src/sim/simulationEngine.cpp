@@ -22,7 +22,7 @@ bool SimulationEngine::setup(
     if (config.enableThreadAffinity) {
         auto cores = core::PhysicalCore::cores();
         // TODO: update thread affinity, we should pin all threads in the app to cores.
-        // For now, I just pin the simulation thread to the third core and non 0 core as 0 core used by main thread.
+        // For now, It just pins the simulation thread to the third core and non 0 core as 0 core used by main thread.
         if (cores.size() < 3) {
             _logger.error("Less than 3 physical cores found, will not pin thread to any core");
         } else {

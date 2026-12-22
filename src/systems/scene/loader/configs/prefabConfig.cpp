@@ -13,8 +13,6 @@ PrefabConfig::AssetExtension PrefabConfig::AssetConfig::getAssetExtension() cons
 
     if (ext == "glb")
         return AssetExtension::GLB;
-    if (ext == "urdf")
-        return AssetExtension::URDF;
     return AssetExtension::UNKNOWN;
 }
 
