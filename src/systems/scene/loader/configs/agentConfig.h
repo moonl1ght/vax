@@ -29,10 +29,7 @@ struct JointDampingConfig final {
 struct AgentConfig final {
     enum class Format { URDF, UNKNOWN };
 
-    enum class Type { ROVER, UNKNOWN };
-
     Format format;
-    Type type;
     std::string path;
     PositionConfig positionConfig;
     std::vector<MotorConfig> motors;
@@ -59,14 +56,6 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     }
 );
 
-NLOHMANN_JSON_SERIALIZE_ENUM(
-    AgentConfig::Type,
-    {
-    {AgentConfig::Type::ROVER, "rover"},
-    {AgentConfig::Type::UNKNOWN, "unknown"},
-    }
-);
-
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MotorConfig, jointName, mode)
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LinkFrictionConfig, linkName, staticFriction, dynamicFriction)
@@ -74,7 +63,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LinkFrictionConfig, linkName, st
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(JointDampingConfig, jointName, damping)
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    AgentConfig, format, type, path, positionConfig, motors, linkFrictions, jointDampings
+    AgentConfig, format, path, positionConfig, motors, linkFrictions, jointDampings
 )
 
 } // namespace vax::scene

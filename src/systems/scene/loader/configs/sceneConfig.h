@@ -19,7 +19,6 @@
 namespace vax::scene {
 
 struct SceneConfig final {
-
     std::string name;
     std::optional<EditorConfig> editorConfig;
     std::map<std::string, ObjectConfig> objects;
