@@ -10,6 +10,7 @@
 #include "modelLoader.h"
 #include "resourceManager.h"
 #include "textureGpuUploader.h"
+#include "world.h"
 
 namespace vax::droid {
 
@@ -36,7 +37,7 @@ class UrdfLoader final {
     UrdfLoader(UrdfLoader&&) noexcept = delete;
     UrdfLoader& operator=(UrdfLoader&&) noexcept = delete;
 
-    std::optional<droid::Droid> load(const scene::AgentConfigWithId& config) const noexcept;
+    std::optional<droid::Droid> load(const scene::AgentConfigWithId& config, ecs::World& world) const noexcept;
 
   private:
     dev::Logger _logger = dev::Logger("UrdfLoader");

@@ -144,6 +144,14 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, gfx::Assets
         assetsLibrary
     );
 
+    for (const auto& [id, object] : config.agents) {
+        if (object.format == scene::AgentConfig::Format::URDF) {
+            _urdfLoader->load(std::make_pair(id, object), *world);
+        } else {
+            _logger.warning("Unsupported agent asset type: ", static_cast<int>(object.format));
+        }
+    }
+
     return std::make_unique<SimulationScene>(std::move(world));
 }
 

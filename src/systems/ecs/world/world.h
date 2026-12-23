@@ -116,6 +116,8 @@ class World final {
 
     void updateDrawableModelsSize(size_t size) noexcept { _drawableModelsInstanceCounts.resize(size); }
 
+    size_t getDrawableModelsSize() const noexcept { return _drawableModelsInstanceCounts.size(); }
+
     std::span<const uint32_t> getDrawableModelsInstanceCounts() const noexcept { return _drawableModelsInstanceCounts; }
 
   private:

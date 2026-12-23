@@ -4,6 +4,8 @@
 #include <urdf_parser/urdf_parser.h>
 #include <uuid_v4.h>
 
+#include "paths.h"
+#include "prefabSpawner.h"
 #include "resourceUtils.h"
 
 using namespace vax;
@@ -40,7 +42,7 @@ std::optional<std::string> _resolveMeshPath(std::string_view mainPath, std::stri
 
 void _processURDFLink(
     const dev::Logger& logger,
-    gfx::ModelLoader& modelsLoader,
+    gfx::ModelLoader& modelLoader,
     rhi::ResourceManager& resourceManager,
     gfx::Prefab& prefab,
     std::vector<gfx::DrawableModel>& models,
@@ -89,7 +91,7 @@ void _processURDFLink(
                 glm::vec4(visual->material->color.r, visual->material->color.g, visual->material->color.b, 1.0f);
             materialId = resourceManager.materialManager().insert(material);
         }
-        auto model = modelsLoader.loadModel(*meshPath);
+        auto model = modelLoader.loadModel(*meshPath);
         if (model.has_value()) {
             if (materialId != rhi::NullMaterialId) {
                 for (size_t submeshIndex = 0; submeshIndex < model->submeshCount(); ++submeshIndex) {
@@ -107,23 +109,35 @@ void _processURDFLink(
     }
 
     for (const auto& child : link->child_links) {
-        _processURDFLink(logger, modelsLoader, resourceManager, prefab, models, linkIndex, mainPath, child);
+        _processURDFLink(logger, modelLoader, resourceManager, prefab, models, linkIndex, mainPath, child);
     }
 }
 
-std::optional<Droid> UrdfLoader::load(const scene::AgentConfigWithId& config) const noexcept {
-    auto model = urdf::parseURDFFile(config.second.path);
+std::optional<Droid> UrdfLoader::load(const scene::AgentConfigWithId& config, ecs::World& world) const noexcept {
+    const std::string urdfPath = RES_PATH(config.second.path);
+    auto model = urdf::parseURDFFile(urdfPath);
     if (!model) {
-        _logger.error("Failed to load URDF model: " + config.second.path);
+        _logger.error("Failed to load URDF model: " + urdfPath);
         return std::nullopt;
     }
-    const std::string mainPath = std::filesystem::path(config.second.path).parent_path().string();
+    const std::string mainPath = std::filesystem::path(urdfPath).parent_path().string();
     std::vector<gfx::DrawableModel> models;
     gfx::Prefab prefab;
     prefab.id = config.first;
     prefab.nodes.push_back({.name = config.first});
     _processURDFLink(_logger, *_modelLoader, _resourceManager.get(), prefab, models, 0, mainPath, model->getRoot());
     _assetsLibrary.get().emplacePrefab(std::move(prefab), std::move(models));
+    world.updateDrawableModelsSize(world.getDrawableModelsSize() + models.size());
+    auto agentPrefab = _assetsLibrary.get().findPrefab(config.first);
+    if (!agentPrefab) {
+        _logger.error("Agent prefab not found: " + config.first);
+        return std::nullopt;
+    }
+    gfx::PrefabSpawner::PrefabSpawnInfo spawnInfo = {
+        .rootTransform = glm::mat4(1.0f),
+        .instanceIndex = 0,
+    };
+    ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(world, *agentPrefab, spawnInfo);
     // return std::optional<std::pair<Prefab, std::vector<DrawableModel>>>(
     //     std::in_place, std::make_pair(std::move(prefab), std::move(models))
     // );
