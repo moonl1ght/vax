@@ -1,89 +1,129 @@
 #include "urdfLoader.h"
+
+#include <filesystem>
 #include <urdf_parser/urdf_parser.h>
 #include <uuid_v4.h>
+
+#include "resourceUtils.h"
 
 using namespace vax;
 using namespace vax::droid;
 
-// void _processURDFLink(
-//     ModelLoader& modelsLoader,
-//     ResourceManager& resourceManager,
-//     Prefab& prefab,
-//     std::vector<DrawableModel>& models,
-//     int32_t parentIndex,
-//     std::string_view mainPath,
-//     urdf::LinkConstSharedPtr link
-// ) {
-//     vax::math::Transform localTransform;
-//     if (link->parent_joint) {
-//         const auto& pose = link->parent_joint->parent_to_joint_origin_transform;
-//         localTransform.setPosition({pose.position.x, pose.position.y, pose.position.z});
-//         double x, y, z, w;
-//         pose.rotation.getQuaternion(x, y, z, w);
-//         localTransform.setOrientation(
-//             {static_cast<float>(w), static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)}
-//         );
-//     }
+const vax::quat URDF_TO_VAX_ORIENTATION = glm::angleAxis(glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-//     auto linkIndex = static_cast<int32_t>(prefab.nodes.size());
-//     prefab.nodes.push_back({.name = link->name, .localTransform = localTransform, .parentIndex = parentIndex});
+std::optional<std::string> _resolveMeshPath(std::string_view mainPath, std::string_view filename) {
+    constexpr std::string_view packagePrefix = "package://";
+    if (!filename.starts_with(packagePrefix)) {
+        return (std::filesystem::path(mainPath) / filename).string();
+    }
+    filename.remove_prefix(packagePrefix.size());
+    const auto separator = filename.find('/');
+    if (separator == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const auto packageName = filename.substr(0, separator);
+    const auto relativePath = filename.substr(separator + 1);
 
-//     for (size_t i = 0; i < link->visual_array.size(); ++i) {
-//         const auto& visual = link->visual_array[i];
-//         if (!visual || !visual->geometry || visual->geometry->type != urdf::Geometry::MESH) {
-//             continue;
-//         }
-//         MaterialId materialId = NO_MATERIAL_INDEX;
-//         if (visual->material) {
-//             PBRMaterial material{
-//                 .baseColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f),
-//                 .metallicFactor = 1.0f,
-//                 .roughnessFactor = 1.0f,
-//                 .normalScale = 1.0f,
-//                 .occlusionStrength = 1.0f,
-//                 .emissiveFactorAlphaCutoff = glm::vec4(0.0f, 0.0f, 0.0f, 0.5f),
-//             };
-//             material.baseColor =
-//                 glm::vec4(visual->material->color.r, visual->material->color.g, visual->material->color.b, 1.0f);
-//             materialId = resourceManager.materialManager().insert(material);
-//         }
-//         const auto* mesh = static_cast<const urdf::Mesh*>(visual->geometry.get());
-//         auto model = modelsLoader.loadModel(std::string(mainPath) + "/" + mesh->filename);
-//         if (model.has_value()) {
-//             for (size_t submeshIndex = 0; submeshIndex < model->submeshCount(); ++submeshIndex) {
-//                 model->submesh(submeshIndex).materialIndex = materialId;
-//             }
-//             auto modelId = models.size();
-//             models.push_back(std::move(*model));
-//             prefab.nodes.push_back({
-//                 .name = link->name + "/visual" + std::to_string(i),
-//                 .model = modelId,
-//                 .parentIndex = linkIndex,
-//             });
-//         }
-//     }
+    std::error_code error;
+    auto directory = std::filesystem::absolute(mainPath, error).lexically_normal();
+    if (error) {
+        return std::nullopt;
+    }
+    while (directory.has_relative_path()) {
+        if (directory.filename() == packageName) {
+            return (directory / relativePath).string();
+        }
+        directory = directory.parent_path();
+    }
+    return std::nullopt;
+}
 
-//     for (const auto& child : link->child_links) {
-//         _processURDFLink(modelsLoader, resourceManager, prefab, models, linkIndex, mainPath, child);
-//     }
-// }
+void _processURDFLink(
+    const dev::Logger& logger,
+    gfx::ModelLoader& modelsLoader,
+    rhi::ResourceManager& resourceManager,
+    gfx::Prefab& prefab,
+    std::vector<gfx::DrawableModel>& models,
+    int32_t parentIndex,
+    std::string_view mainPath,
+    urdf::LinkConstSharedPtr link
+) {
+    vax::math::Transform localTransform;
+    if (link->parent_joint) {
+        const auto& pose = link->parent_joint->parent_to_joint_origin_transform;
+        localTransform.setPosition({pose.position.x, pose.position.y, pose.position.z});
+        double x, y, z, w;
+        pose.rotation.getQuaternion(x, y, z, w);
+        localTransform.setOrientation(
+            {static_cast<float>(w), static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)}
+        );
+    } else {
+        localTransform.setOrientation(URDF_TO_VAX_ORIENTATION);
+    }
 
-std::optional<UrdfLoader::UrdfAgent> UrdfLoader::load(const scene::AgentConfig& config) const noexcept {
-    // if (!config.second.assetConfig) {
-    //     _logger.error("Asset descriptor is null");
-    //     return std::nullopt;
-    // }
-    // auto path = config.second.assetConfig->path;
-    // auto model = urdf::parseURDFFile(path);
-    // if (!model) {
-    //     _logger.error("Failed to load URDF model: " + path);
-    //     return std::nullopt;
-    // }
-    // auto mainPath = config.second.assetConfig->getMainPath();
-    // std::vector<DrawableModel> models;
-    // Prefab prefab;
-    // prefab.id = config.first;
-    // _processURDFLink(*_modelLoader, _resourceManager.get(), prefab, models, -1, mainPath, model->getRoot());
+    auto linkIndex = static_cast<int32_t>(prefab.nodes.size());
+    prefab.nodes.push_back({.name = link->name, .localTransform = localTransform, .parentIndex = parentIndex});
+
+    for (size_t i = 0; i < link->visual_array.size(); ++i) {
+        const auto& visual = link->visual_array[i];
+        if (!visual || !visual->geometry || visual->geometry->type != urdf::Geometry::MESH) {
+            continue;
+        }
+        const auto* mesh = static_cast<const urdf::Mesh*>(visual->geometry.get());
+        const auto meshPath = _resolveMeshPath(mainPath, mesh->filename);
+        if (!meshPath) {
+            logger.error("Failed to resolve URDF mesh path: " + mesh->filename);
+            continue;
+        }
+        rhi::MaterialId materialId = rhi::NullMaterialId;
+        if (visual->material) {
+            PBRMaterial material{
+                .baseColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f),
+                .metallicFactor = 1.0f,
+                .roughnessFactor = 1.0f,
+                .normalScale = 1.0f,
+                .occlusionStrength = 1.0f,
+                .emissiveFactorAlphaCutoff = glm::vec4(0.0f, 0.0f, 0.0f, 0.5f),
+            };
+            material.baseColor =
+                glm::vec4(visual->material->color.r, visual->material->color.g, visual->material->color.b, 1.0f);
+            materialId = resourceManager.materialManager().insert(material);
+        }
+        auto model = modelsLoader.loadModel(*meshPath);
+        if (model.has_value()) {
+            if (materialId != rhi::NullMaterialId) {
+                for (size_t submeshIndex = 0; submeshIndex < model->submeshCount(); ++submeshIndex) {
+                    model->submesh(submeshIndex).materialIndex = materialId;
+                }
+            }
+            auto modelId = models.size();
+            models.push_back(std::move(*model));
+            prefab.nodes.push_back({
+                .name = link->name + "/visual" + std::to_string(i),
+                .model = modelId,
+                .parentIndex = linkIndex,
+            });
+        }
+    }
+
+    for (const auto& child : link->child_links) {
+        _processURDFLink(logger, modelsLoader, resourceManager, prefab, models, linkIndex, mainPath, child);
+    }
+}
+
+std::optional<Droid> UrdfLoader::load(const scene::AgentConfigWithId& config) const noexcept {
+    auto model = urdf::parseURDFFile(config.second.path);
+    if (!model) {
+        _logger.error("Failed to load URDF model: " + config.second.path);
+        return std::nullopt;
+    }
+    const std::string mainPath = std::filesystem::path(config.second.path).parent_path().string();
+    std::vector<gfx::DrawableModel> models;
+    gfx::Prefab prefab;
+    prefab.id = config.first;
+    prefab.nodes.push_back({.name = config.first});
+    _processURDFLink(_logger, *_modelLoader, _resourceManager.get(), prefab, models, 0, mainPath, model->getRoot());
+    _assetsLibrary.get().emplacePrefab(std::move(prefab), std::move(models));
     // return std::optional<std::pair<Prefab, std::vector<DrawableModel>>>(
     //     std::in_place, std::make_pair(std::move(prefab), std::move(models))
     // );

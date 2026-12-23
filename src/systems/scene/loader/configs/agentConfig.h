@@ -13,6 +13,7 @@ struct MotorConfig final {
 
     std::string jointName;
     Mode mode = Mode::UNKNOWN;
+    std::string group;
 };
 
 struct LinkFrictionConfig final {
@@ -56,7 +57,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM(
     }
 );
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MotorConfig, jointName, mode)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MotorConfig, jointName, mode, group)
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LinkFrictionConfig, linkName, staticFriction, dynamicFriction)
 

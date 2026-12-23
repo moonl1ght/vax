@@ -1,5 +1,8 @@
 #pragma once
 
+#include <atomic>
+#include <memory>
+
 #include "assetsLibrary.h"
 #include "editorScene.h"
 #include "logger.h"
@@ -10,9 +13,8 @@
 #include "textureGpuUploader.h"
 #include "thread.h"
 #include "threadRunner.h"
+#include "urdfLoader.h"
 #include "vkEngine.h"
-#include <atomic>
-#include <memory>
 
 namespace vax::scene {
 
@@ -68,6 +70,7 @@ class SceneLoader final {
     std::reference_wrapper<core::ThreadRunner> _mainThreadRunner;
 
     std::unique_ptr<vax::rhi::TextureGpuUploader> _textureGpuUploader;
+    std::unique_ptr<vax::droid::UrdfLoader> _urdfLoader = nullptr;
 
     std::atomic<bool> _isCancelRequested = false;
 
@@ -80,7 +83,7 @@ class SceneLoader final {
     std::shared_ptr<gfx::AssetsLibrary> _loadAssetsLibrary(const scene::SceneConfig& config);
 
     std::unique_ptr<SimulationScene>
-    _buildSimulationScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary);
+    _buildSimulationScene(const scene::SceneConfig& config, gfx::AssetsLibrary& assetsLibrary);
 
     std::unique_ptr<EditorScene>
     _buildEditorScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary);

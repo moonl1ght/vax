@@ -110,7 +110,7 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
 }
 
 std::unique_ptr<SimulationScene>
-SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary) {
+SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, gfx::AssetsLibrary& assetsLibrary) {
     auto world = std::make_unique<ecs::World>();
     world->updateDrawableModelsSize(assetsLibrary.drawableModelCount());
     uint32_t envEntityTypeIndex = 0;
@@ -135,6 +135,15 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, const gfx::
     for (const auto& [id, object] : config.objects) {
         physicsComponentAdder.addJointComponents(config, std::make_pair(id, object));
     }
+
+    _urdfLoader = std::make_unique<droid::UrdfLoader>(
+        *_vkEngine.get().device,
+        _resourceManager.get(),
+        *_textureGpuUploader,
+        _pipelineManager.get().descriptorRegistry(),
+        assetsLibrary
+    );
+
     return std::make_unique<SimulationScene>(std::move(world));
 }
 

@@ -1,28 +1,33 @@
 #pragma once
 
 #include <optional>
-#include <vector>
 
 #include "agentConfig.h"
+#include "assetsLibrary.h"
 #include "drawableModel.h"
-#include "droidAgentConfig.h"
+#include "droid.h"
+#include "logger.h"
 #include "modelLoader.h"
-#include "prefab.h"
 #include "resourceManager.h"
 #include "textureGpuUploader.h"
 
 namespace vax::droid {
 
 class UrdfLoader final {
-    struct UrdfAgent final {
-        gfx::Prefab prefab;
-        std::vector<gfx::DrawableModel> models;
-        droid::DroidAgentConfig agent;
-    };
-
-    UrdfLoader(rhi::ResourceManager& resourceManager, rhi::TextureGpuUploader& textureGpuUploader) noexcept
+  public:
+    UrdfLoader(
+        const rhi::Device& device,
+        rhi::ResourceManager& resourceManager,
+        rhi::TextureGpuUploader& textureGpuUploader,
+        rhi::DescriptorRegistry& descriptorRegistry,
+        gfx::AssetsLibrary& assetsLibrary
+    ) noexcept
         : _resourceManager(resourceManager)
-        , _textureGpuUploader(textureGpuUploader) {};
+        , _textureGpuUploader(textureGpuUploader)
+        , _assetsLibrary(assetsLibrary) {
+        _modelLoader =
+            std::make_unique<gfx::ModelLoader>(device, resourceManager, textureGpuUploader, descriptorRegistry);
+    };
 
     ~UrdfLoader() = default;
 
@@ -31,11 +36,14 @@ class UrdfLoader final {
     UrdfLoader(UrdfLoader&&) noexcept = delete;
     UrdfLoader& operator=(UrdfLoader&&) noexcept = delete;
 
-    std::optional<UrdfAgent> load(const scene::AgentConfig& config) const noexcept;
+    std::optional<droid::Droid> load(const scene::AgentConfigWithId& config) const noexcept;
 
   private:
-    std::reference_wrapper<vax::rhi::ResourceManager> _resourceManager;
-    std::reference_wrapper<vax::rhi::TextureGpuUploader> _textureGpuUploader;
+    dev::Logger _logger = dev::Logger("UrdfLoader");
+
+    std::reference_wrapper<rhi::ResourceManager> _resourceManager;
+    std::reference_wrapper<rhi::TextureGpuUploader> _textureGpuUploader;
+    std::reference_wrapper<gfx::AssetsLibrary> _assetsLibrary;
 
     std::unique_ptr<gfx::ModelLoader> _modelLoader;
 };

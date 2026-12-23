@@ -30,27 +30,33 @@
             "motors": [
                 {
                     "jointName": "wheel_front_left_joint",
-                    "mode": "velocity"
+                    "mode": "velocity",
+                    "group": "drive"
                 },
                 {
                     "jointName": "wheel_front_right_joint",
-                    "mode": "velocity"
+                    "mode": "velocity",
+                    "group": "drive"
                 },
                 {
                     "jointName": "wheel_rear_left_joint",
-                    "mode": "velocity"
+                    "mode": "velocity",
+                    "group": "drive"
                 },
                 {
                     "jointName": "wheel_rear_right_joint",
-                    "mode": "velocity"
+                    "mode": "velocity",
+                    "group": "drive"
                 },
                 {
                     "jointName": "steer_front_left_joint",
-                    "mode": "position"
+                    "mode": "position",
+                    "group": "steer"
                 },
                 {
                     "jointName": "steer_front_right_joint",
-                    "mode": "position"
+                    "mode": "position",
+                    "group": "steer"
                 }
             ],
             "linkFrictions": [

@@ -36,6 +36,8 @@ class AssetsLibrary {
 
     void preload(const std::vector<scene::PrefabConfigWithId>& prefabConfigs);
 
+    void emplacePrefab(gfx::Prefab&& prefab, std::vector<gfx::DrawableModel>&& models) noexcept;
+
     std::vector<std::string> getDrawableNodeIds() const;
 
     const Prefab* findPrefab(const std::string& id) const {
