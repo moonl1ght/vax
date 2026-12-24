@@ -157,12 +157,13 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, gfx::Assets
 
 std::unique_ptr<EditorScene>
 SceneLoader::_buildEditorScene(const scene::SceneConfig& config, const gfx::AssetsLibrary& assetsLibrary) {
-    auto cameraPos = glm::vec3(1.0f, 5.0f, -3.0f);
-    auto gizmoCamera = gfx::Camera();
+    if (!config.editorConfig.has_value()) {
+        _logger.error("Editor config not found in scene config!");
+        return nullptr;
+    }
+    const auto& editorConfig = config.editorConfig.value();
+    auto gizmoCamera = editorConfig.gizmoConfig.cameraConfig.getCamera();
     gizmoCamera.setViewPortSize(vax::math::SizeUI(256, 256));
-    gizmoCamera.setProjection(gfx::Camera::Projection::orthographic);
-    gizmoCamera.setPosition(cameraPos);
-    gizmoCamera.setViewSize(1.5f);
 
     auto gizmoWorld = std::make_unique<ecs::World>();
     gizmoWorld->updateDrawableModelsSize(assetsLibrary.drawableModelCount());
@@ -183,8 +184,7 @@ SceneLoader::_buildEditorScene(const scene::SceneConfig& config, const gfx::Asse
         sceneUBO->writeIntoUBODescriptorSet(_vkEngine.get().pipelineManager->uboDescriptorSet(i));
     }
 
-    auto mainCamera = gfx::Camera();
-    mainCamera.setPosition(cameraPos);
+    auto mainCamera = editorConfig.cameraConfig.getCamera();
 
     return std::make_unique<scene::EditorScene>(std::move(gizmo), std::move(sceneUBO), mainCamera);
 }

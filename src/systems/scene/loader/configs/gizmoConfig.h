@@ -6,9 +6,25 @@
 namespace vax::scene {
 
 struct GizmoConfig final {
-    CameraConfig cameraConfig;
+    CameraConfig cameraConfig = {
+        .projection = CameraConfig::Projection::orthographic,
+        .name = "gizmo",
+        .position = glm::vec3(1.0f, 5.0f, -3.0f),
+        .viewSize = 1.5f,
+        .fov = 60.0f,
+        .nearPlane = 0.1f,
+        .farPlane = 100.0f
+    };
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GizmoConfig, cameraConfig)
+inline void to_json(nlohmann::json& json, const GizmoConfig& config) {
+    json = {{"cameraConfig", config.cameraConfig}};
+}
+
+inline void from_json(const nlohmann::json& json, GizmoConfig& config) {
+    if (auto camera = json.find("cameraConfig"); camera != json.end()) {
+        camera->get_to(config.cameraConfig);
+    }
+}
 
 } // namespace vax::scene

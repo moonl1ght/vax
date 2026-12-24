@@ -19,15 +19,14 @@ public struct BaseVertexOutput {
         float4x4 modelMatrix = instance.model;
         uint absoluteDrawIndex = drawIndexOffset + drawIndex;
         PerDrawData drawData = drawData[absoluteDrawIndex];
+        float4 worldPosition = mul(modelMatrix, float4(input.position, 1.0));
         if ((drawData.flags & ObjectFlags::PrecomputedMVP) != 0) {
-            output.position = mul(modelMatrix, float4(input.position, 1.0));
+            output.position = worldPosition;
         } else {
-            output.position =
-                mul(frameUniformBuffer.proj,
-                    mul(frameUniformBuffer.view, mul(modelMatrix, float4(input.position, 1.0))));
+            output.position = mul(frameUniformBuffer.proj, mul(frameUniformBuffer.view, worldPosition));
         }
         output.tangent = input.tangent;
-        output.worldPosition = mul(modelMatrix, float4(input.position, 1.0)).xyz;
+        output.worldPosition = worldPosition.xyz;
         output.normal = input.normal;
         output.uv = input.uv;
         output.uv2 = input.uv2;

@@ -138,8 +138,5 @@ std::optional<Droid> UrdfLoader::load(const scene::AgentConfigWithId& config, ec
         .instanceIndex = 0,
     };
     ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(world, *agentPrefab, spawnInfo);
-    // return std::optional<std::pair<Prefab, std::vector<DrawableModel>>>(
-    //     std::in_place, std::make_pair(std::move(prefab), std::move(models))
-    // );
     return std::nullopt;
 }
