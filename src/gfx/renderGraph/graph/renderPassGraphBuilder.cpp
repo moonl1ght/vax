@@ -231,7 +231,7 @@ void RenderPassGraphBuilder::prebuild(const gfx::RenderTarget& renderTarget) {
             .minDepth = 0.0f,
             .maxDepth = 1.0f,
         };
-        VkRect2D scissor{.offset = {x, 0}, .extent = {gizmoSize, gizmoSize}};
+        VkRect2D scissor{.offset = {x, 50}, .extent = {gizmoSize, gizmoSize}};
         vkCmdSetViewport(cmd, 0, 1, &viewport);
         vkCmdSetScissor(cmd, 0, 1, &scissor);
 

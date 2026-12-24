@@ -4,6 +4,7 @@
 using namespace vax::rhi;
 
 bool Swapchain::setup(VkPresentModeKHR presentMode, const SwapchainConfig& config) {
+    _config = config;
     if (!_createSwapchain(presentMode, config))
         return false;
     if (!_createImageViews())

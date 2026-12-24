@@ -162,7 +162,8 @@ SceneLoader::_buildEditorScene(const scene::SceneConfig& config, const gfx::Asse
     }
     const auto& editorConfig = config.editorConfig.value();
     auto gizmoCamera = gfx::Camera();
-    gizmoCamera.setPosition(editorConfig.cameraConfig.position);
+    constexpr float gizmoCameraDistance = 10.0f;
+    gizmoCamera.setPosition(glm::normalize(editorConfig.cameraConfig.position) * gizmoCameraDistance);
     gizmoCamera.setProjection(gfx::Camera::Projection::orthographic);
     gizmoCamera.setViewSize(editorConfig.gizmoConfig.cameraViewSize);
     gizmoCamera.setViewPortSize(vax::math::SizeUI(256, 256));

@@ -15,6 +15,75 @@
             ]
         }
     },
+    "prefabs": {
+        "groundPlane": {
+            "prefabType": "preset",
+            "primitiveConfig": {
+                "primitiveType": "cube",
+                "cubeConfig": {
+                    "width": 0.0,
+                    "height": 0.0,
+                    "depth": 0.0
+                },
+                "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                ]
+            }
+        }
+    },
+    "objects": {
+        "groundPlane": {
+            "type": "environment",
+            "prefabId": "groundPlane",
+            "colliderType": "plane",
+            "colliderId": "ground",
+            "physicsBodyId": "static",
+            "instanceConfigs": [
+                {
+                    "transform": {
+                        "position": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "rotation": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "physicsBodies": {
+        "static": {
+            "invMass": 0,
+            "restitution": 0.0,
+            "staticFriction": 0.9,
+            "dynamicFriction": 0.7,
+            "isStatic": true
+        }
+    },
+    "colliders": {
+        "planes": {
+            "ground": {
+                "normalX": 0,
+                "normalY": 1,
+                "normalZ": 0,
+                "distance": 0.0
+            }
+        }
+    },
     "agents": {
         "rover": {
             "format": "urdf",

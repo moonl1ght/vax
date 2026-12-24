@@ -2,15 +2,15 @@
 
 #include <chrono>
 
+#include "bodyStorage.h"
 #include "collisionDetector.h"
 #include "kinematicsSystem.h"
 #include "logger.h"
 #include "physicsConfig.h"
-#include "physicsWorldUpdater.h"
 #include "simProfiler.h"
 #include "world.h"
+#include "worldSyncEngine.h"
 #include "xpbdSolver.h"
-#include "bodyStorage.h"
 
 namespace vax::physics {
 
@@ -52,7 +52,7 @@ class PhysicsEngine {
     std::unique_ptr<KinematicsSystem> _kinematicsSystem = nullptr;
     std::unique_ptr<XPBDSolver> _xpbdSolver = nullptr;
 
-    PhysicsWorldUpdater physicsWorldUpdater;
+    WorldSyncEngine _worldSyncEngine;
 
     std::vector<vax::ecs::Entity> _entities;
     vax::physics::BodyStorage _bodyStorage;
@@ -60,10 +60,6 @@ class PhysicsEngine {
     std::vector<vax::physics::ContactConstraint> _contactConstraints;
 
     void _loadPhysics() noexcept;
-
-    void _loadJoints() noexcept;
-
-    void _syncJoints() noexcept;
 };
 
 } // namespace vax::physics

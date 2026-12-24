@@ -16,7 +16,9 @@ void WorldUpdater::updateTransforms(ecs::World& world) noexcept {
         return;
     }
 
-    for (ecs::Entity entity : _dirtyEntities) {
+    const size_t dirtyCount = _dirtyEntities.size();
+    for (size_t i = 0; i < dirtyCount; ++i) {
+        const ecs::Entity entity = _dirtyEntities[i];
         if (_hasDirtyParent(world, entity)) {
             continue;
         }
@@ -65,6 +67,10 @@ void WorldUpdater::_updateSubtreeTransforms(ecs::World& world, ecs::Entity root)
         auto modelMatrix = parentMatrix * transform->transform.getModelMatrix();
         worldTransform->modelMatrix = modelMatrix;
         worldTransform->normalMatrix = math::matops::normalFromModel(modelMatrix);
+
+        if (world.addComponentFor<ecs::TransformDirtyComponent>(entity)) {
+            _dirtyEntities.push_back(entity);
+        }
 
         if (!hierarchy) {
             continue;

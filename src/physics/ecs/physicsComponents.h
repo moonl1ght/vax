@@ -34,7 +34,9 @@ struct StaticRigidBodyComponent final {
     vax::real dynamicFriction = 0.3f;
 }; // 12 bytes
 
-struct EmptyColliderComponent final {};
+struct EmptyColliderComponent final {
+    vax::vec3 invInertia = vax::vec3(0.0f);
+}; // 12 bytes
 
 struct SphereColliderComponent final {
     vax::real radius;

@@ -107,6 +107,7 @@ typedef ComponentPool<AgentComponent> AgentPool;
 typedef ComponentPool<GizmoComponent> GizmoPool;
 typedef ComponentPool<RigidBodyComponent> RigidBodyPool;
 typedef ComponentPool<StaticRigidBodyComponent> StaticRigidBodyPool;
+typedef ComponentPool<EmptyColliderComponent> EmptyColliderPool;
 typedef ComponentPool<SphereColliderComponent> SphereColliderPool;
 typedef ComponentPool<PlaneColliderComponent> PlaneColliderPool;
 typedef ComponentPool<BoxColliderComponent> BoxColliderPool;
@@ -151,6 +152,7 @@ typedef std::tuple<
     GizmoPool,
     RigidBodyPool,
     StaticRigidBodyPool,
+    EmptyColliderPool,
     SphereColliderPool,
     PlaneColliderPool,
     BoxColliderPool,
