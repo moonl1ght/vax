@@ -13,6 +13,8 @@ struct PrefabNode final {
     vax::math::Transform localTransform;
     std::optional<vax::ecs::DrawableModelId> model;
     int32_t parentIndex = -1;
+
+    bool hasParent() const { return parentIndex >= 0; }
 };
 
 struct Prefab final {

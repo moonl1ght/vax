@@ -45,7 +45,8 @@ void _processURDFLink(
     gfx::ModelLoader& modelLoader,
     rhi::ResourceManager& resourceManager,
     gfx::Prefab& prefab,
-    std::vector<gfx::DrawableModel>& models,
+    std::unordered_map<std::string, ecs::DrawableModelId>& models,
+    std::vector<gfx::DrawableModel>& drawableModels,
     int32_t parentIndex,
     std::string_view mainPath,
     urdf::LinkConstSharedPtr link
@@ -77,39 +78,51 @@ void _processURDFLink(
             logger.error("Failed to resolve URDF mesh path: " + mesh->filename);
             continue;
         }
-        rhi::MaterialId materialId = rhi::NullMaterialId;
-        if (visual->material) {
-            PBRMaterial material{
-                .baseColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f),
-                .metallicFactor = 1.0f,
-                .roughnessFactor = 1.0f,
-                .normalScale = 1.0f,
-                .occlusionStrength = 1.0f,
-                .emissiveFactorAlphaCutoff = glm::vec4(0.0f, 0.0f, 0.0f, 0.5f),
-            };
-            material.baseColor =
-                glm::vec4(visual->material->color.r, visual->material->color.g, visual->material->color.b, 1.0f);
-            materialId = resourceManager.materialManager().insert(material);
-        }
-        auto model = modelLoader.loadModel(*meshPath);
-        if (model.has_value()) {
-            if (materialId != rhi::NullMaterialId) {
-                for (size_t submeshIndex = 0; submeshIndex < model->submeshCount(); ++submeshIndex) {
-                    model->submesh(submeshIndex).materialIndex = materialId;
-                }
+        auto it = models.find(meshPath.value());
+        if (it == models.end()) {
+            rhi::MaterialId materialId = rhi::NullMaterialId;
+            if (visual->material) {
+                PBRMaterial material{
+                    .baseColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f),
+                    .metallicFactor = 1.0f,
+                    .roughnessFactor = 1.0f,
+                    .normalScale = 1.0f,
+                    .occlusionStrength = 1.0f,
+                    .emissiveFactorAlphaCutoff = glm::vec4(0.0f, 0.0f, 0.0f, 0.5f),
+                };
+                material.baseColor =
+                    glm::vec4(visual->material->color.r, visual->material->color.g, visual->material->color.b, 1.0f);
+                materialId = resourceManager.materialManager().insert(material);
             }
-            auto modelId = models.size();
-            models.push_back(std::move(*model));
+            auto model = modelLoader.loadModel(*meshPath);
+            if (model.has_value()) {
+                if (materialId != rhi::NullMaterialId) {
+                    for (size_t submeshIndex = 0; submeshIndex < model->submeshCount(); ++submeshIndex) {
+                        model->submesh(submeshIndex).materialIndex = materialId;
+                    }
+                }
+                auto modelId = static_cast<ecs::DrawableModelId>(drawableModels.size());
+                models.insert({meshPath.value(), modelId});
+                drawableModels.push_back(std::move(*model));
+                prefab.nodes.push_back({
+                    .name = link->name + "/visual" + std::to_string(i),
+                    .model = modelId,
+                    .parentIndex = linkIndex,
+                });
+            }
+        } else {
             prefab.nodes.push_back({
                 .name = link->name + "/visual" + std::to_string(i),
-                .model = modelId,
+                .model = it->second,
                 .parentIndex = linkIndex,
             });
         }
     }
 
     for (const auto& child : link->child_links) {
-        _processURDFLink(logger, modelLoader, resourceManager, prefab, models, linkIndex, mainPath, child);
+        _processURDFLink(
+            logger, modelLoader, resourceManager, prefab, models, drawableModels, linkIndex, mainPath, child
+        );
     }
 }
 
@@ -121,22 +134,22 @@ std::optional<Droid> UrdfLoader::load(const scene::AgentConfigWithId& config, ec
         return std::nullopt;
     }
     const std::string mainPath = std::filesystem::path(urdfPath).parent_path().string();
-    std::vector<gfx::DrawableModel> models;
+    std::unordered_map<std::string, ecs::DrawableModelId> models;
+    std::vector<gfx::DrawableModel> drawableModels;
     gfx::Prefab prefab;
     prefab.id = config.first;
     prefab.nodes.push_back({.name = config.first});
-    _processURDFLink(_logger, *_modelLoader, _resourceManager.get(), prefab, models, 0, mainPath, model->getRoot());
-    _assetsLibrary.get().emplacePrefab(std::move(prefab), std::move(models));
+    _processURDFLink(
+        _logger, *_modelLoader, _resourceManager.get(), prefab, models, drawableModels, 0, mainPath, model->getRoot()
+    );
+    _assetsLibrary.get().emplacePrefab(std::move(prefab), std::move(drawableModels));
     world.updateDrawableModelsSize(world.getDrawableModelsSize() + models.size());
     auto agentPrefab = _assetsLibrary.get().findPrefab(config.first);
     if (!agentPrefab) {
         _logger.error("Agent prefab not found: " + config.first);
         return std::nullopt;
     }
-    gfx::PrefabSpawner::PrefabSpawnInfo spawnInfo = {
-        .rootTransform = glm::mat4(1.0f),
-        .instanceIndex = 0,
-    };
+    gfx::PrefabSpawner::PrefabSpawnInfo spawnInfo = {.rootTransform = glm::mat4(1.0f)};
     ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(world, *agentPrefab, spawnInfo);
     return std::nullopt;
 }

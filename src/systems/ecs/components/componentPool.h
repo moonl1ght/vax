@@ -103,7 +103,6 @@ typedef ComponentPool<HierarchyComponent> HierarchyPool;
 typedef ComponentPool<DrawableModelComponent> DrawableModelPool;
 typedef ComponentPool<NameComponent> NamePool;
 typedef ComponentPool<HighlightComponent> HighlightPool;
-typedef ComponentPool<InstanceComponent> InstancePool;
 typedef ComponentPool<AgentComponent> AgentPool;
 typedef ComponentPool<GizmoComponent> GizmoPool;
 typedef ComponentPool<RigidBodyComponent> RigidBodyPool;
@@ -122,7 +121,6 @@ typedef std::tuple<
     DrawableModelPool,
     NamePool,
     HighlightPool,
-    InstancePool,
     AgentPool,
     GizmoPool>
     EditorComponentPools;
@@ -134,7 +132,6 @@ typedef std::tuple<
     HierarchyPool,
     DrawableModelPool,
     NamePool,
-    InstancePool,
     AgentPool,
     RigidBodyPool,
     StaticRigidBodyPool,
@@ -150,7 +147,6 @@ typedef std::tuple<
     DrawableModelPool,
     NamePool,
     HighlightPool,
-    InstancePool,
     AgentPool,
     GizmoPool,
     RigidBodyPool,

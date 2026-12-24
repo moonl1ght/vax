@@ -8,8 +8,7 @@ namespace vax::gfx {
 struct PrefabSpawner final {
   public:
     struct PrefabSpawnInfo final {
-        const vax::math::Transform rootTransform = vax::math::Transform();
-        uint32_t instanceIndex = 0;
+        vax::math::Transform rootTransform = vax::math::Transform();
     };
 
     static vax::ecs::Entity

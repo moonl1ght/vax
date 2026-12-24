@@ -33,7 +33,7 @@ float4 grid(float3 fragPos3D, float scale, float invScale) {
     float4 color = float4(0, 0, 0, 1.0 - min(line, 1.0));
 
     if (abs(fragPos3D.x) < invScale * minX)
-        color.rgb = float3(0, 1, 0);
+        color.rgb = float3(0, 0, 1);
     if (abs(fragPos3D.z) < invScale * minZ)
         color.rgb = float3(1, 0, 0);
 

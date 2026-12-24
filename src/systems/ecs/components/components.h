@@ -47,12 +47,6 @@ struct HighlightComponent final {
     uint32_t packedColor = 0;
 };
 
-struct InstanceComponent final {
-    // TODO: remove from here
-    uint32_t typeIndex = 0;
-    uint32_t instanceIndex = 0;
-};
-
 struct AgentComponent final {};
 
 struct BackgroundComponent final {};

@@ -90,7 +90,7 @@ std::shared_ptr<gfx::AssetsLibrary> SceneLoader::_loadAssetsLibrary(const scene:
     scene::PrefabConfig gizmoConfig = {
         .prefabType = scene::PrefabConfig::PrefabType::ASSET,
         .assetConfig = scene::PrefabConfig::AssetConfig{
-        .path = RES_PATH("assets/models/gizmo.glb"),
+        .path = config.editorConfig.value().gizmoConfig.gizmoModelPath,
         },
     };
 
@@ -124,8 +124,7 @@ SceneLoader::_buildSimulationScene(const scene::SceneConfig& config, gfx::Assets
         auto numberOfInstances = object.instanceConfigs.size();
         for (uint32_t instanceIndex = 0; instanceIndex < numberOfInstances; ++instanceIndex) {
             gfx::PrefabSpawner::PrefabSpawnInfo spawnInfo = {
-                .rootTransform = object.getTransformForInstance(instanceIndex),
-                .instanceIndex = instanceIndex,
+                .rootTransform = object.getTransformForInstance(instanceIndex)
             };
             ecs::Entity entity = gfx::PrefabSpawner::spawnPrefab(*world, *prefab, spawnInfo);
             physicsComponentAdder.addPhysicsComponentsForObject(config, std::make_pair(id, object), entity);
@@ -162,7 +161,10 @@ SceneLoader::_buildEditorScene(const scene::SceneConfig& config, const gfx::Asse
         return nullptr;
     }
     const auto& editorConfig = config.editorConfig.value();
-    auto gizmoCamera = editorConfig.gizmoConfig.cameraConfig.getCamera();
+    auto gizmoCamera = gfx::Camera();
+    gizmoCamera.setPosition(editorConfig.cameraConfig.position);
+    gizmoCamera.setProjection(gfx::Camera::Projection::orthographic);
+    gizmoCamera.setViewSize(editorConfig.gizmoConfig.cameraViewSize);
     gizmoCamera.setViewPortSize(vax::math::SizeUI(256, 256));
 
     auto gizmoWorld = std::make_unique<ecs::World>();

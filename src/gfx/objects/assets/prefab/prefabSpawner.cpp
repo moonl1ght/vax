@@ -21,10 +21,10 @@ PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const P
     std::vector<int32_t> firstChildIndex(count, -1);
 
     for (size_t i = 0; i < count; ++i) {
-        int32_t parent = prefab.nodes[i].parentIndex;
-        if (parent < 0) {
+        if (!prefab.nodes[i].hasParent()) {
             continue;
         }
+        int32_t parent = prefab.nodes[i].parentIndex;
         hierarchies[i].parent = entities[parent];
         hierarchies[i].depth = hierarchies[parent].depth + 1;
         if (int32_t next = firstChildIndex[parent]; next >= 0) {
@@ -53,7 +53,6 @@ PrefabSpawner::spawnPrefab(vax::ecs::World& world, const Prefab& prefab, const P
             }
         );
         world.addComponentFor<HierarchyComponent>(entity, hierarchies[i]);
-        world.addComponentFor<InstanceComponent>(entity, spawnInfo.instanceIndex);
         if (node.model.has_value()) {
             world.addComponentFor<DrawableModelComponent>(entity, *node.model);
         }

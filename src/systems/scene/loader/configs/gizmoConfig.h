@@ -3,28 +3,22 @@
 #include "cameraConfig.h"
 #include <nlohmann/json.hpp>
 
+#include "paths.h"
+
 namespace vax::scene {
 
 struct GizmoConfig final {
-    CameraConfig cameraConfig = {
-        .projection = CameraConfig::Projection::orthographic,
-        .name = "gizmo",
-        .position = glm::vec3(1.0f, 5.0f, -3.0f),
-        .viewSize = 1.5f,
-        .fov = 60.0f,
-        .nearPlane = 0.1f,
-        .farPlane = 100.0f
-    };
+    float cameraViewSize = 1.5f;
+    std::string gizmoModelPath = RES_PATH("assets/models/gizmo.glb");
 };
 
 inline void to_json(nlohmann::json& json, const GizmoConfig& config) {
-    json = {{"cameraConfig", config.cameraConfig}};
+    json = {{"cameraViewSize", config.cameraViewSize}, {"gizmoModelPath", config.gizmoModelPath}};
 }
 
 inline void from_json(const nlohmann::json& json, GizmoConfig& config) {
-    if (auto camera = json.find("cameraConfig"); camera != json.end()) {
-        camera->get_to(config.cameraConfig);
-    }
+    config.cameraViewSize = json.value("cameraViewSize", config.cameraViewSize);
+    config.gizmoModelPath = json.value("gizmoModelPath", config.gizmoModelPath);
 }
 
 } // namespace vax::scene
